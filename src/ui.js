@@ -115,6 +115,7 @@ class GameUI {
       btnGuideTabManual: document.getElementById('btn-guide-tab-manual'),
       guidePaneEnc: document.getElementById('guide-pane-enc'),
       guidePaneManual: document.getElementById('guide-pane-manual'),
+      unitHoverCard: document.getElementById('unit-hover-card'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -2328,6 +2329,118 @@ class GameUI {
       ref.btn.classList.toggle('targeting', s.pendingSkill === id);
       ref.overlay.style.height = `${(cd / (ref.cooldown * supCdScale)) * 100}%`;
     }
+
+    this.updateUnitHoverCard();
+  }
+
+  updateUnitHoverCard() {
+    const card = this.el.unitHoverCard;
+    if (!card) return;
+    const s = this.engine.state;
+    const menuOpen = this.el.menuModal && !this.el.menuModal.classList.contains('hidden');
+    if (!s.running || menuOpen || s.result) {
+      card.classList.add('hidden');
+      s.hoveredUnitId = null;
+      return;
+    }
+
+    const u = this.engine.getHoveredUnit();
+    if (!u) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    const isAlly = u.faction === 'ally';
+    const def = window.WWIIStick.UNIT_TYPES[u.type];
+    const unitName = u.isBoss ? `☠️ ${u.name}` : def ? def.name : u.type;
+    const rankObj = window.WWIIStick.VETERAN_RANKS[(u.vetRank || 1) - 1];
+    const rankStr = isAlly && rankObj ? `Lv.${u.vetRank} ${rankObj.name}` : u.isBoss ? 'BOSS' : '敵軍';
+    const hpPct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
+
+    // Physiological & Psychological Flags HTML
+    let flagsHtml = '';
+    if (u.physDef || u.psychDef) {
+      const lines = [];
+      if (u.physDef) {
+        lines.push(
+          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name}</strong><br/><span style="color:#86efac;">＋${u.physDef.pros}</span></div>`
+        );
+      }
+      if (u.psychDef) {
+        lines.push(
+          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name}</strong><br/><span style="color:#86efac;">＋${u.psychDef.pros}</span> <span style="color:#fca5a5;">／ －${u.psychDef.cons}</span></div>`
+        );
+      }
+      flagsHtml = `<div class="uhc-flags">${lines.join('')}</div>`;
+    } else if (isAlly && u.type !== 'tank') {
+      flagsHtml = `<div class="uhc-flags"><div class="uhc-flag-line" style="color:var(--text-dim);">尚未裝配身心特質（可於老兵營設定）</div></div>`;
+    }
+
+    // Status & Spec tags
+    const tags = [];
+    if (u.inTrench) tags.push('🛡️ 塹壕掩體');
+    else if (u.inLowWall) tags.push('🧱 矮牆掩體');
+    if (u.inSmoke) tags.push('💨 煙霧隱蔽');
+    if (u.moraleBuff) tags.push('🎺 士氣鼓舞');
+    if (u.suppressedTimer > 0) tags.push('⚠️ 遭壓制');
+    if (u.burnTimer > 0) tags.push('🔥 燃燒中');
+    if (u.vetSpec) {
+      const sp = (window.WWIIStick.UNIT_SPECS[u.type] || []).find((x) => x.id === u.vetSpec);
+      if (sp) tags.push(`★ ${sp.name}`);
+    }
+    if (u.vetSpec2) {
+      const sp2 = ((window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[u.type]) || []).find((x) => x.id === u.vetSpec2);
+      if (sp2) tags.push(`✦ ${sp2.name}`);
+    }
+
+    const ammoText =
+      u.reloadTimer > 0
+        ? `裝彈 ${u.reloadTimer.toFixed(1)}s`
+        : u.magSize > 0
+        ? `${u.ammo}/${u.magSize}`
+        : '無限';
+
+    card.className = `unit-hover-card ${isAlly ? '' : 'enemy-card'}`;
+    card.innerHTML = `
+      <div class="uhc-hdr">
+        <span class="uhc-name">${unitName}</span>
+        <span class="uhc-faction ${isAlly ? '' : 'enemy'}">${rankStr}</span>
+      </div>
+      <div class="uhc-hp-wrap">
+        <div class="uhc-hp-meta">
+          <span>❤️ 生命 ${Math.ceil(u.hp)} / ${u.maxHp}</span>
+          <span>彈藥：${ammoText}</span>
+        </div>
+        <div class="uhc-hp-track"><div class="uhc-hp-fill ${isAlly ? '' : 'enemy'}" style="width:${hpPct}%"></div></div>
+      </div>
+      ${flagsHtml}
+      <div class="uhc-stats-grid">
+        <div class="uhc-stat-cell"><small>${u.isSupport ? '治療' : '火力'}</small><strong>${Math.round(u.isSupport ? u.healAmount : u.damage)}</strong></div>
+        <div class="uhc-stat-cell"><small>射程</small><strong>${Math.round(u.range)}</strong></div>
+        <div class="uhc-stat-cell"><small>移速</small><strong>${Math.round(u.speed)}</strong></div>
+        <div class="uhc-stat-cell"><small>護甲</small><strong>${Math.round((u.armor || 0) * 100)}%</strong></div>
+        <div class="uhc-stat-cell"><small>佔旗</small><strong>${(u.captureMult || 1).toFixed(1)}x</strong></div>
+        <div class="uhc-stat-cell"><small>攻速</small><strong>${(1 / Math.max(0.1, u.attackCooldown)).toFixed(1)}/s</strong></div>
+      </div>
+      ${tags.length > 0 ? `<div class="uhc-tags">${tags.map((t) => `<span class="uhc-tag">${t}</span>`).join('')}</div>` : ''}
+      ${isAlly ? '<div class="uhc-footer-hint">💡 點擊此士兵可進入單兵手控模式</div>' : ''}
+    `;
+
+    // Position smartly near mouse without clipping viewport edges
+    const wrapW = this.engine.canvas.width || window.innerWidth;
+    const wrapH = this.engine.canvas.height || window.innerHeight;
+    const mx = s.mouseScreenX || 0;
+    const my = s.mouseScreenY || 0;
+    const cardW = 276;
+    const cardH = card.offsetHeight || 220;
+    let left = mx + 20;
+    let top = my - 24;
+    if (left + cardW > wrapW - 12) left = mx - cardW - 16;
+    if (top + cardH > wrapH - 12) top = wrapH - cardH - 12;
+    if (top < 54) top = 54;
+    if (left < 10) left = 10;
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
   }
 
   onEngineEvent(event, payload) {

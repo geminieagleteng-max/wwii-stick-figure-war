@@ -49,6 +49,16 @@ class BattlefieldRenderer {
     const sortedUnits = [...state.units].sort((a, b) => (a.zOffset || 0) - (b.zOffset || 0));
     for (const unit of sortedUnits) {
       if (unit.x < state.cameraX - 140 || unit.x > state.cameraX + width + 140) continue;
+      if (unit.id === state.hoveredUnitId && unit.id !== state.controlledUnitId) {
+        ctx.save();
+        ctx.strokeStyle = unit.faction === 'ally' ? 'rgba(253, 224, 71, 0.85)' : 'rgba(248, 113, 113, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.ellipse(unit.x, groundY + (unit.zOffset || 24) + 2, unit.type === 'tank' ? 46 : 16, unit.type === 'tank' ? 11 : 4.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (unit.type === 'tank') {
         this.drawTank(ctx, unit, groundY, unit.id === state.controlledUnitId, state.time);
       } else {

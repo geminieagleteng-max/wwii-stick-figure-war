@@ -3570,6 +3570,44 @@ class GameEngine {
     });
   }
 
+  getHoveredUnit() {
+    const s = this.state;
+    if (
+      !s.running ||
+      s.mouseScreenX === null ||
+      s.mouseScreenX === undefined ||
+      s.mouseScreenY === null ||
+      s.mouseScreenY === undefined
+    ) {
+      s.hoveredUnitId = null;
+      return null;
+    }
+
+    const wx = s.mouseScreenX + s.cameraX;
+    const wy = s.mouseScreenY;
+    const groundY = s.groundY || Math.floor(this.canvas.height * window.WWIIStick.CONFIG.GROUND_Y_RATIO);
+
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const u of s.units) {
+      if (u.hp <= 0) continue;
+      const footY = groundY + (u.zOffset || 24) + (u.yOffset || 0);
+      const halfW = u.type === 'tank' ? 46 : 22;
+      const topY = footY - (u.type === 'tank' ? 54 : 58);
+      if (Math.abs(u.x - wx) <= halfW && wy >= topY && wy <= footY + 14) {
+        const score = Math.hypot(u.x - wx, footY - 24 - wy);
+        if (score < bestScore) {
+          bestScore = score;
+          best = u;
+        }
+      }
+    }
+
+    s.hoveredUnitId = best ? best.id : null;
+    return best;
+  }
+
   handleCanvasClick(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
     const sx = clientX - rect.left;

@@ -3594,6 +3594,142 @@ body {
   line-height: 1.6;
 }
 
+/* === Battlefield Unit Hover Inspector Card === */
+.unit-hover-card {
+  position: absolute;
+  z-index: 24;
+  width: 268px;
+  pointer-events: none;
+  background: rgba(12, 17, 14, 0.94);
+  border: 1.5px solid var(--brass);
+  border-radius: 11px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.unit-hover-card.enemy-card {
+  border-color: #ef4444;
+}
+
+.uhc-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.uhc-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #f9fafb;
+}
+
+.uhc-faction {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+.uhc-faction.enemy {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.uhc-hp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.uhc-hp-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #d1d5db;
+}
+
+.uhc-hp-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.uhc-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  border-radius: 999px;
+}
+
+.uhc-hp-fill.enemy {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+}
+
+.uhc-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.uhc-flag-line {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.uhc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  font-size: 11px;
+}
+
+.uhc-stat-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  padding: 4px 6px;
+  text-align: center;
+  color: #e5e7eb;
+}
+
+.uhc-stat-cell small {
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-dim);
+}
+
+.uhc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.uhc-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(250, 204, 21, 0.15);
+  color: #fde047;
+}
+
+.uhc-footer-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: right;
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

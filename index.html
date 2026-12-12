@@ -558,6 +558,22 @@
       </div>
     </div>
 
+    <!-- Full-Screen Gacha Summon & Reveal Cinema Overlay -->
+    <div id="gacha-overlay" class="gacha-overlay hidden">
+      <canvas id="gacha-canvas"></canvas>
+      <button id="btn-gacha-skip" class="gacha-skip-btn">跳過動畫 ▸▸</button>
+      <div id="gacha-reveal-hud" class="gacha-reveal-hud hidden">
+        <div class="gacha-reveal-top">
+          <span id="gacha-reveal-rarity" class="gacha-reveal-rarity">SSR 傳奇王牌</span>
+          <span id="gacha-reveal-stars" class="gacha-reveal-stars">★★★★★</span>
+        </div>
+        <h2 id="gacha-reveal-name" class="gacha-reveal-name">兵種名稱</h2>
+        <p id="gacha-reveal-desc" class="gacha-reveal-desc"></p>
+        <div id="gacha-reveal-badge" class="gacha-reveal-badge is-new">🆕 NEW! 新兵正式入列</div>
+        <div id="gacha-reveal-hint" class="gacha-reveal-hint">點擊任意處繼續</div>
+      </div>
+    </div>
+
     <!-- Settings & Tester Privileges Modal -->
     <div id="settings-modal" class="modal-backdrop hidden">
       <div class="modal-card settings-card">
@@ -650,6 +666,7 @@
   <script defer src="src/renderer.js"></script>
   <script defer src="src/engine.js"></script>
   <script defer src="src/cloud.js"></script>
+  <script defer src="src/gacha_anim.js"></script>
   <script defer src="src/ui.js"></script>
   <script defer src="src/main.js"></script>
 </body>

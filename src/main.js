@@ -12,6 +12,10 @@
   });
 
   ui = new window.WWIIStick.GameUI(engine, cutscene, menuBg);
+  const gachaCinema = window.WWIIStick.GachaCinema
+    ? new window.WWIIStick.GachaCinema(engine, sound)
+    : null;
+  if (gachaCinema) ui.attachGachaCinema(gachaCinema);
 
   if (window.WWIIStick.CloudManager) {
     const cloud = new window.WWIIStick.CloudManager(engine, {
@@ -27,6 +31,7 @@
     canvas.width = wrap.clientWidth;
     canvas.height = wrap.clientHeight;
     menuBg.resize();
+    if (gachaCinema && gachaCinema.active) gachaCinema.resize();
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
@@ -47,6 +52,7 @@
       !engine.state.result &&
       !menuOpen &&
       !cutscene.active &&
+      !(gachaCinema && gachaCinema.active) &&
       !engine.state.controlledUnitId
     ) {
       e.preventDefault();

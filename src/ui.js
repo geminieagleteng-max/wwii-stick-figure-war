@@ -995,39 +995,46 @@ class GameUI {
       return;
     }
 
-    const hasSsr = res.results.some((r) => r.rarity === 'SSR');
-    const hasNew = res.results.some((r) => r.isNew);
-    if (hasSsr) this.engine.sound.playResult(true);
-    else if (hasNew) this.engine.sound.playFlagCapture(true);
-    else this.engine.sound.playGarandPing();
+    const showSummaryGrid = () => {
+      if (this.el.recruitResults) {
+        this.el.recruitResults.classList.remove('hidden');
+        this.el.recruitResults.innerHTML = '';
+        res.results.forEach((item, idx) => {
+          const u = window.WWIIStick.UNIT_TYPES[item.unitId];
+          const card = document.createElement('div');
+          card.className = `gacha-card rarity-${item.rarity}`;
+          card.style.animationDelay = `${idx * 90}ms`;
+          card.innerHTML = `
+            <span class="gacha-rarity-tag" style="color:${item.color};">${item.rarityLabel}</span>
+            <canvas class="gacha-canvas" width="110" height="82"></canvas>
+            <strong style="font-size:14px;">${u ? u.name : item.unitId}</strong>
+            ${
+              item.isNew
+                ? '<span class="gacha-new-badge">🆕 NEW! 正式入列</span>'
+                : `<span class="gacha-dup-badge">重複轉化 +${item.bonusXp} XP</span>`
+            }
+          `;
+          this.el.recruitResults.appendChild(card);
+          const c = card.querySelector('.gacha-canvas');
+          const vet = this.engine.getUnitVet(item.unitId);
+          this.drawUnitThumbnail(c, item.unitId, vet.rank, vet.rank >= 3 ? vet.spec : null, 1.15, 0, vet.rank >= 5 ? vet.spec2 : null);
+        });
+      }
 
-    if (this.el.recruitResults) {
-      this.el.recruitResults.classList.remove('hidden');
-      this.el.recruitResults.innerHTML = '';
-      res.results.forEach((item, idx) => {
-        const u = window.WWIIStick.UNIT_TYPES[item.unitId];
-        const card = document.createElement('div');
-        card.className = `gacha-card rarity-${item.rarity}`;
-        card.style.animationDelay = `${idx * 90}ms`;
-        card.innerHTML = `
-          <span class="gacha-rarity-tag" style="color:${item.color};">${item.rarityLabel}</span>
-          <canvas class="gacha-canvas" width="110" height="82"></canvas>
-          <strong style="font-size:14px;">${u ? u.name : item.unitId}</strong>
-          ${
-            item.isNew
-              ? '<span class="gacha-new-badge">🆕 NEW! 正式入列</span>'
-              : `<span class="gacha-dup-badge">重複轉化 +${item.bonusXp} XP</span>`
-          }
-        `;
-        this.el.recruitResults.appendChild(card);
-        const c = card.querySelector('.gacha-canvas');
-        const vet = this.engine.getUnitVet(item.unitId);
-        this.drawUnitThumbnail(c, item.unitId, vet.rank, vet.rank >= 3 ? vet.spec : null, 1.15, 0, vet.rank >= 5 ? vet.spec2 : null);
-      });
+      this.buildUnitButtons();
+      this.renderCampaignAndUpgrades();
+    };
+
+    if (this.gachaCinema) {
+      this.gachaCinema.play(res.results, showSummaryGrid);
+    } else {
+      const hasSsr = res.results.some((r) => r.rarity === 'SSR');
+      const hasNew = res.results.some((r) => r.isNew);
+      if (hasSsr) this.engine.sound.playResult(true);
+      else if (hasNew) this.engine.sound.playFlagCapture(true);
+      else this.engine.sound.playGarandPing();
+      showSummaryGrid();
     }
-
-    this.buildUnitButtons();
-    this.renderCampaignAndUpgrades();
   }
 
   playUnitEquipSound(unitId) {
@@ -2111,6 +2118,10 @@ class GameUI {
     if (this.el.testerPanel) {
       this.el.testerPanel.classList.toggle('hidden', !this.testerMode);
     }
+  }
+
+  attachGachaCinema(cinema) {
+    this.gachaCinema = cinema;
   }
 
   attachCloud(cloud) {

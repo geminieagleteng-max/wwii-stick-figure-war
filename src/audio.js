@@ -340,6 +340,62 @@ class SoundManager {
       });
     }
   }
+
+  playGachaMeteor(rarity) {
+    if (this.muted) return;
+    // Phase 1: Rising celestial comet whoosh (0s -> 0.8s)
+    this.playTone(210, 660, 0.78, 'sine', 0.075);
+    this.playTone(315, 990, 0.75, 'triangle', 0.035);
+    this.playNoise(0.75, 1400, 0.045, 'bandpass');
+
+    // Phase 2: Iconic color-turn burst at 0.78s (R green / SR purple-blue / SSR blazing gold)
+    setTimeout(() => {
+      if (this.muted) return;
+      if (rarity === 'SSR') {
+        this.playTone(115, 52, 0.45, 'triangle', 0.14);
+        [587.3, 880, 1174.7, 1480].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, f * 1.02, 0.42, 'triangle', 0.085), i * 45);
+        });
+        setTimeout(() => this.playTone(1760, 1760, 0.55, 'sine', 0.06), 140);
+      } else if (rarity === 'SR') {
+        this.playTone(140, 70, 0.3, 'triangle', 0.1);
+        [493.9, 740, 987.8].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, f * 1.01, 0.34, 'triangle', 0.075), i * 50);
+        });
+      } else {
+        [440, 659.3].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, f, 0.25, 'sine', 0.065), i * 55);
+        });
+      }
+    }, 780);
+
+    // Phase 3: Meteor impact flash boom at 1.62s
+    setTimeout(() => {
+      if (this.muted) return;
+      this.playTone(135, 36, 0.38, 'sine', 0.15);
+      this.playNoise(0.28, 720, 0.09, 'lowpass');
+    }, 1620);
+  }
+
+  playGachaReveal(rarity) {
+    if (this.muted) return;
+    if (rarity === 'SSR') {
+      this.playTone(146.8, 73.4, 0.42, 'triangle', 0.14);
+      [587.3, 740, 880, 1174.7, 1480].forEach((f, i) => {
+        setTimeout(() => this.playTone(f, f, 0.38, 'triangle', 0.095), i * 65);
+      });
+      setTimeout(() => this.playTone(1760, 1760, 0.55, 'sine', 0.055), 260);
+    } else if (rarity === 'SR') {
+      this.playTone(164.8, 98, 0.28, 'triangle', 0.1);
+      [493.9, 659.3, 987.8].forEach((f, i) => {
+        setTimeout(() => this.playTone(f, f, 0.28, 'triangle', 0.08), i * 60);
+      });
+    } else {
+      [440, 659.3].forEach((f, i) => {
+        setTimeout(() => this.playTone(f, f, 0.2, 'sine', 0.07), i * 55);
+      });
+    }
+  }
 }
 
 window.WWIIStick.SoundManager = SoundManager;

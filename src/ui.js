@@ -1,0 +1,1831 @@
+window.WWIIStick = window.WWIIStick || {};
+
+class GameUI {
+  constructor(engine, cutscene, menuBg) {
+    this.engine = engine;
+    this.cutscene = cutscene;
+    this.menuBg = menuBg;
+    this.toastTimer = null;
+    this.telegramTimer = null;
+    this.telegramTypeTimer = null;
+    this.selectedLevelId = Math.min(window.WWIIStick.CAMPAIGN_LEVELS.length, engine.saveData.unlockedLevel);
+    this.selectedSubStage = Math.min(
+      3,
+      Math.max(1, (engine.saveData.unlockedStage || 1) - (this.selectedLevelId - 1) * 3)
+    );
+    this.selectedBarracksUnitId = 'rifleman';
+    this.barracksHoverSpec = null;
+    this.barracksHoverSpec2 = null;
+    this.barracksPose = 'idle';
+    this.barracksRafId = null;
+    this.barracksTime = 0;
+    this.barracksLastTs = 0;
+    this.loadoutRafId = null;
+    this.loadoutTime = 0;
+    this.loadoutLastTs = 0;
+    this.slotDropTimers = [0, 0, 0, 0, 0];
+    this.squadDragHoverSlot = -1;
+    this.squadEmbers = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      v: 0.04 + Math.random() * 0.08,
+      s: 1.1 + Math.random() * 1.8,
+    }));
+    this.lastDroppedUnitSlot = -1;
+    this.lastDroppedSkillSlot = -1;
+    this.dragPayload = null;
+
+    this.el = {
+      gold: document.getElementById('hud-gold'),
+      income: document.getElementById('hud-income'),
+      flags: document.getElementById('hud-flags'),
+      pop: document.getElementById('hud-pop'),
+      popPill: document.getElementById('hud-pop-pill'),
+      levelName: document.getElementById('hud-level-name'),
+      terrainPill: document.getElementById('hud-terrain-pill'),
+      terrainLabel: document.getElementById('hud-terrain-label'),
+      allyHpText: document.getElementById('ally-hp-text'),
+      allyHpFill: document.getElementById('ally-hp-fill'),
+      enemyHpText: document.getElementById('enemy-hp-text'),
+      enemyHpFill: document.getElementById('enemy-hp-fill'),
+      unitButtons: document.getElementById('unit-buttons'),
+      supportButtons: document.getElementById('support-buttons'),
+      stanceBtns: document.querySelectorAll('.stance-btn'),
+      controlBanner: document.getElementById('control-banner'),
+      controlledName: document.getElementById('controlled-unit-name'),
+      controlledAmmo: document.getElementById('controlled-ammo'),
+      btnReleaseControl: document.getElementById('btn-release-control'),
+      bossBanner: document.getElementById('boss-banner'),
+      bossNameText: document.getElementById('boss-name-text'),
+      bossHpText: document.getElementById('boss-hp-text'),
+      bossHpFill: document.getElementById('boss-hp-fill'),
+      tacticalPauseBanner: document.getElementById('tactical-pause-banner'),
+      radioTelegram: document.getElementById('radio-telegram'),
+      radioSender: document.getElementById('radio-sender'),
+      radioText: document.getElementById('radio-text'),
+      toast: document.getElementById('battle-toast'),
+      menuModal: document.getElementById('menu-modal'),
+      btnResume: document.getElementById('btn-resume'),
+      mapNodes: document.getElementById('campaign-map-nodes'),
+      dossierTag: document.getElementById('dossier-level-tag'),
+      dossierTitle: document.getElementById('dossier-title'),
+      dossierDesc: document.getElementById('dossier-desc'),
+      dossierSubstageList: document.getElementById('dossier-substage-list'),
+      dossierTerrain: document.getElementById('dossier-terrain'),
+      dossierBunker: document.getElementById('dossier-bunker'),
+      dossierReward: document.getElementById('dossier-reward'),
+      dossierUnits: document.getElementById('dossier-units'),
+      dossierLoadoutPreview: document.getElementById('dossier-loadout-preview'),
+      dossierSkillPreview: document.getElementById('dossier-skill-preview'),
+      mapLoadoutCount: document.getElementById('map-loadout-count'),
+      loadoutCountBadge: document.getElementById('loadout-count-badge'),
+      skillLoadoutCountBadge: document.getElementById('skill-loadout-count-badge'),
+      loadoutGrid: document.getElementById('loadout-grid'),
+      skillLoadoutGrid: document.getElementById('skill-loadout-grid'),
+      squadPanoramaWrap: document.getElementById('squad-panorama-wrap'),
+      squadStageCanvas: document.getElementById('squad-stage-canvas'),
+      activeUnitSlots: document.getElementById('active-unit-slots'),
+      activeSkillSlots: document.getElementById('active-skill-slots'),
+      btnDeploySelected: document.getElementById('btn-deploy-selected'),
+      upgradeList: document.getElementById('upgrade-list'),
+      upgradeBadge: document.getElementById('upgrade-points-badge'),
+      medalsBadge: document.getElementById('medals-badge'),
+      mapMedalsBadge: document.getElementById('map-medals-badge'),
+      barracksMedalsBadge: document.getElementById('barracks-medals-badge'),
+      barracksAlertDot: document.getElementById('barracks-alert-dot'),
+      mapBarracksDot: document.getElementById('map-barracks-dot'),
+      barracksRoster: document.getElementById('barracks-roster'),
+      barracksPreviewCanvas: document.getElementById('barracks-preview-canvas'),
+      barracksRankEmblem: document.getElementById('barracks-rank-emblem'),
+      barracksVisualCaption: document.getElementById('barracks-visual-caption'),
+      barracksUnitName: document.getElementById('barracks-unit-name'),
+      barracksUnitDesc: document.getElementById('barracks-unit-desc'),
+      btnBarracksPromote: document.getElementById('btn-barracks-promote'),
+      barracksRankTrack: document.getElementById('barracks-rank-track'),
+      barracksXpLabel: document.getElementById('barracks-xp-label'),
+      barracksMedalCost: document.getElementById('barracks-medal-cost'),
+      barracksXpFill: document.getElementById('barracks-xp-fill'),
+      barracksStatBars: document.getElementById('barracks-stat-bars'),
+      barracksSpecLabel: document.getElementById('barracks-spec-label'),
+      barracksSpecGrid: document.getElementById('barracks-spec-grid'),
+      barracksSpec2Label: document.getElementById('barracks-spec2-label'),
+      barracksSpec2Grid: document.getElementById('barracks-spec2-grid'),
+      bestWaveBadge: document.getElementById('best-wave-badge'),
+      mapPointsBadge: document.getElementById('map-points-badge'),
+      armoryPointsBadge: document.getElementById('armory-points-badge'),
+      resultModal: document.getElementById('result-modal'),
+      resultTitle: document.getElementById('result-title'),
+      resultDesc: document.getElementById('result-desc'),
+      resultStats: document.getElementById('result-stats'),
+      btnResultNext: document.getElementById('btn-result-next'),
+      btnCamHome: document.getElementById('btn-cam-home'),
+      btnCamFront: document.getElementById('btn-cam-front'),
+      btnSpeed: document.getElementById('btn-speed'),
+      btnBgm: document.getElementById('btn-bgm'),
+      btnMute: document.getElementById('btn-mute'),
+      btnPause: document.getElementById('btn-pause'),
+    };
+
+    this.unitBtnRefs = {};
+    this.supportBtnRefs = {};
+    this.buildUnitButtons();
+    this.buildSupportButtons();
+    this.bindEvents();
+    this.renderCampaignAndUpgrades();
+    if (this.menuBg) this.menuBg.start();
+  }
+
+  buildUnitButtons() {
+    this.el.unitButtons.innerHTML = '';
+    this.unitBtnRefs = {};
+    const loadout = this.engine.saveData.loadout || ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
+    loadout.forEach((unitId, idx) => {
+      const unit = window.WWIIStick.UNIT_TYPES[unitId];
+      if (!unit) return;
+      const vet = this.engine.getUnitVet(unitId);
+      const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+      const btn = document.createElement('button');
+      btn.className = 'unit-btn';
+      btn.title = unit.desc;
+      btn.innerHTML = `
+        <span class="hotkey">${idx + 1}</span>
+        ${rankInfo.badge ? `<span class="unit-rank-tag">${rankInfo.badge}</span>` : ''}
+        <span class="btn-icon">${unit.icon}</span>
+        <span class="btn-name">${unit.name}</span>
+        <span class="btn-cost">★${unit.cost}</span>
+        <div class="cd-overlay"></div>
+      `;
+      btn.addEventListener('click', () => this.engine.recruitUnit(unit.id));
+      this.el.unitButtons.appendChild(btn);
+      this.unitBtnRefs[unit.id] = {
+        btn,
+        cost: unit.cost,
+        popCost: unit.popCost || 1,
+        cooldown: unit.cooldown * (rankInfo.recruitCdMult || 1),
+        overlay: btn.querySelector('.cd-overlay'),
+      };
+    });
+  }
+
+  buildSupportButtons() {
+    if (!this.el.supportButtons) return;
+    this.el.supportButtons.innerHTML = '';
+    this.supportBtnRefs = {};
+    const skills = this.engine.saveData.skillLoadout || ['artillery', 'paratroopers'];
+    const hotkeys = ['Q', 'W'];
+    skills.forEach((skillId, idx) => {
+      const sk = window.WWIIStick.SUPPORT_SKILLS[skillId];
+      if (!sk) return;
+      const btn = document.createElement('button');
+      btn.className = 'support-btn';
+      btn.dataset.skill = sk.id;
+      btn.title = sk.desc;
+      btn.innerHTML = `
+        <span class="hotkey">${hotkeys[idx] || ''}</span>
+        <span class="btn-icon">${sk.icon}</span>
+        <span class="btn-name">${sk.name}</span>
+        <span class="btn-cost">★${sk.cost}</span>
+        <div class="cd-overlay"></div>
+      `;
+      btn.addEventListener('click', () => this.engine.useSupportSkill(sk.id));
+      this.el.supportButtons.appendChild(btn);
+      this.supportBtnRefs[sk.id] = {
+        btn,
+        cost: sk.cost,
+        cooldown: sk.cooldown,
+        overlay: btn.querySelector('.cd-overlay'),
+      };
+    });
+  }
+
+  bindEvents() {
+    this.el.btnReleaseControl.addEventListener('click', () => this.engine.releaseControl());
+
+    this.el.stanceBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setStanceUI(btn.dataset.stance);
+      });
+    });
+
+    if (this.el.btnCamHome) {
+      this.el.btnCamHome.addEventListener('click', () => {
+        if (!this.engine.state.controlledUnitId) {
+          this.engine.jumpCamera('home');
+          this.engine.sound.playClick();
+        }
+      });
+    }
+
+    if (this.el.btnCamFront) {
+      this.el.btnCamFront.addEventListener('click', () => {
+        if (!this.engine.state.controlledUnitId) {
+          this.engine.jumpCamera('front');
+          this.engine.sound.playClick();
+        }
+      });
+    }
+
+    this.el.btnSpeed.addEventListener('click', () => {
+      const spd = this.engine.toggleSpeed();
+      this.el.btnSpeed.textContent = `${spd}x`;
+    });
+
+    if (this.el.btnBgm) {
+      this.el.btnBgm.addEventListener('click', () => {
+        const bgmOff = this.engine.sound.toggleBGM();
+        this.el.btnBgm.textContent = bgmOff ? '🔕' : '🎵';
+        if (!bgmOff && this.engine.state.running && !this.engine.state.paused && !this.engine.state.result) {
+          this.engine.sound.startBGM();
+        }
+      });
+    }
+
+    this.el.btnMute.addEventListener('click', () => {
+      const muted = this.engine.sound.toggleMute();
+      this.el.btnMute.textContent = muted ? '🔇' : '🔊';
+      if (!muted && this.engine.state.running && !this.engine.state.paused && !this.engine.state.result) {
+        this.engine.sound.startBGM();
+      }
+    });
+
+    this.el.btnPause.addEventListener('click', () => {
+      this.openMenu(true);
+    });
+
+    this.el.btnResume.addEventListener('click', () => {
+      this.closeMenu();
+    });
+
+    // Graphical HQ View Navigation
+    document.getElementById('btn-go-map').addEventListener('click', () => this.showHQView('map'));
+    document.getElementById('btn-go-barracks').addEventListener('click', () => this.showHQView('barracks'));
+    document.getElementById('btn-go-armory').addEventListener('click', () => this.showHQView('armory'));
+    document.getElementById('btn-go-guide').addEventListener('click', () => this.showHQView('guide'));
+    document.getElementById('btn-start-endless').addEventListener('click', () => {
+      this.stopBarracksPreviewLoop();
+      this.stopLoadoutStageLoop();
+      this.buildUnitButtons();
+      this.buildSupportButtons();
+      this.el.menuModal.classList.add('hidden');
+      if (this.menuBg) this.menuBg.stop();
+      this.engine.startEndless();
+    });
+    document.querySelectorAll('.pose-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.barracksPose = btn.dataset.pose || 'idle';
+        document.querySelectorAll('.pose-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        this.engine.sound.playClick();
+      });
+    });
+    if (this.el.btnBarracksPromote) {
+      this.el.btnBarracksPromote.addEventListener('click', () => {
+        const uid = this.selectedBarracksUnitId;
+        if (this.engine.promoteUnit(uid)) {
+          const uDef = window.WWIIStick.UNIT_TYPES[uid];
+          this.buildUnitButtons();
+          this.renderCampaignAndUpgrades();
+          this.showToast(`🎖️ ${uDef ? uDef.name : uid} 晉升為 Lv.${this.engine.getUnitVet(uid).rank}！`);
+        }
+      });
+    }
+
+    // Unified Task Force Squad Panorama drag-and-drop listeners
+    if (this.el.squadPanoramaWrap) {
+      const wrap = this.el.squadPanoramaWrap;
+      const getSlotFromX = (clientX) => {
+        const rect = wrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / Math.max(1, rect.width)));
+        return Math.floor(ratio * 5);
+      };
+      wrap.addEventListener('dragover', (e) => {
+        if (this.dragPayload && this.dragPayload.kind === 'unit') {
+          e.preventDefault();
+          wrap.classList.add('drag-over-stage');
+          this.squadDragHoverSlot = getSlotFromX(e.clientX);
+        }
+      });
+      wrap.addEventListener('dragleave', (e) => {
+        if (!wrap.contains(e.relatedTarget)) {
+          wrap.classList.remove('drag-over-stage');
+          this.squadDragHoverSlot = -1;
+        }
+      });
+      wrap.addEventListener('drop', (e) => {
+        if (!this.dragPayload || this.dragPayload.kind !== 'unit') return;
+        e.preventDefault();
+        wrap.classList.remove('drag-over-stage');
+        const targetSlot = getSlotFromX(e.clientX);
+        this.squadDragHoverSlot = -1;
+        this.dropUnitIntoSlot(this.dragPayload.id, targetSlot);
+      });
+    }
+    document.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.engine.setDifficulty(btn.dataset.diff);
+        this.engine.sound.playClick();
+        this.renderCampaignAndUpgrades();
+      });
+    });
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => this.showHQView(btn.dataset.nav));
+    });
+
+    this.el.btnDeploySelected.addEventListener('click', () => {
+      if (this.engine.isStageUnlocked(this.selectedLevelId, this.selectedSubStage)) {
+        this.launchLevelWithStory(this.selectedLevelId, this.selectedSubStage);
+      }
+    });
+
+    const refundBtn = document.getElementById('btn-refund-upgrades');
+    if (refundBtn) {
+      refundBtn.addEventListener('click', () => {
+        const refunded = this.engine.refundUpgrades();
+        this.renderCampaignAndUpgrades();
+        this.showToast(refunded > 0 ? `🔄 已免費洗點，返還 ${refunded} 點軍備點數！` : '目前沒有已投入的軍備點數可返還');
+      });
+    }
+
+    document.getElementById('btn-reset-save').addEventListener('click', () => {
+      this.engine.resetSave();
+      this.selectedLevelId = 1;
+      this.selectedSubStage = 1;
+      this.renderCampaignAndUpgrades();
+      this.showToast('存檔已重置');
+    });
+
+    document.getElementById('btn-result-retry').addEventListener('click', () => {
+      this.el.resultModal.classList.add('hidden');
+      if (this.engine.state.isEndless) this.engine.startEndless();
+      else this.engine.startLevel(this.engine.state.level.id, this.engine.state.subStage || 1);
+    });
+
+    document.getElementById('btn-result-menu').addEventListener('click', () => {
+      this.el.resultModal.classList.add('hidden');
+      this.openMenu(false);
+    });
+
+    this.el.btnResultNext.addEventListener('click', () => {
+      this.el.resultModal.classList.add('hidden');
+      const curLvl = this.engine.state.level.id;
+      const curSub = this.engine.state.subStage || 1;
+      let nextLvl = curLvl;
+      let nextSub = curSub + 1;
+      if (nextSub > 3) {
+        nextLvl = Math.min(window.WWIIStick.CAMPAIGN_LEVELS.length, curLvl + 1);
+        nextSub = 1;
+      }
+      this.selectedLevelId = nextLvl;
+      this.selectedSubStage = nextSub;
+      this.launchLevelWithStory(nextLvl, nextSub);
+    });
+  }
+
+  showHQView(viewName) {
+    this.engine.sound.playClick();
+    document.querySelectorAll('.hq-view').forEach((v) => v.classList.remove('active'));
+    const target = document.getElementById(`view-${viewName}`);
+    if (target) target.classList.add('active');
+    if (viewName === 'barracks') {
+      this.stopLoadoutStageLoop();
+      this.barracksHoverSpec = null;
+      this.barracksHoverSpec2 = null;
+      this.renderCampaignAndUpgrades();
+      this.startBarracksPreviewLoop();
+    } else if (viewName === 'loadout') {
+      this.stopBarracksPreviewLoop();
+      this.renderCampaignAndUpgrades();
+      this.startLoadoutStageLoop();
+    } else {
+      this.stopBarracksPreviewLoop();
+      this.stopLoadoutStageLoop();
+      if (viewName === 'map' || viewName === 'armory') {
+        this.renderCampaignAndUpgrades();
+      }
+    }
+  }
+
+  launchLevelWithStory(levelId, subStage = 1) {
+    this.stopBarracksPreviewLoop();
+    this.stopLoadoutStageLoop();
+    this.buildUnitButtons();
+    this.buildSupportButtons();
+    this.el.menuModal.classList.add('hidden');
+    if (this.menuBg) this.menuBg.stop();
+    if (this.cutscene && subStage === 1) {
+      this.cutscene.play(levelId, () => {
+        this.engine.startLevel(levelId, subStage);
+      });
+    } else {
+      this.engine.startLevel(levelId, subStage);
+    }
+  }
+
+  setStanceUI(stance) {
+    this.engine.setStance(stance);
+    this.el.stanceBtns.forEach((b) => {
+      b.classList.toggle('active', b.dataset.stance === stance);
+    });
+  }
+
+  openMenu(canResume) {
+    this.engine.setPaused(true);
+    if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
+    if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
+    const maxUnlockedLvl = Math.min(
+      window.WWIIStick.CAMPAIGN_LEVELS.length,
+      Math.floor(((this.engine.saveData.unlockedStage || 1) - 1) / 3) + 1
+    );
+    this.selectedLevelId = Math.min(this.selectedLevelId || maxUnlockedLvl, maxUnlockedLvl);
+    if (!this.engine.isStageUnlocked(this.selectedLevelId, this.selectedSubStage)) {
+      this.selectedSubStage = 1;
+    }
+    this.renderCampaignAndUpgrades();
+    this.el.btnResume.classList.toggle('hidden', !canResume || !this.engine.state.running || !!this.engine.state.result);
+    this.showHQView(canResume ? 'title' : 'map');
+    this.el.menuModal.classList.remove('hidden');
+    if (this.menuBg) this.menuBg.start();
+  }
+
+  closeMenu() {
+    this.stopBarracksPreviewLoop();
+    this.stopLoadoutStageLoop();
+    this.el.menuModal.classList.add('hidden');
+    if (this.menuBg) this.menuBg.stop();
+    if (this.engine.state.running && !this.engine.state.result) {
+      this.engine.setPaused(false);
+    }
+  }
+
+  renderCampaignAndUpgrades() {
+    const save = this.engine.saveData;
+    this.el.upgradeBadge.textContent = save.upgradePoints;
+    if (this.el.medalsBadge) this.el.medalsBadge.textContent = save.medals || 0;
+    if (this.el.mapMedalsBadge) this.el.mapMedalsBadge.textContent = save.medals || 0;
+    if (this.el.barracksMedalsBadge) this.el.barracksMedalsBadge.textContent = save.medals || 0;
+    const anyPromotable = this.engine.hasAnyPromotableUnit();
+    if (this.el.barracksAlertDot) this.el.barracksAlertDot.classList.toggle('hidden', !anyPromotable);
+    if (this.el.mapBarracksDot) this.el.mapBarracksDot.classList.toggle('hidden', !anyPromotable);
+    if (this.el.bestWaveBadge) this.el.bestWaveBadge.textContent = save.bestEndlessWave || 0;
+    if (this.el.mapPointsBadge) this.el.mapPointsBadge.textContent = save.upgradePoints;
+    if (this.el.armoryPointsBadge) this.el.armoryPointsBadge.textContent = save.upgradePoints;
+    document.querySelectorAll('.diff-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.diff === (save.difficulty || 'normal'));
+    });
+
+    // Interactive European / North Africa / Eastern Front Map Nodes
+    const nodeCoords = [
+      { left: '17.4%', top: '46.5%', short: '諾曼第' },
+      { left: '35.2%', top: '58.0%', short: '卡昂' },
+      { left: '53.3%', top: '50.0%', short: '阿登森林' },
+      { left: '70.0%', top: '44.3%', short: '萊茵河' },
+      { left: '86.5%', top: '30.0%', short: '柏林' },
+      { left: '59.2%', top: '82.5%', short: '阿拉曼' },
+      { left: '89.5%', top: '65.5%', short: '史達林格勒' },
+    ];
+
+    this.el.mapNodes.innerHTML = '';
+    for (let i = 0; i < window.WWIIStick.CAMPAIGN_LEVELS.length; i++) {
+      const lvl = window.WWIIStick.CAMPAIGN_LEVELS[i];
+      const pos = nodeCoords[i] || { left: '50%', top: '50%', short: lvl.name };
+      const selected = lvl.id === this.selectedLevelId;
+
+      const btn = document.createElement('button');
+      const campStars = this.engine.getCampaignStars(lvl.id);
+      const clearedAll = this.engine.isStageUnlocked(lvl.id + 1, 1);
+      const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
+      const isCurrent = unlocked && !clearedAll;
+      btn.className = `map-node ${clearedAll ? 'cleared' : isCurrent ? 'current' : 'locked'} ${selected ? 'selected' : ''}`;
+      btn.style.left = pos.left;
+      btn.style.top = pos.top;
+      const starsHtml = unlocked ? `<span class="map-node-stars">★ ${campStars}/9</span>` : '';
+      btn.innerHTML = `
+        <span class="map-node-pin">${clearedAll ? '★' : isCurrent ? '◎' : '🔒'}</span>
+        <span class="map-node-label">${lvl.id}. ${pos.short}</span>
+        ${starsHtml}
+      `;
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          this.selectedLevelId = lvl.id;
+          let bestSub = 1;
+          for (let s = 1; s <= 3; s++) {
+            if (this.engine.isStageUnlocked(lvl.id, s)) bestSub = s;
+          }
+          this.selectedSubStage = bestSub;
+          this.engine.sound.playClick();
+          this.renderCampaignAndUpgrades();
+        });
+      }
+      this.el.mapNodes.appendChild(btn);
+    }
+
+    // Update Mission Dossier Panel + 3-Sub-Stage Selector
+    const sel = window.WWIIStick.CAMPAIGN_LEVELS.find((l) => l.id === this.selectedLevelId) || window.WWIIStick.CAMPAIGN_LEVELS[0];
+    if (!this.engine.isStageUnlocked(sel.id, this.selectedSubStage)) {
+      this.selectedSubStage = 1;
+    }
+    const subTpl =
+      (window.WWIIStick.SUBSTAGE_TEMPLATES || []).find((s) => s.sub === this.selectedSubStage) ||
+      window.WWIIStick.SUBSTAGE_TEMPLATES[0];
+
+    this.el.dossierTag.textContent = `OPERATION 0${sel.id} • 階段 ${sel.id}-${subTpl.sub}`;
+    this.el.dossierTitle.textContent = `${sel.name}：${subTpl.titleSuffix}`;
+    this.el.dossierDesc.textContent = subTpl.brief || sel.desc;
+
+    if (this.el.dossierSubstageList) {
+      this.el.dossierSubstageList.innerHTML = '';
+      for (const tpl of window.WWIIStick.SUBSTAGE_TEMPLATES) {
+        const subUnlocked = this.engine.isStageUnlocked(sel.id, tpl.sub);
+        const stCount = (save.stageStars && save.stageStars[`${sel.id}-${tpl.sub}`]) || 0;
+        const sBtn = document.createElement('button');
+        sBtn.className = `substage-btn ${tpl.sub === this.selectedSubStage ? 'active' : ''}`;
+        sBtn.disabled = !subUnlocked;
+        sBtn.innerHTML = `
+          <strong>${sel.id}-${tpl.sub} ${tpl.titleSuffix}</strong>
+          <span class="substage-stars">${subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒'}</span>
+        `;
+        if (subUnlocked) {
+          sBtn.addEventListener('click', () => {
+            this.selectedSubStage = tpl.sub;
+            this.engine.sound.playClick();
+            this.renderCampaignAndUpgrades();
+          });
+        }
+        this.el.dossierSubstageList.appendChild(sBtn);
+      }
+    }
+
+    if (this.el.dossierTerrain) {
+      this.el.dossierTerrain.textContent = sel.terrainDesc || sel.terrainLabel || '標準地形';
+    }
+    const scaledBunkerHp = Math.round(sel.enemyBunkerHp * subTpl.bunkerMult);
+    const scaledPts = Math.max(1, Math.round(subTpl.rewardPoints + (sel.id >= 5 && subTpl.sub === 3 ? 2 : 0)));
+    this.el.dossierBunker.textContent = `${scaledBunkerHp} HP${subTpl.allowBoss && sel.boss ? ' + ☠️頭目' : ''}`;
+    this.el.dossierReward.textContent = `+${scaledPts} 軍備點 / +${subTpl.rewardMedals} 勳章`;
+    this.el.dossierUnits.textContent = sel.allowedUnits
+      .map((id) => (window.WWIIStick.UNIT_TYPES[id] ? window.WWIIStick.UNIT_TYPES[id].name : id))
+      .join(' / ');
+
+    // Update Mission Dossier Loadout Preview + Skill Loadout Preview + Picker Grids
+    const loadout = save.loadout || [];
+    const skillLoadout = save.skillLoadout || ['artillery', 'paratroopers'];
+    if (this.el.mapLoadoutCount) this.el.mapLoadoutCount.textContent = loadout.length;
+    if (this.el.loadoutCountBadge) this.el.loadoutCountBadge.textContent = loadout.length;
+    if (this.el.skillLoadoutCountBadge) this.el.skillLoadoutCountBadge.textContent = skillLoadout.length;
+
+    if (this.el.dossierLoadoutPreview) {
+      this.el.dossierLoadoutPreview.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const uid = loadout[i];
+        const u = uid ? window.WWIIStick.UNIT_TYPES[uid] : null;
+        const chip = document.createElement('div');
+        chip.className = 'loadout-slot-chip';
+        chip.innerHTML = u ? `${u.icon}<span>${u.name.slice(0, 3)}</span>` : '<span>空位</span>';
+        this.el.dossierLoadoutPreview.appendChild(chip);
+      }
+    }
+
+    if (this.el.dossierSkillPreview) {
+      this.el.dossierSkillPreview.innerHTML = '';
+      const keys = ['Q', 'W'];
+      for (let i = 0; i < 2; i++) {
+        const sid = skillLoadout[i];
+        const sk = sid ? window.WWIIStick.SUPPORT_SKILLS[sid] : null;
+        const chip = document.createElement('div');
+        chip.className = 'skill-slot-chip';
+        chip.innerHTML = sk ? `<span>${keys[i]}</span> ${sk.icon} <strong>${sk.name}</strong>` : `<span>${keys[i]}</span> 空位`;
+        this.el.dossierSkillPreview.appendChild(chip);
+      }
+    }
+
+    if (this.el.skillLoadoutGrid) {
+      this.el.skillLoadoutGrid.innerHTML = '';
+      const keys = ['Q', 'W'];
+      for (const sk of Object.values(window.WWIIStick.SUPPORT_SKILLS)) {
+        const slotIdx = skillLoadout.indexOf(sk.id);
+        const isSelected = slotIdx !== -1;
+        const card = document.createElement('div');
+        card.className = `loadout-card ${isSelected ? 'selected' : ''}`;
+        card.draggable = true;
+        card.innerHTML = `
+          ${isSelected ? `<span class="loadout-slot-badge">${keys[slotIdx]}</span>` : ''}
+          <div class="loadout-card-icon" style="font-size:22px;">${sk.icon}</div>
+          <div class="loadout-card-body">
+            <h4>${sk.name}</h4>
+            <p>${sk.desc}</p>
+            <div class="loadout-card-cost">★${sk.cost} • 冷卻 ${sk.cooldown}s</div>
+          </div>
+          <span class="drag-grip">⋮⋮</span>
+        `;
+        card.addEventListener('dragstart', (e) => {
+          this.dragPayload = { kind: 'skill', id: sk.id, fromSlot: slotIdx !== -1 ? slotIdx : null };
+          card.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `skill:${sk.id}`);
+          }
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          this.dragPayload = null;
+        });
+        card.addEventListener('click', () => {
+          const idx = save.skillLoadout.indexOf(sk.id);
+          if (idx !== -1) {
+            if (save.skillLoadout.length <= 1) {
+              this.showToast('⚠️ 至少必須保留 1 種火力支援技能！');
+              return;
+            }
+            save.skillLoadout.splice(idx, 1);
+            this.lastDroppedSkillSlot = -1;
+          } else {
+            if (save.skillLoadout.length >= 2) {
+              this.showToast('💡 可直接拖曳到上方 Q / W 槽位直接替換！');
+              return;
+            }
+            save.skillLoadout.push(sk.id);
+            this.lastDroppedSkillSlot = save.skillLoadout.length - 1;
+          }
+          this.engine.persistSave();
+          this.engine.sound.playClick();
+          this.buildSupportButtons();
+          this.renderCampaignAndUpgrades();
+        });
+        this.el.skillLoadoutGrid.appendChild(card);
+      }
+    }
+
+    if (this.el.loadoutGrid) {
+      this.el.loadoutGrid.innerHTML = '';
+      for (const u of Object.values(window.WWIIStick.UNIT_TYPES)) {
+        const slotIdx = loadout.indexOf(u.id);
+        const isSelected = slotIdx !== -1;
+        const vet = this.engine.getUnitVet(u.id);
+        const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+        const card = document.createElement('div');
+        card.className = `loadout-card ${isSelected ? 'selected' : ''}`;
+        card.draggable = true;
+        card.innerHTML = `
+          ${isSelected ? `<span class="loadout-slot-badge">${slotIdx + 1}</span>` : ''}
+          <div class="loadout-card-icon">${u.icon}</div>
+          <div class="loadout-card-body">
+            <h4>${u.name} ${rankInfo.badge ? `<span style="color:#facc15;font-size:12px;">${rankInfo.badge}</span>` : ''}</h4>
+            <p>${u.desc}</p>
+            <div class="loadout-card-cost">★${u.cost} • 血量 ${u.hp} • Lv.${vet.rank} ${rankInfo.name}</div>
+          </div>
+          <span class="drag-grip">⋮⋮</span>
+        `;
+        card.addEventListener('dragstart', (e) => {
+          this.dragPayload = { kind: 'unit', id: u.id, fromSlot: slotIdx !== -1 ? slotIdx : null };
+          card.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `unit:${u.id}`);
+          }
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          this.dragPayload = null;
+        });
+        card.addEventListener('click', () => {
+          const idx = save.loadout.indexOf(u.id);
+          if (idx !== -1) {
+            if (save.loadout.length <= 1) {
+              this.showToast('⚠️ 至少必須保留 1 種兵種出戰！');
+              return;
+            }
+            save.loadout.splice(idx, 1);
+            this.lastDroppedUnitSlot = -1;
+          } else {
+            if (save.loadout.length >= 5) {
+              this.showToast('💡 可直接拖曳卡片到上方 1-5 槽位替換士兵！');
+              return;
+            }
+            save.loadout.push(u.id);
+            const newIdx = save.loadout.length - 1;
+            this.slotDropTimers[newIdx] = 1.35;
+            this.lastDroppedUnitSlot = newIdx;
+            this.playUnitEquipSound(u.id);
+          }
+          this.engine.persistSave();
+          this.buildUnitButtons();
+          this.renderCampaignAndUpgrades();
+        });
+        this.el.loadoutGrid.appendChild(card);
+      }
+    }
+
+    this.renderActiveLoadoutDeck();
+
+    // Blueprint Armory Upgrade Cards
+    const upIcons = {
+      income: '📦',
+      bunker: '🏰',
+      infantry: '🪖',
+      heavy: '🛡️',
+      support: '💣',
+      logistics: '🚩',
+      reload: '🔫',
+    };
+    this.el.upgradeList.innerHTML = '';
+    for (const up of window.WWIIStick.UPGRADES) {
+      const lvl = save.upgrades[up.id] || 0;
+      const maxed = lvl >= up.maxLevel;
+      const canBuy = !maxed && save.upgradePoints >= up.costPerLevel;
+      const pips = Array.from({ length: up.maxLevel }, (_, idx) => `<span class="pip ${idx < lvl ? 'filled' : ''}"></span>`).join('');
+
+      const card = document.createElement('div');
+      card.className = 'blueprint-card';
+      card.innerHTML = `
+        <div class="blueprint-icon">${upIcons[up.id] || '⚙️'}</div>
+        <div class="blueprint-info">
+          <h4>${up.name}</h4>
+          <p>${up.desc}</p>
+          <div class="pip-bar">${pips}</div>
+        </div>
+        <button class="primary-btn" ${canBuy ? '' : 'disabled'}>
+          ${maxed ? '已滿級' : `升級 (${up.costPerLevel}點)`}
+        </button>
+      `;
+      if (canBuy) {
+        card.querySelector('button').addEventListener('click', () => {
+          save.upgradePoints -= up.costPerLevel;
+          save.upgrades[up.id] = lvl + 1;
+          this.engine.persistSave();
+          this.engine.sound.playClick();
+          this.renderCampaignAndUpgrades();
+        });
+      }
+      this.el.upgradeList.appendChild(card);
+    }
+
+    this.renderBarracks();
+  }
+
+  playUnitEquipSound(unitId) {
+    const def = window.WWIIStick.UNIT_TYPES[unitId];
+    if (!def) return;
+    if (unitId === 'officer') this.engine.sound.playWhistle();
+    else if (unitId === 'medic') this.engine.sound.playHeal();
+    else if (unitId === 'rifleman') this.engine.sound.playGarandPing();
+    else this.engine.sound.playShoot(def.projectileType || 'bullet');
+  }
+
+  dropUnitIntoSlot(draggedId, targetSlot) {
+    const save = this.engine.saveData;
+    const existingIdx = save.loadout.indexOf(draggedId);
+    let landedSlot = targetSlot;
+
+    if (existingIdx !== -1) {
+      const clampedTarget = Math.min(targetSlot, save.loadout.length - 1);
+      const tmp = save.loadout[clampedTarget];
+      save.loadout[clampedTarget] = save.loadout[existingIdx];
+      save.loadout[existingIdx] = tmp;
+      landedSlot = clampedTarget;
+    } else if (targetSlot < save.loadout.length) {
+      save.loadout[targetSlot] = draggedId;
+      landedSlot = targetSlot;
+    } else {
+      save.loadout.push(draggedId);
+      landedSlot = save.loadout.length - 1;
+    }
+
+    this.slotDropTimers[landedSlot] = 1.45;
+    this.lastDroppedUnitSlot = landedSlot;
+    this.engine.persistSave();
+    this.playUnitEquipSound(draggedId);
+    this.buildUnitButtons();
+    this.renderCampaignAndUpgrades();
+  }
+
+  renderActiveLoadoutDeck() {
+    const save = this.engine.saveData;
+    const loadout = save.loadout || [];
+    const skillLoadout = save.skillLoadout || [];
+
+    // 1. Render Sleek Bottom Nameplate Strip along the black ground edge (no boxes!)
+    if (this.el.activeUnitSlots) {
+      this.el.activeUnitSlots.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const uid = loadout[i] || null;
+        const u = uid ? window.WWIIStick.UNIT_TYPES[uid] : null;
+        const vet = uid ? this.engine.getUnitVet(uid) : null;
+        const rankInfo = vet ? window.WWIIStick.VETERAN_RANKS[vet.rank - 1] : null;
+
+        const plate = document.createElement('div');
+        plate.className = `squad-nameplate ${u ? '' : 'empty'}`;
+        if (u) {
+          plate.draggable = true;
+          plate.innerHTML = `
+            <span class="squad-nameplate-key">${i + 1}</span>
+            <span>${u.name} ${rankInfo && rankInfo.badge ? `<small style="color:#facc15">${rankInfo.badge}</small>` : ''}</span>
+            <button class="squad-nameplate-rm" title="移出小隊">×</button>
+          `;
+          plate.addEventListener('dragstart', (e) => {
+            this.dragPayload = { kind: 'unit', id: uid, fromSlot: i };
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', `unit:${uid}`);
+            }
+          });
+          plate.addEventListener('dragend', () => {
+            this.dragPayload = null;
+            this.squadDragHoverSlot = -1;
+            if (this.el.squadPanoramaWrap) this.el.squadPanoramaWrap.classList.remove('drag-over-stage');
+          });
+          plate.querySelector('.squad-nameplate-rm').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (save.loadout.length <= 1) {
+              this.showToast('⚠️ 至少必須保留 1 種兵種出戰！');
+              return;
+            }
+            save.loadout.splice(i, 1);
+            this.engine.persistSave();
+            this.engine.sound.playClick();
+            this.buildUnitButtons();
+            this.renderCampaignAndUpgrades();
+          });
+        } else {
+          plate.innerHTML = `<span class="squad-nameplate-key">${i + 1}</span><span>空站位</span>`;
+        }
+        this.el.activeUnitSlots.appendChild(plate);
+      }
+      this.lastDroppedUnitSlot = -1;
+    }
+
+    // 2. Render Top-Right Floating Support Skill Slots (Q / W)
+    if (this.el.activeSkillSlots) {
+      this.el.activeSkillSlots.innerHTML = '';
+      const keys = ['Q', 'W'];
+      for (let i = 0; i < 2; i++) {
+        const sid = skillLoadout[i] || null;
+        const sk = sid ? window.WWIIStick.SUPPORT_SKILLS[sid] : null;
+        const slot = document.createElement('div');
+        slot.className = `corner-skill-slot ${sk ? 'filled' : ''} ${i === this.lastDroppedSkillSlot ? 'just-dropped' : ''}`;
+
+        if (sk) {
+          slot.draggable = true;
+          slot.innerHTML = `
+            <span class="corner-skill-key">${keys[i]}</span>
+            <span class="corner-skill-icon">${sk.icon}</span>
+            <div class="corner-skill-text">
+              <strong>${sk.name}</strong>
+              <small>★${sk.cost}</small>
+            </div>
+            <button class="squad-nameplate-rm" title="卸下技能">×</button>
+          `;
+          slot.addEventListener('dragstart', (e) => {
+            this.dragPayload = { kind: 'skill', id: sid, fromSlot: i };
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', `skill:${sid}`);
+            }
+          });
+          slot.addEventListener('dragend', () => {
+            this.dragPayload = null;
+          });
+          slot.querySelector('.squad-nameplate-rm').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (save.skillLoadout.length <= 1) {
+              this.showToast('⚠️ 至少必須保留 1 種火力支援技能！');
+              return;
+            }
+            save.skillLoadout.splice(i, 1);
+            this.lastDroppedSkillSlot = -1;
+            this.engine.persistSave();
+            this.engine.sound.playClick();
+            this.buildSupportButtons();
+            this.renderCampaignAndUpgrades();
+          });
+        } else {
+          slot.innerHTML = `
+            <span class="corner-skill-key">${keys[i]}</span>
+            <div class="corner-skill-text"><small>拖曳支援技能</small></div>
+          `;
+        }
+
+        slot.addEventListener('dragover', (e) => {
+          if (this.dragPayload && this.dragPayload.kind === 'skill') {
+            e.preventDefault();
+            e.stopPropagation();
+            slot.classList.add('drag-over');
+          }
+        });
+        slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+        slot.addEventListener('drop', (e) => {
+          if (!this.dragPayload || this.dragPayload.kind !== 'skill') return;
+          e.preventDefault();
+          e.stopPropagation();
+          slot.classList.remove('drag-over');
+          const draggedId = this.dragPayload.id;
+          const existingIdx = save.skillLoadout.indexOf(draggedId);
+          let landedSlot = i;
+
+          if (existingIdx !== -1) {
+            const targetIdx = Math.min(i, save.skillLoadout.length - 1);
+            const tmp = save.skillLoadout[targetIdx];
+            save.skillLoadout[targetIdx] = save.skillLoadout[existingIdx];
+            save.skillLoadout[existingIdx] = tmp;
+            landedSlot = targetIdx;
+          } else if (i < save.skillLoadout.length) {
+            save.skillLoadout[i] = draggedId;
+            landedSlot = i;
+          } else {
+            save.skillLoadout.push(draggedId);
+            landedSlot = save.skillLoadout.length - 1;
+          }
+
+          this.lastDroppedSkillSlot = landedSlot;
+          this.engine.persistSave();
+          this.engine.sound.playClick();
+          this.buildSupportButtons();
+          this.renderCampaignAndUpgrades();
+        });
+
+        this.el.activeSkillSlots.appendChild(slot);
+      }
+      this.lastDroppedSkillSlot = -1;
+    }
+
+    this.renderLoadoutPoseCanvases();
+  }
+
+  startLoadoutStageLoop() {
+    if (this.loadoutRafId) return;
+    this.loadoutLastTs = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - this.loadoutLastTs) / 1000);
+      this.loadoutLastTs = now;
+      this.loadoutTime += dt;
+      for (let i = 0; i < 5; i++) {
+        this.slotDropTimers[i] = Math.max(0, (this.slotDropTimers[i] || 0) - dt);
+      }
+      this.renderLoadoutPoseCanvases();
+      this.loadoutRafId = requestAnimationFrame(tick);
+    };
+    this.loadoutRafId = requestAnimationFrame(tick);
+  }
+
+  stopLoadoutStageLoop() {
+    if (this.loadoutRafId) {
+      cancelAnimationFrame(this.loadoutRafId);
+      this.loadoutRafId = null;
+    }
+  }
+
+  renderLoadoutPoseCanvases() {
+    const canvas = this.el.squadStageCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 10 && rect.height > 10) {
+      const tw = Math.round(rect.width);
+      const th = Math.round(rect.height);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+    }
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = this.loadoutTime;
+    const groundY = Math.floor(h * 0.77);
+
+    // 1. Cover-style vintage olive-amber WWII dusk war sky
+    const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+    sky.addColorStop(0, '#121814');
+    sky.addColorStop(0.45, '#2c352c');
+    sky.addColorStop(0.82, '#6b5e46');
+    sky.addColorStop(1, '#a67a48');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, groundY);
+
+    // 2. Sweeping anti-aircraft searchlights
+    for (let i = 0; i < 2; i++) {
+      const bx = w * (0.22 + i * 0.56);
+      const ang = -Math.PI / 2 + Math.sin(t * (0.65 + i * 0.25) + i * 2) * 0.4;
+      ctx.save();
+      ctx.translate(bx, groundY);
+      ctx.rotate(ang);
+      const beam = ctx.createLinearGradient(0, 0, h * 1.4, 0);
+      beam.addColorStop(0, 'rgba(235, 220, 175, 0.16)');
+      beam.addColorStop(1, 'rgba(235, 220, 175, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(h * 1.4, -30);
+      ctx.lineTo(h * 1.4, 30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Horizon firelight glow behind the Task Force squad
+    const glow = ctx.createRadialGradient(w * 0.5, groundY, 15, w * 0.5, groundY, w * 0.45);
+    glow.addColorStop(0, 'rgba(235, 145, 62, 0.34)');
+    glow.addColorStop(1, 'rgba(225, 130, 55, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, groundY);
+
+    // 4. Distant dark hill ridge & ruined spire silhouette
+    ctx.fillStyle = '#252822';
+    ctx.beginPath();
+    ctx.moveTo(0, groundY);
+    for (let x = 0; x <= w + 50; x += 45) {
+      const ridge = 14 + Math.sin(x * 0.008) * 11 + Math.cos(x * 0.017) * 5;
+      ctx.lineTo(x, groundY - ridge);
+    }
+    ctx.lineTo(w, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Solid black ground ridge (just like the title cover!)
+    ctx.fillStyle = '#0e100d';
+    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillStyle = '#20241d';
+    ctx.fillRect(0, groundY - 2, w, 3);
+
+    // 5. Squad formation coordinates (5 positions spanning the unified panorama)
+    const loadout = this.engine.saveData.loadout || [];
+    const slotXs = [0.136, 0.318, 0.5, 0.682, 0.864].map((r) => w * r);
+    const staggerY = [4, -1, 6, -1, 4]; // Subtle heroic squad formation depth!
+
+    // Draw drag-over golden drop beacon if dragging a unit card over the stage
+    if (this.squadDragHoverSlot >= 0 && this.squadDragHoverSlot < 5) {
+      const hx = slotXs[this.squadDragHoverSlot];
+      const hGrad = ctx.createLinearGradient(0, 0, 0, groundY + 8);
+      hGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+      hGrad.addColorStop(1, 'rgba(250, 204, 21, 0.28)');
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(hx - 48, 0, 96, groundY + 8);
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.ellipse(hx, groundY + 6, 42, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 6. Render all 5 Task Force squad members together on the black ridge!
+    for (let slotIdx = 0; slotIdx < 5; slotIdx++) {
+      const uid = loadout[slotIdx];
+      const sx = slotXs[slotIdx];
+      const sy = groundY + staggerY[slotIdx];
+      const dropT = this.slotDropTimers[slotIdx] || 0;
+
+      if (!uid) {
+        // Subtle empty formation marker on black floor
+        ctx.strokeStyle = 'rgba(212, 166, 74, 0.22)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2, 24, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        continue;
+      }
+
+      // Golden landing spotlight ring when freshly dropped into squad
+      if (dropT > 0) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${Math.min(1, dropT)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 3, 38 + (1.45 - dropT) * 14, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      const vet = this.engine.getUnitVet(uid);
+      const spec = vet.rank >= 3 ? vet.spec : null;
+      const spec2 = vet.rank >= 5 ? vet.spec2 : null;
+      const phase = t + slotIdx * 1.15;
+      const cycle = (phase * 0.55) % 1;
+      const isActionWindow = dropT > 0 || cycle < 0.36;
+      const mock = this.createMockPreviewUnit(uid, vet.rank, spec, 'idle', phase, spec2);
+
+      // Fresh drop-in landing bounce from sky
+      if (dropT > 1.12) {
+        const norm = (dropT - 1.12) / 0.33;
+        mock.yOffset = -norm * norm * 48;
+      }
+
+      if (uid === 'tank') {
+        mock.isMoving = isActionWindow;
+        mock.runPhase = phase * 6;
+        if (dropT > 0.75 || (cycle > 0.18 && cycle < 0.28)) {
+          mock.shootAnim = dropT > 0.75 ? (dropT - 0.75) / 0.7 : 1 - (cycle - 0.18) / 0.1;
+          mock.fireFlash = mock.shootAnim > 0.65 ? 0.12 : 0;
+        }
+      } else if (uid === 'rifleman' && spec === 'bayonet_charge') {
+        if (dropT > 0.55 || (cycle > 0.12 && cycle < 0.34)) {
+          const p = dropT > 0.55 ? (dropT - 0.55) / 0.9 : 1 - (cycle - 0.12) / 0.22;
+          mock.bayonetAnim = Math.max(0, Math.min(1, p));
+        }
+      } else if (uid === 'engineer') {
+        if (isActionWindow) mock.shootAnim = Math.abs(Math.sin(phase * 4.5));
+      } else if (uid === 'assault' || uid === 'mg') {
+        mock.crouchAmount = uid === 'mg' ? 0.45 : 0;
+        if (isActionWindow) {
+          mock.shootAnim = Math.abs(Math.sin(phase * 14)) * 0.65;
+          mock.fireFlash = Math.sin(phase * 28) > 0.35 ? 0.1 : 0;
+        }
+      } else if (uid === 'sniper') {
+        mock.crouchAmount = 0.85;
+        if (dropT > 0.6 || (cycle > 0.2 && cycle < 0.32)) {
+          mock.shootAnim = dropT > 0.6 ? (dropT - 0.6) / 0.85 : 1 - (cycle - 0.2) / 0.12;
+          mock.fireFlash = mock.shootAnim > 0.72 ? 0.12 : 0;
+        }
+      } else if (uid === 'officer') {
+        mock.aimAngle = isActionWindow ? -0.35 - Math.sin(phase * 5) * 0.15 : -0.1;
+        if (dropT > 0.65) mock.fireFlash = 0.1;
+      } else {
+        if (isActionWindow) {
+          mock.shootAnim = Math.abs(Math.sin(phase * 5)) * 0.75;
+          mock.fireFlash = uid !== 'medic' && uid !== 'mortar' && Math.sin(phase * 10) > 0.65 ? 0.1 : 0;
+        }
+      }
+
+      ctx.save();
+      const isTank = uid === 'tank';
+      const scale = isTank ? 1.12 : 1.72;
+      ctx.translate(sx, sy);
+      ctx.scale(scale, scale);
+      if (isTank) {
+        this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, phase);
+      } else {
+        this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, phase);
+      }
+      ctx.restore();
+    }
+
+    // 7. Floating glowing embers across the whole squad panorama
+    ctx.fillStyle = 'rgba(245, 165, 75, 0.7)';
+    for (const e of this.squadEmbers) {
+      const ex = ((e.x + t * 0.02) % 1) * w;
+      const ey = (1 - ((e.y + t * e.v) % 1)) * h;
+      ctx.beginPath();
+      ctx.arc(ex, ey, e.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  buildRankChevronSVG(rank) {
+    // Classic WWII military rank chevron / ace star emblem SVG
+    if (rank === 1) {
+      return `<svg viewBox="0 0 32 32" class="chevron-svg"><circle cx="16" cy="16" r="12" fill="#232b24" stroke="#6c7a69" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="#9ba599"/></svg>`;
+    }
+    if (rank === 2) {
+      return `<svg viewBox="0 0 32 32" class="chevron-svg"><rect x="3" y="3" width="26" height="26" rx="6" fill="#222a21" stroke="#d4a64a" stroke-width="1.8"/><path d="M8 20 L16 11 L24 20" fill="none" stroke="#d4a64a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    if (rank === 3) {
+      return `<svg viewBox="0 0 32 32" class="chevron-svg"><rect x="3" y="3" width="26" height="26" rx="6" fill="#24291d" stroke="#d4a64a" stroke-width="1.8"/><path d="M8 17 L16 9 L24 17 M8 23 L16 15 L24 23" fill="none" stroke="#d4a64a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    if (rank === 4) {
+      return `<svg viewBox="0 0 32 32" class="chevron-svg"><rect x="3" y="3" width="26" height="26" rx="6" fill="#2a2717" stroke="#facc15" stroke-width="1.8"/><path d="M8 14 L16 7 L24 14 M8 19.5 L16 12.5 L24 19.5 M8 25 L16 18 L24 25" fill="none" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    return `<svg viewBox="0 0 32 32" class="chevron-svg"><rect x="3" y="3" width="26" height="26" rx="6" fill="#322814" stroke="#fde047" stroke-width="2"/><polygon points="16,6 18.9,12.8 26,13.4 20.6,18 22.3,25 16,21.2 9.7,25 11.4,18 6,13.4 13.1,12.8" fill="#fde047"/></svg>`;
+  }
+
+  createMockPreviewUnit(unitId, vetRank, vetSpec, pose = 'idle', time = 0, vetSpec2 = null) {
+    const isMoving = pose === 'move';
+    let shootAnim = 0;
+    let bayonetAnim = 0;
+    let fireFlash = 0;
+    if (pose === 'shoot') {
+      const cycle = (time * 1.45) % 1;
+      if (unitId === 'rifleman' && vetSpec === 'bayonet_charge') {
+        bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
+      } else {
+        shootAnim = cycle < 0.42 ? 1 - cycle / 0.42 : 0;
+        fireFlash = cycle < 0.14 ? 0.12 : 0;
+      }
+    }
+    return {
+      id: -1,
+      type: unitId,
+      faction: 'ally',
+      vetRank,
+      vetSpec,
+      vetSpec2,
+      x: 0,
+      yOffset: 0,
+      zOffset: 24,
+      facing: 1,
+      hp: 100,
+      maxHp: 100,
+      inTrench: false,
+      inLowWall: false,
+      requiresTrench: false,
+      isMoving,
+      runPhase: isMoving ? time * 10 : 0,
+      shootAnim,
+      hitAnim: 0,
+      bayonetAnim,
+      fireFlash,
+      hitFlash: 0,
+      reloadTimer: 0,
+      reloadTime: 0,
+      crouchAmount: unitId === 'sniper' && !isMoving ? 0.85 : 0,
+      peekAmount: 1,
+      suppressedTimer: 0,
+      burnTimer: 0,
+      adrenalineTimer: vetSpec === 'adrenaline' ? 2 : 0,
+      aimAngle: 0,
+      animSeed: 0,
+    };
+  }
+
+  drawUnitThumbnail(canvas, unitId, vetRank, vetSpec, scale = 1.05, time = 0, vetSpec2 = null) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle ground floor line
+    const floorY = h * 0.82;
+    ctx.fillStyle = 'rgba(20, 17, 13, 0.55)';
+    ctx.fillRect(0, floorY, w, h - floorY);
+    ctx.fillStyle = 'rgba(130, 120, 96, 0.45)';
+    ctx.fillRect(0, floorY - 1, w, 2);
+
+    const mock = this.createMockPreviewUnit(unitId, vetRank, vetSpec, 'idle', time, vetSpec2);
+    ctx.save();
+    const isTank = unitId === 'tank';
+    const actualScale = isTank ? scale * 0.62 : scale;
+    ctx.translate(w * (isTank ? 0.46 : 0.45), floorY);
+    ctx.scale(actualScale, actualScale);
+    if (isTank) {
+      this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, time);
+    } else {
+      this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, time);
+    }
+    ctx.restore();
+  }
+
+  startBarracksPreviewLoop() {
+    if (this.barracksRafId) return;
+    this.barracksLastTs = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - this.barracksLastTs) / 1000);
+      this.barracksLastTs = now;
+      this.barracksTime += dt;
+      this.renderBarracksStageCanvas();
+      this.barracksRafId = requestAnimationFrame(tick);
+    };
+    this.barracksRafId = requestAnimationFrame(tick);
+  }
+
+  stopBarracksPreviewLoop() {
+    if (this.barracksRafId) {
+      cancelAnimationFrame(this.barracksRafId);
+      this.barracksRafId = null;
+    }
+  }
+
+  renderBarracksStageCanvas() {
+    const canvas = this.el.barracksPreviewCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 10 && rect.height > 10) {
+      const targetW = Math.round(rect.width);
+      const targetH = Math.round(rect.height);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = this.barracksTime;
+    const uid = this.selectedBarracksUnitId || 'rifleman';
+    const vet = this.engine.getUnitVet(uid);
+    const activeSpec = this.barracksHoverSpec || (vet.rank >= 3 ? vet.spec : null);
+    const activeSpec2 = this.barracksHoverSpec2 || (vet.rank >= 5 ? vet.spec2 : null);
+    const displayRank = this.barracksHoverSpec2 ? 5 : this.barracksHoverSpec && vet.rank < 3 ? 3 : vet.rank;
+    const floorY = Math.floor(h * 0.78);
+
+    // 1. Vintage military inspection room backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, floorY);
+    bg.addColorStop(0, '#131914');
+    bg.addColorStop(0.55, '#253026');
+    bg.addColorStop(1, '#3d4537');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, floorY);
+
+    // Subtle blueprint tactical grid
+    ctx.strokeStyle = 'rgba(212, 166, 74, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < w; gx += 28) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, floorY);
+      ctx.stroke();
+    }
+    for (let gy = 0; gy < floorY; gy += 28) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    // 2. Warm overhead spotlight cone
+    const spot = ctx.createRadialGradient(w * 0.5, floorY - 40, 12, w * 0.5, floorY - 30, w * 0.36);
+    spot.addColorStop(0, 'rgba(245, 215, 145, 0.32)');
+    spot.addColorStop(0.55, 'rgba(212, 166, 74, 0.12)');
+    spot.addColorStop(1, 'rgba(212, 166, 74, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, w, floorY);
+
+    // 3. Stage floor + sandbag parapet silhouettes on flanks
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+    floorGrad.addColorStop(0, '#443c2e');
+    floorGrad.addColorStop(0.35, '#29231b');
+    floorGrad.addColorStop(1, '#15120e');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, w, h - floorY);
+    ctx.fillStyle = '#6c6048';
+    ctx.fillRect(0, floorY - 2, w, 3);
+
+    // Decorative side sandbags
+    for (const side of [-1, 1]) {
+      const bx = w * 0.5 + side * Math.min(w * 0.36, 175);
+      for (let row = 0; row < 2; row++) {
+        for (let k = -1; k <= 1; k++) {
+          ctx.fillStyle = row === 0 ? '#5c523e' : '#6c6149';
+          ctx.strokeStyle = '#252017';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(bx + k * 15 + row * 4, floorY - row * 6, 11, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Platform brass spotlight ellipse
+    ctx.strokeStyle = 'rgba(212, 166, 74, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, floorY + 8, 78, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 4. Live magnified unit rendered by BattlefieldRenderer
+    const mock = this.createMockPreviewUnit(uid, displayRank, activeSpec, this.barracksPose, t, activeSpec2);
+    const isTank = uid === 'tank';
+    const scale = isTank ? 1.55 : 2.25;
+    ctx.save();
+    ctx.translate(w * (isTank ? 0.48 : 0.49), floorY + 6);
+    ctx.scale(scale, scale);
+    if (isTank) {
+      this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, t);
+    } else {
+      this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, t);
+    }
+    ctx.restore();
+  }
+
+  computePreviewStats(unitId, rank, specId) {
+    const def = window.WWIIStick.UNIT_TYPES[unitId];
+    const rankInfo = window.WWIIStick.VETERAN_RANKS[rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+    const baseHp = def.hp;
+    const basePower = def.isSupport ? def.healAmount : def.damage;
+    const baseRange = def.range;
+    const baseSpeed = def.speed;
+
+    let curHp = Math.round(baseHp * rankInfo.statMult);
+    let curPower = Math.round(basePower * rankInfo.statMult * 10) / 10;
+    let curRange = baseRange;
+    let curSpeed = Math.round(baseSpeed);
+
+    if (specId === 'composite_armor') curHp = Math.round(curHp * 1.18);
+    if (specId === 'heavy_suit') curHp = Math.round(curHp * 1.22);
+    if (specId === 'marksman') curRange += 45;
+    if (specId === 'precision') curRange += 80;
+    if (specId === 'assault_eng' || specId === 'bayonet_charge') curSpeed = Math.round(curSpeed * 1.15);
+    if (specId === 'rapid_deploy') curSpeed = Math.round(curSpeed * 1.25);
+
+    return {
+      hp: { label: '生命值', base: baseHp, cur: curHp, max: 1100 },
+      power: { label: def.isSupport ? '治療量' : '單發火力', base: basePower, cur: curPower, max: 170 },
+      range: { label: '有效射程', base: baseRange, cur: curRange, max: 660 },
+      speed: { label: '移動速度', base: baseSpeed, cur: curSpeed, max: 120 },
+    };
+  }
+
+  renderBarracks() {
+    if (!this.el.barracksRoster) return;
+    const ranks = window.WWIIStick.VETERAN_RANKS;
+
+    // 1. Render Left Visual 11-Unit Roster Grid
+    this.el.barracksRoster.innerHTML = '';
+    for (const u of Object.values(window.WWIIStick.UNIT_TYPES)) {
+      const vet = this.engine.getUnitVet(u.id);
+      const curRank = ranks[vet.rank - 1] || ranks[0];
+      const nextRank = this.engine.getNextRankInfo(u.id);
+      const canPromote = this.engine.canPromoteUnit(u.id);
+      const xpPct = nextRank ? Math.min(100, (vet.xp / nextRank.xpReq) * 100) : 100;
+      const isSelected = u.id === this.selectedBarracksUnitId;
+
+      const tile = document.createElement('button');
+      tile.className = `roster-tile ${isSelected ? 'active' : ''} ${canPromote ? 'promotable' : ''}`;
+      tile.innerHTML = `
+        ${canPromote ? '<span class="roster-promote-tag">可晉升</span>' : ''}
+        <canvas class="roster-tile-canvas" width="90" height="68"></canvas>
+        <span class="roster-tile-name">${u.name}</span>
+        <span class="roster-tile-rank">Lv.${vet.rank} ${curRank.badge || curRank.name}</span>
+        <div class="roster-tile-xp"><div style="width:${xpPct}%"></div></div>
+      `;
+      tile.addEventListener('click', () => {
+        this.selectedBarracksUnitId = u.id;
+        this.barracksHoverSpec = null;
+        this.barracksHoverSpec2 = null;
+        this.engine.sound.playClick();
+        this.renderBarracks();
+      });
+      this.el.barracksRoster.appendChild(tile);
+
+      // Draw actual stick-figure / tank portrait on tile canvas
+      const miniCanvas = tile.querySelector('.roster-tile-canvas');
+      this.drawUnitThumbnail(miniCanvas, u.id, vet.rank, vet.rank >= 3 ? vet.spec : null, 0.92, 0, vet.rank >= 5 ? vet.spec2 : null);
+    }
+
+    // 2. Render Right Inspector Details for Selected Unit
+    const uid = this.selectedBarracksUnitId || 'rifleman';
+    const uDef = window.WWIIStick.UNIT_TYPES[uid];
+    if (!uDef) return;
+    const vet = this.engine.getUnitVet(uid);
+    const curRank = ranks[vet.rank - 1] || ranks[0];
+    const nextRank = this.engine.getNextRankInfo(uid);
+    const canPromote = this.engine.canPromoteUnit(uid);
+    const xpPct = nextRank ? Math.min(100, (vet.xp / nextRank.xpReq) * 100) : 100;
+    const specs = window.WWIIStick.UNIT_SPECS[uid] || [];
+    const specUnlocked = vet.rank >= 3;
+    const previewSpecId = this.barracksHoverSpec || (specUnlocked ? vet.spec : null);
+    const previewSpecObj = specs.find((s) => s.id === previewSpecId);
+
+    if (this.el.barracksUnitName) this.el.barracksUnitName.textContent = uDef.name;
+    if (this.el.barracksUnitDesc) this.el.barracksUnitDesc.textContent = uDef.desc;
+    if (this.el.barracksRankEmblem) {
+      this.el.barracksRankEmblem.innerHTML = `
+        ${this.buildRankChevronSVG(vet.rank)}
+        <div class="emblem-text">
+          <strong>Lv.${vet.rank} ${curRank.name} ${curRank.badge}</strong>
+          <small>${vet.rank === 1 ? '基礎編制' : `戰力 +${Math.round((curRank.statMult - 1) * 100)}%`}</small>
+        </div>
+      `;
+    }
+    if (this.el.barracksVisualCaption) {
+      const leftTxt = previewSpecObj
+        ? `🎨 專精外觀：${previewSpecObj.visual}${this.barracksHoverSpec && !specUnlocked ? '（預覽）' : ''}`
+        : '🎨 標準制式二戰裝備外觀';
+      this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
+    }
+
+    if (this.el.btnBarracksPromote) {
+      this.el.btnBarracksPromote.disabled = !canPromote;
+      this.el.btnBarracksPromote.textContent = nextRank
+        ? canPromote
+          ? `🎖️ 晉升 Lv.${nextRank.rank} (${nextRank.medalCost}枚)`
+          : vet.xp >= nextRank.xpReq
+          ? `勳章不足 (需 🎖️${nextRank.medalCost})`
+          : `XP 未滿 (${vet.xp}/${nextRank.xpReq})`
+        : '✦ 已達最高王牌軍階';
+    }
+
+    // 5-Rank Visual Progression Track
+    if (this.el.barracksRankTrack) {
+      this.el.barracksRankTrack.innerHTML = ranks
+        .map((r) => {
+          const cls = r.rank === vet.rank ? 'current' : r.rank < vet.rank ? 'reached' : '';
+          return `<div class="rank-step ${cls}"><span>${r.badge || 'Lv.1'}</span><span>${r.name}</span></div>`;
+        })
+        .join('');
+    }
+    if (this.el.barracksXpLabel) {
+      this.el.barracksXpLabel.textContent = nextRank ? `實戰經驗 ${vet.xp} / ${nextRank.xpReq} XP` : '已達最高王牌軍階 ✦';
+    }
+    if (this.el.barracksMedalCost) {
+      this.el.barracksMedalCost.textContent = nextRank ? `晉升需 🎖️${nextRank.medalCost} 勳章` : 'MAX';
+    }
+    if (this.el.barracksXpFill) {
+      this.el.barracksXpFill.style.width = `${xpPct}%`;
+    }
+
+    // Visual Stat Comparison Bars
+    if (this.el.barracksStatBars) {
+      const stats = this.computePreviewStats(uid, this.barracksHoverSpec && !specUnlocked ? 3 : vet.rank, previewSpecId);
+      this.el.barracksStatBars.innerHTML = Object.values(stats)
+        .map((st) => {
+          const baseW = Math.min(100, (st.base / st.max) * 100);
+          const bonusW = Math.max(0, Math.min(100 - baseW, ((st.cur - st.base) / st.max) * 100));
+          const diff = Math.round((st.cur - st.base) * 10) / 10;
+          return `
+            <div class="stat-bar-item">
+              <div class="stat-bar-hdr">
+                <span>${st.label}</span>
+                <strong>${st.cur}${diff > 0 ? ` <span class="bonus-val">(+${diff})</span>` : ''}</strong>
+              </div>
+              <div class="stat-bar-track">
+                <div class="stat-bar-base" style="width:${baseW}%"></div>
+                <div class="stat-bar-bonus" style="width:${bonusW}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // 2-Choice Specialization Visual Comparison Cards
+    if (this.el.barracksSpecLabel) {
+      this.el.barracksSpecLabel.textContent = specUnlocked
+        ? '⚔️ 2 選 1 專精路線（點擊免費切換，懸停上方即時檢閱外觀）'
+        : '🔒 晉升至 Lv.3 下士解鎖（滑鼠移至卡片可先預覽外觀變化！）';
+    }
+    if (this.el.barracksSpecGrid) {
+      this.el.barracksSpecGrid.innerHTML = '';
+      for (const sp of specs) {
+        const isActive = specUnlocked && vet.spec === sp.id;
+        const card = document.createElement('button');
+        card.className = `spec-visual-card ${isActive ? 'active' : ''} ${specUnlocked ? '' : 'locked'}`;
+        card.innerHTML = `
+          <canvas class="spec-mini-canvas" width="96" height="84"></canvas>
+          <div class="spec-card-info">
+            <strong>${sp.name} ${isActive ? '✓' : ''}</strong>
+            <small>${sp.desc}</small>
+            <span class="vet-spec-visual">🎨 ${sp.visual}</span>
+          </div>
+        `;
+        card.addEventListener('mouseenter', () => {
+          this.barracksHoverSpec = sp.id;
+          if (this.el.barracksVisualCaption) {
+            this.el.barracksVisualCaption.innerHTML = `<span>🎨 專精外觀：${sp.visual}${specUnlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
+          }
+        });
+        card.addEventListener('mouseleave', () => {
+          this.barracksHoverSpec = null;
+          const curSpecObj = specs.find((s) => s.id === (specUnlocked ? vet.spec : null));
+          if (this.el.barracksVisualCaption) {
+            const leftTxt = curSpecObj ? `🎨 專精外觀：${curSpecObj.visual}` : '🎨 標準制式二戰裝備外觀';
+            this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
+          }
+        });
+        card.addEventListener('click', () => {
+          if (!specUnlocked) {
+            this.showToast('🔒 需晉升至 Lv.3 下士才能啟用專精路線！');
+            return;
+          }
+          if (this.engine.setUnitSpec(uid, sp.id)) {
+            this.barracksHoverSpec = null;
+            this.renderBarracks();
+          }
+        });
+        this.el.barracksSpecGrid.appendChild(card);
+
+        // Render mini preview of this exact specialization variant!
+        const miniCanvas = card.querySelector('.spec-mini-canvas');
+        this.drawUnitThumbnail(miniCanvas, uid, Math.max(3, vet.rank), sp.id, 1.12, 0, vet.rank >= 5 ? vet.spec2 : null);
+      }
+    }
+
+    // Lv.5 Ace Tier-2 Specialization Visual Comparison Cards
+    const specs2 = (window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[uid]) || [];
+    const spec2Unlocked = vet.rank >= 5;
+    if (this.el.barracksSpec2Label) {
+      this.el.barracksSpec2Label.textContent = spec2Unlocked
+        ? '✦ Lv.5 王牌二階專精（與 Lv.3 專精疊加生效，點擊免費切換！）'
+        : '🔒 晉升至 Lv.5 王牌老兵解鎖二階專精（滑鼠移至卡片可先預覽王牌外觀！）';
+    }
+    if (this.el.barracksSpec2Grid) {
+      this.el.barracksSpec2Grid.innerHTML = '';
+      for (const sp2 of specs2) {
+        const isActive = spec2Unlocked && vet.spec2 === sp2.id;
+        const card = document.createElement('button');
+        card.className = `spec-visual-card ${isActive ? 'active' : ''} ${spec2Unlocked ? '' : 'locked'}`;
+        card.innerHTML = `
+          <canvas class="spec-mini-canvas" width="96" height="84"></canvas>
+          <div class="spec-card-info">
+            <strong>✦ ${sp2.name} ${isActive ? '✓' : ''}</strong>
+            <small>${sp2.desc}</small>
+            <span class="vet-spec-visual">🎨 ${sp2.visual}</span>
+          </div>
+        `;
+        card.addEventListener('mouseenter', () => {
+          this.barracksHoverSpec2 = sp2.id;
+          if (this.el.barracksVisualCaption) {
+            this.el.barracksVisualCaption.innerHTML = `<span>🎨 王牌外觀：${sp2.visual}${spec2Unlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
+          }
+        });
+        card.addEventListener('mouseleave', () => {
+          this.barracksHoverSpec2 = null;
+          const curSpecObj = specs.find((s) => s.id === (specUnlocked ? vet.spec : null));
+          if (this.el.barracksVisualCaption) {
+            const leftTxt = curSpecObj ? `🎨 專精外觀：${curSpecObj.visual}` : '🎨 標準制式二戰裝備外觀';
+            this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
+          }
+        });
+        card.addEventListener('click', () => {
+          if (!spec2Unlocked) {
+            this.showToast('🔒 需晉升至 Lv.5 王牌老兵才能啟用二階王牌專精！');
+            return;
+          }
+          if (this.engine.setUnitSpec2(uid, sp2.id)) {
+            this.barracksHoverSpec2 = null;
+            this.renderBarracks();
+          }
+        });
+        this.el.barracksSpec2Grid.appendChild(card);
+
+        const miniCanvas = card.querySelector('.spec-mini-canvas');
+        this.drawUnitThumbnail(miniCanvas, uid, 5, specUnlocked ? vet.spec : null, 1.12, 0, sp2.id);
+      }
+    }
+
+    this.renderBarracksStageCanvas();
+  }
+
+  updateHUD() {
+    const s = this.engine.state;
+    if (!s.running) return;
+
+    this.el.gold.textContent = Math.floor(s.gold);
+    this.el.income.textContent = `+${s.incomeRate.toFixed(1)}/s`;
+    const allyFlags = s.flags.filter((f) => f.owner === 'ally').length;
+    this.el.flags.textContent = `${allyFlags} / ${s.flags.length}`;
+    const allyPop = this.engine.getAllyPop();
+    const popCap = window.WWIIStick.CONFIG.POP_CAP;
+    if (this.el.pop) this.el.pop.textContent = `${allyPop} / ${popCap}`;
+    if (this.el.popPill) this.el.popPill.classList.toggle('pop-full', allyPop >= popCap);
+    this.el.levelName.textContent = s.level.name;
+
+    if (s.controlledUnitId && this.el.controlledAmmo) {
+      const cu = s.units.find((u) => u.id === s.controlledUnitId);
+      if (cu) {
+        if (cu.reloadTimer > 0) this.el.controlledAmmo.textContent = `裝彈中 ${cu.reloadTimer.toFixed(1)}s`;
+        else if (cu.magSize > 0) this.el.controlledAmmo.textContent = `彈匣 ${cu.ammo} / ${cu.magSize}`;
+        else this.el.controlledAmmo.textContent = '無限彈藥';
+      }
+    }
+    if (this.el.terrainLabel) {
+      this.el.terrainLabel.textContent = s.blizzardActive
+        ? '❄️ 暴風雪來襲！'
+        : s.sandstormActive
+        ? '🏜️ 沙塵暴來襲！'
+        : s.level.terrainLabel || '標準戰場';
+      this.el.terrainPill.title = s.level.terrainDesc || '';
+    }
+
+    // Active Boss HP Banner
+    if (this.el.bossBanner) {
+      const boss = s.activeBossId ? s.units.find((u) => u.id === s.activeBossId) : s.units.find((u) => u.isBoss);
+      if (boss && boss.hp > 0) {
+        this.el.bossBanner.classList.remove('hidden');
+        this.el.bossNameText.textContent = `☠️ ${boss.name}`;
+        this.el.bossHpText.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
+        this.el.bossHpFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      } else {
+        this.el.bossBanner.classList.add('hidden');
+      }
+    }
+
+    this.el.allyHpText.textContent = `${Math.ceil(s.allyBunker.hp)}`;
+    this.el.allyHpFill.style.width = `${(s.allyBunker.hp / s.allyBunker.maxHp) * 100}%`;
+    this.el.enemyHpText.textContent = `${Math.ceil(s.enemyBunker.hp)}`;
+    this.el.enemyHpFill.style.width = `${(s.enemyBunker.hp / s.enemyBunker.maxHp) * 100}%`;
+
+    for (const [id, ref] of Object.entries(this.unitBtnRefs)) {
+      const cd = s.unitCooldowns[id] || 0;
+      const popBlocked = allyPop + ref.popCost > popCap;
+      ref.btn.disabled = s.gold < ref.cost || cd > 0 || popBlocked;
+      ref.overlay.style.height = `${(cd / ref.cooldown) * 100}%`;
+    }
+
+    const supCdScale = Math.max(0.5, 1 - (this.engine.saveData.upgrades.support || 0) * 0.08);
+    for (const [id, ref] of Object.entries(this.supportBtnRefs)) {
+      const cd = s.skillCooldowns[id] || 0;
+      ref.btn.disabled = s.gold < ref.cost || cd > 0;
+      ref.btn.classList.toggle('targeting', s.pendingSkill === id);
+      ref.overlay.style.height = `${(cd / (ref.cooldown * supCdScale)) * 100}%`;
+    }
+  }
+
+  onEngineEvent(event, payload) {
+    if (event === 'level_start') {
+      this.setStanceUI('attack');
+      this.el.controlBanner.classList.add('hidden');
+      if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
+      this.showToast(`⚔️ ${payload.level.name} 開始！`);
+    } else if (event === 'tactical_pause') {
+      if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.toggle('hidden', !payload);
+    } else if (event === 'control_change') {
+      if (payload) {
+        this.el.controlledName.textContent = payload.name;
+        this.el.controlBanner.classList.remove('hidden');
+      } else {
+        this.el.controlBanner.classList.add('hidden');
+      }
+    } else if (event === 'toast') {
+      this.showToast(payload);
+    } else if (event === 'telegram') {
+      this.showTelegram(payload.sender, payload.text, payload.urgent);
+    } else if (event === 'battle_end') {
+      const { win, earnedPoints, earnedMedals, battleXp, stars, state } = payload;
+      if (state.isEndless) {
+        this.el.resultTitle.textContent = `♾️ 堅守至第 ${state.endlessWave} 波`;
+        this.el.resultDesc.textContent = `最高紀錄：第 ${this.engine.saveData.bestEndlessWave} 波！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} 🎖️ 勳章。`;
+      } else {
+        const starStr = win ? ' ' + '★'.repeat(stars || 1) + '☆'.repeat(3 - (stars || 1)) : '';
+        this.el.resultTitle.textContent = win ? `🏆 戰役勝利！${starStr}` : '💥 陣地失守';
+        this.el.resultDesc.textContent = win
+          ? `成功摧毀敵軍司令部碉堡！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} 🎖️ 勳章。`
+          : `我軍指揮碉堡已被摧毀${earnedMedals > 0 ? `（仍憑戰績獲得 +${earnedMedals} 🎖️ 勳章）` : ''}，請重整部隊或晉升老兵後再戰。`;
+      }
+
+      const killEntries = Object.entries((state.stats && state.stats.killsByType) || {})
+        .filter(([, c]) => c > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const mvpEntry = killEntries[0];
+      const mvpHtml = mvpEntry
+        ? `<div class="mvp-badge-box">🏅 本場 MVP：<strong>${
+            window.WWIIStick.UNIT_TYPES[mvpEntry[0]] ? window.WWIIStick.UNIT_TYPES[mvpEntry[0]].name : mvpEntry[0]
+          }</strong>（殲滅 ${mvpEntry[1]} 名敵軍）${
+            killEntries.length > 1
+              ? `<div class="mvp-runners">${killEntries
+                  .slice(1, 4)
+                  .map(([id, cnt]) => `${window.WWIIStick.UNIT_TYPES[id] ? window.WWIIStick.UNIT_TYPES[id].name : id} ${cnt}殺`)
+                  .join(' • ')}</div>`
+              : ''
+          }</div>`
+        : '';
+
+      const xpEntries = Object.entries(battleXp || {})
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const xpHtml =
+        xpEntries.length > 0
+          ? `<div class="result-xp-list"><strong>🎖️ 兵種實戰經驗結算：</strong><br/>${xpEntries
+              .map(([uid, val]) => {
+                const uDef = window.WWIIStick.UNIT_TYPES[uid];
+                const ready = this.engine.canPromoteUnit(uid);
+                return `${uDef ? uDef.name : uid}：+${val} XP${ready ? ' <span class="result-xp-ready">【可前往老兵營晉升！】</span>' : ''}`;
+              })
+              .join('<br/>')}</div>`
+          : '';
+
+      if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
+      this.el.resultStats.innerHTML = `
+        戰鬥時間：${Math.floor(state.time)} 秒<br/>
+        殲滅敵軍：${state.stats.kills} 名<br/>
+        徵召部隊：${state.stats.spawned} 名 • 陣亡：${state.stats.losses} 名
+        ${mvpHtml}
+        ${xpHtml}
+      `;
+      const hasNext =
+        !state.isEndless &&
+        win &&
+        this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) < window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+      this.el.btnResultNext.classList.toggle('hidden', !hasNext);
+      if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
+      this.el.resultModal.classList.remove('hidden');
+    }
+  }
+
+  showTelegram(sender, text, urgent = false) {
+    if (!this.el.radioTelegram || !this.el.radioText) return;
+    this.el.radioSender.textContent = `📡 ${sender || '盟軍前線指揮部'}`;
+    this.el.radioTelegram.classList.toggle('urgent', !!urgent);
+    this.el.radioTelegram.classList.remove('hidden');
+
+    clearInterval(this.telegramTypeTimer);
+    clearTimeout(this.telegramTimer);
+
+    let idx = 0;
+    this.el.radioText.textContent = '';
+    this.telegramTypeTimer = setInterval(() => {
+      idx += 2;
+      this.el.radioText.textContent = text.slice(0, idx);
+      if (idx >= text.length) {
+        clearInterval(this.telegramTypeTimer);
+      }
+    }, 28);
+
+    this.telegramTimer = setTimeout(() => {
+      this.el.radioTelegram.classList.add('hidden');
+    }, 5200);
+  }
+
+  showToast(msg) {
+    this.el.toast.textContent = msg;
+    this.el.toast.classList.remove('hidden');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.el.toast.classList.add('hidden');
+    }, 2600);
+  }
+}
+
+window.WWIIStick.GameUI = GameUI;
+                                                                                                                                                                                 

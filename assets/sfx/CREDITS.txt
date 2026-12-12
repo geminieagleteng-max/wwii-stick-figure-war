@@ -1,0 +1,13 @@
+Audio SFX Credits (assets/sfx/)
+===============================
+
+1. Weapon, Explosion, Melee, Heal & UI SFX (.mp3)
+   Source: HasangerGames/suroi (https://github.com/HasangerGames/suroi)
+   License: GPL-3.0 (see repository client/public/audio/credits.txt for individual Freesound/OGA attributions)
+   Files: rifle.mp3, garand_ping.mp3, smg.mp3, sniper.mp3, rocket.mp3,
+          mortar.mp3, tank_cannon.mp3, explosion_big.mp3, flame.mp3,
+          bayonet.mp3, melee.mp3, heal.mp3, click.mp3
+
+2. Officer Trench Whistle (whistle.wav)
+   Source: Wikimedia Commons - File:218318 splicesound referee-whistle-blow-gymnasium.wav
+   License: CC0 1.0 Universal (Public Domain)

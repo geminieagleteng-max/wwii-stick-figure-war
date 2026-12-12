@@ -1,0 +1,180 @@
+(function () {
+  const canvas = document.getElementById('game-canvas');
+  const wrap = document.getElementById('viewport-wrap');
+
+  const sound = new window.WWIIStick.SoundManager();
+  const cutscene = new window.WWIIStick.CutscenePlayer(sound);
+  const menuBg = new window.WWIIStick.MenuBackdrop(document.getElementById('menu-bg-canvas'));
+  let ui = null;
+
+  const engine = new window.WWIIStick.GameEngine(canvas, sound, (ev, payload) => {
+    if (ui) ui.onEngineEvent(ev, payload);
+  });
+
+  ui = new window.WWIIStick.GameUI(engine, cutscene, menuBg);
+
+  function resizeCanvas() {
+    canvas.width = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+    menuBg.resize();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Periodic HUD refresh
+  setInterval(() => ui.updateHUD(), 100);
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    engine.keys[e.code] = true;
+
+    // Spacebar quick tactical pause when not controlling a unit and not in menu/cutscene
+    const menuOpen = !document.getElementById('menu-modal').classList.contains('hidden');
+    if (
+      e.code === 'Space' &&
+      !e.repeat &&
+      engine.state.running &&
+      !engine.state.result &&
+      !menuOpen &&
+      !cutscene.active &&
+      !engine.state.controlledUnitId
+    ) {
+      e.preventDefault();
+      engine.toggleTacticalPause();
+      return;
+    }
+
+    if (!engine.state.running || engine.state.paused) return;
+
+    const loadout = engine.saveData.loadout || [];
+    const skillLoadout = engine.saveData.skillLoadout || ['artillery', 'paratroopers'];
+    if (e.code === 'Digit1' && loadout[0]) engine.recruitUnit(loadout[0]);
+    else if (e.code === 'Digit2' && loadout[1]) engine.recruitUnit(loadout[1]);
+    else if (e.code === 'Digit3' && loadout[2]) engine.recruitUnit(loadout[2]);
+    else if (e.code === 'Digit4' && loadout[3]) engine.recruitUnit(loadout[3]);
+    else if (e.code === 'Digit5' && loadout[4]) engine.recruitUnit(loadout[4]);
+    else if (e.code === 'KeyQ' && skillLoadout[0]) engine.useSupportSkill(skillLoadout[0]);
+    else if (e.code === 'KeyW' && skillLoadout[1]) engine.useSupportSkill(skillLoadout[1]);
+    else if (e.code === 'KeyZ') ui.setStanceUI('defend');
+    else if (e.code === 'KeyX') ui.setStanceUI('attack');
+    else if (e.code === 'KeyC') ui.setStanceUI('retreat');
+    else if (e.code === 'KeyH' && !engine.state.controlledUnitId) {
+      engine.jumpCamera('home');
+      engine.sound.playClick();
+    } else if (e.code === 'KeyF' && !engine.state.controlledUnitId) {
+      engine.jumpCamera('front');
+      engine.sound.playClick();
+    } else if (e.code === 'Escape') {
+      if (engine.state.pendingSkill) {
+        engine.cancelPendingSkill();
+      } else if (engine.state.controlledUnitId) {
+        engine.releaseControl();
+      } else {
+        ui.openMenu(true);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    engine.keys[e.code] = false;
+  });
+
+  function syncMousePos(clientX, clientY) {
+    engine.mouseClientX = clientX;
+    engine.mouseClientY = clientY;
+    const rect = canvas.getBoundingClientRect();
+    const rx = clientX - rect.left;
+    const ry = clientY - rect.top;
+    if (rx >= 0 && rx <= rect.width && ry >= 0 && ry <= rect.height) {
+      engine.state.mouseScreenX = rx;
+      engine.state.mouseScreenY = ry;
+    } else {
+      engine.state.mouseScreenX = null;
+      engine.state.mouseScreenY = null;
+    }
+  }
+
+  let isDraggingMinimap = false;
+  function scrubMinimap(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const mm = engine.renderer.minimapRect;
+    const ratio = Math.max(0, Math.min(1, (sx - mm.x) / mm.w));
+    const worldX = ratio * window.WWIIStick.CONFIG.WORLD_WIDTH;
+    const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - canvas.width);
+    engine.state.cameraX = Math.max(0, Math.min(maxCam, worldX - canvas.width * 0.5));
+  }
+
+  // Mouse drag camera, minimap scrub & unit click / continuous manual fire
+  canvas.addEventListener('mousedown', (e) => {
+    syncMousePos(e.clientX, e.clientY);
+    if (e.button === 2) {
+      if (engine.state.pendingSkill) engine.cancelPendingSkill();
+      else if (engine.state.controlledUnitId) engine.releaseControl();
+      return;
+    }
+
+    // Minimap drag-scrub check
+    if (e.button === 0) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const mm = engine.renderer.minimapRect;
+      if (sx >= mm.x && sx <= mm.x + mm.w && sy >= mm.y && sy <= mm.y + mm.h) {
+        isDraggingMinimap = true;
+        scrubMinimap(e.clientX);
+        return;
+      }
+    }
+
+    if (e.button === 0 && engine.state.pendingSkill) {
+      engine.handleCanvasClick(e.clientX, e.clientY);
+      return;
+    }
+    if (e.button === 0 && engine.state.controlledUnitId) {
+      if (engine.handleCanvasClick(e.clientX, e.clientY) === 'fire') {
+        engine.isMouseFiring = true;
+      }
+      return;
+    }
+    engine.isDragging = true;
+    engine.dragStartX = e.clientX;
+    engine.cameraStartX = engine.state.cameraX;
+    engine.dragMoved = false;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    syncMousePos(e.clientX, e.clientY);
+    if (isDraggingMinimap) {
+      scrubMinimap(e.clientX);
+      return;
+    }
+    if (!engine.isDragging) return;
+    const dx = e.clientX - engine.dragStartX;
+    if (Math.abs(dx) > 5) {
+      engine.dragMoved = true;
+      const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - canvas.width);
+      engine.state.cameraX = Math.max(0, Math.min(maxCam, engine.cameraStartX - dx));
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    engine.state.mouseScreenX = null;
+    engine.state.mouseScreenY = null;
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    engine.isMouseFiring = false;
+    if (isDraggingMinimap) {
+      isDraggingMinimap = false;
+      return;
+    }
+    if (!engine.isDragging) return;
+    engine.isDragging = false;
+    if (!engine.dragMoved && e.target === canvas && e.button === 0) {
+      engine.handleCanvasClick(e.clientX, e.clientY);
+    }
+  });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+})();

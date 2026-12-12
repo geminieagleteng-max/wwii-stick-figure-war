@@ -1,0 +1,3073 @@
+window.WWIIStick = window.WWIIStick || {};
+
+class GameEngine {
+  constructor(canvas, sound, onStateChange) {
+    this.canvas = canvas;
+    this.sound = sound;
+    this.onStateChange = onStateChange;
+    this.renderer = new window.WWIIStick.BattlefieldRenderer(canvas);
+
+    this.nextUnitId = 1;
+    this.rafId = null;
+    this.lastTimestamp = 0;
+
+    this.keys = {};
+    this.mouseClientX = 0;
+    this.mouseClientY = 0;
+    this.isMouseFiring = false;
+    this.isDragging = false;
+    this.dragStartX = 0;
+    this.cameraStartX = 0;
+    this.dragMoved = false;
+
+    this.state = this.createEmptyState();
+    this.saveData = this.loadSave();
+  }
+
+  createDefaultVeterans() {
+    const map = {};
+    for (const id of Object.keys(window.WWIIStick.UNIT_TYPES)) {
+      map[id] = { rank: 1, xp: 0, spec: null, spec2: null };
+    }
+    return map;
+  }
+
+  normalizeVeterans(rawVet) {
+    const base = this.createDefaultVeterans();
+    if (!rawVet || typeof rawVet !== 'object') return base;
+    for (const id of Object.keys(base)) {
+      const v = rawVet[id];
+      if (v && typeof v === 'object') {
+        const rank = Math.max(1, Math.min(5, Math.floor(v.rank || 1)));
+        const specs = window.WWIIStick.UNIT_SPECS[id] || [];
+        const specs2 = (window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[id]) || [];
+        const validSpec = specs.some((s) => s.id === v.spec) ? v.spec : rank >= 3 && specs[0] ? specs[0].id : null;
+        const validSpec2 = specs2.some((s) => s.id === v.spec2) ? v.spec2 : rank >= 5 && specs2[0] ? specs2[0].id : null;
+        base[id] = {
+          rank,
+          xp: Math.max(0, Math.floor(v.xp || 0)),
+          spec: validSpec,
+          spec2: validSpec2,
+        };
+      }
+    }
+    return base;
+  }
+
+  loadSave() {
+    const defaultLoadout = ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
+    const defaultSkillLoadout = ['artillery', 'paratroopers'];
+    try {
+      const raw = localStorage.getItem('wwii_stick_war_save_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const validLoadout = Array.isArray(parsed.loadout)
+          ? parsed.loadout.filter((id) => !!window.WWIIStick.UNIT_TYPES[id]).slice(0, 5)
+          : defaultLoadout;
+        const validSkills = Array.isArray(parsed.skillLoadout)
+          ? parsed.skillLoadout.filter((id) => !!window.WWIIStick.SUPPORT_SKILLS[id]).slice(0, 2)
+          : defaultSkillLoadout;
+        const unlockedLevel = parsed.unlockedLevel || 1;
+        const unlockedStage = parsed.unlockedStage || Math.max(1, (unlockedLevel - 1) * 3 + 1);
+        return {
+          unlockedLevel,
+          unlockedStage,
+          upgradePoints: parsed.upgradePoints || 0,
+          medals: parsed.medals || 0,
+          upgrades: Object.assign(
+            { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
+            parsed.upgrades || {}
+          ),
+          veterans: this.normalizeVeterans(parsed.veterans),
+          loadout: validLoadout.length > 0 ? validLoadout : defaultLoadout,
+          skillLoadout: validSkills.length > 0 ? validSkills : defaultSkillLoadout,
+          difficulty: parsed.difficulty || 'normal',
+          levelStars: parsed.levelStars || {},
+          stageStars: parsed.stageStars || {},
+          bestEndlessWave: parsed.bestEndlessWave || 0,
+        };
+      }
+    } catch (_) {}
+    return {
+      unlockedLevel: 1,
+      unlockedStage: 1,
+      upgradePoints: 0,
+      medals: 0,
+      upgrades: { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
+      veterans: this.createDefaultVeterans(),
+      loadout: [...defaultLoadout],
+      skillLoadout: [...defaultSkillLoadout],
+      difficulty: 'normal',
+      levelStars: {},
+      stageStars: {},
+      bestEndlessWave: 0,
+    };
+  }
+
+  persistSave() {
+    try {
+      localStorage.setItem('wwii_stick_war_save_v1', JSON.stringify(this.saveData));
+    } catch (_) {}
+  }
+
+  resetSave() {
+    this.saveData = {
+      unlockedLevel: 1,
+      unlockedStage: 1,
+      upgradePoints: 0,
+      medals: 0,
+      upgrades: { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
+      veterans: this.createDefaultVeterans(),
+      loadout: ['engineer', 'rifleman', 'assault', 'sniper', 'tank'],
+      skillLoadout: ['artillery', 'paratroopers'],
+      difficulty: 'normal',
+      levelStars: {},
+      stageStars: {},
+      bestEndlessWave: 0,
+    };
+    this.persistSave();
+  }
+
+  getGlobalStageIndex(levelId, subStage = 1) {
+    return (levelId - 1) * 3 + subStage;
+  }
+
+  isStageUnlocked(levelId, subStage = 1) {
+    return this.getGlobalStageIndex(levelId, subStage) <= (this.saveData.unlockedStage || 1);
+  }
+
+  getCampaignStars(levelId) {
+    let total = 0;
+    const map = this.saveData.stageStars || {};
+    for (let s = 1; s <= 3; s++) {
+      total += map[`${levelId}-${s}`] || 0;
+    }
+    return total;
+  }
+
+  sendTelegram(text, urgent = false, sender = '盟軍前線指揮部') {
+    if (!text) return;
+    if (this.sound && typeof this.sound.playRadioBeep === 'function') {
+      this.sound.playRadioBeep(urgent);
+    }
+    this.onStateChange('telegram', { sender, text, urgent });
+  }
+
+  refundUpgrades() {
+    let refunded = 0;
+    for (const up of window.WWIIStick.UPGRADES) {
+      const lvl = this.saveData.upgrades[up.id] || 0;
+      refunded += lvl * up.costPerLevel;
+      this.saveData.upgrades[up.id] = 0;
+    }
+    if (refunded > 0) {
+      this.saveData.upgradePoints += refunded;
+      this.persistSave();
+      this.sound.playClick();
+    }
+    return refunded;
+  }
+
+  getUnitVet(typeId) {
+    if (!this.saveData.veterans[typeId]) {
+      this.saveData.veterans[typeId] = { rank: 1, xp: 0, spec: null, spec2: null };
+    }
+    return this.saveData.veterans[typeId];
+  }
+
+  getNextRankInfo(typeId) {
+    const vet = this.getUnitVet(typeId);
+    return window.WWIIStick.VETERAN_RANKS.find((r) => r.rank === vet.rank + 1) || null;
+  }
+
+  canPromoteUnit(typeId) {
+    const vet = this.getUnitVet(typeId);
+    const next = this.getNextRankInfo(typeId);
+    if (!next) return false;
+    return vet.xp >= next.xpReq && (this.saveData.medals || 0) >= next.medalCost;
+  }
+
+  hasAnyPromotableUnit() {
+    return Object.keys(window.WWIIStick.UNIT_TYPES).some((id) => this.canPromoteUnit(id));
+  }
+
+  promoteUnit(typeId) {
+    if (!this.canPromoteUnit(typeId)) return false;
+    const vet = this.getUnitVet(typeId);
+    const next = this.getNextRankInfo(typeId);
+    this.saveData.medals -= next.medalCost;
+    vet.xp = Math.max(0, vet.xp - next.xpReq);
+    vet.rank = next.rank;
+    if (vet.rank >= 3 && !vet.spec) {
+      const specs = window.WWIIStick.UNIT_SPECS[typeId];
+      if (specs && specs[0]) vet.spec = specs[0].id;
+    }
+    if (vet.rank >= 5 && !vet.spec2) {
+      const specs2 = window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[typeId];
+      if (specs2 && specs2[0]) vet.spec2 = specs2[0].id;
+    }
+    this.persistSave();
+    this.sound.playFlagCapture(true);
+    return true;
+  }
+
+  setUnitSpec(typeId, specId) {
+    const vet = this.getUnitVet(typeId);
+    if (vet.rank < 3) return false;
+    const specs = window.WWIIStick.UNIT_SPECS[typeId] || [];
+    if (!specs.some((s) => s.id === specId)) return false;
+    vet.spec = specId;
+    this.persistSave();
+    this.sound.playClick();
+    return true;
+  }
+
+  setUnitSpec2(typeId, spec2Id) {
+    const vet = this.getUnitVet(typeId);
+    if (vet.rank < 5) return false;
+    const specs2 = (window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[typeId]) || [];
+    if (!specs2.some((s) => s.id === spec2Id)) return false;
+    vet.spec2 = spec2Id;
+    this.persistSave();
+    this.sound.playClick();
+    return true;
+  }
+
+  addBattleXp(typeId, amount) {
+    if (!typeId || amount <= 0 || !window.WWIIStick.UNIT_TYPES[typeId]) return;
+    this.state.battleXp[typeId] = (this.state.battleXp[typeId] || 0) + amount;
+  }
+
+  setDifficulty(diffId) {
+    if (window.WWIIStick.DIFFICULTIES[diffId]) {
+      this.saveData.difficulty = diffId;
+      this.persistSave();
+    }
+  }
+
+  getAllyPop() {
+    let total = 0;
+    for (const u of this.state.units) {
+      if (u.faction === 'ally') {
+        total += u.type === 'tank' ? 3 : 1;
+      }
+    }
+    return total;
+  }
+
+  createEmptyState() {
+    const cfg = window.WWIIStick.CONFIG;
+    return {
+      running: false,
+      paused: true,
+      speed: 1,
+      time: 0,
+      groundY: 420,
+      cameraX: 0,
+      shake: 0,
+      level: window.WWIIStick.CAMPAIGN_LEVELS[0],
+      subStage: 1,
+      telegramSent: {},
+      isEndless: false,
+      endlessWave: 1,
+      waveTimer: 32,
+      gold: cfg.STARTING_GOLD,
+      enemyGold: cfg.STARTING_GOLD,
+      incomeRate: cfg.BASE_INCOME_PER_SEC,
+      stance: 'attack',
+      defendX: null,
+      controlledUnitId: null,
+      pendingSkill: null,
+      mouseScreenX: null,
+      mouseScreenY: null,
+      allyBunker: { x: cfg.ALLY_BUNKER_X, hp: cfg.BUNKER_BASE_HP, maxHp: cfg.BUNKER_BASE_HP, turretCd: 0, turretFlash: 0 },
+      enemyBunker: { x: cfg.ENEMY_BUNKER_X, hp: 900, maxHp: 900, turretCd: 0, turretFlash: 0 },
+      flags: cfg.FLAG_POSITIONS.map((x, idx) => ({ id: idx, x, progress: 0, owner: 'neutral' })),
+      trenches: cfg.TRENCH_POSITIONS.map((t, idx) => ({ id: idx, x: t.x, halfWidth: t.halfWidth })),
+      lowWalls: [],
+      mines: [],
+      blizzardActive: false,
+      blizzardTimer: 10,
+      sandstormActive: false,
+      sandstormTimer: 11,
+      strayShellTimer: 11,
+      bossSpawned: false,
+      activeBossId: null,
+      bossMedalsEarned: 0,
+      units: [],
+      corpses: [],
+      helmets: [],
+      wrecks: [],
+      craters: [],
+      projectiles: [],
+      particles: [],
+      floatingTexts: [],
+      artilleryMarkers: [],
+      smokeZones: [],
+      airstrikes: [],
+      supplyDrops: [],
+      flareTimer: 0,
+      flareX: 0,
+      unitCooldowns: {},
+      skillCooldowns: {},
+      aiTimer: 1.5,
+      aiWaveTimer: 24,
+      aiArtilleryTimer: 36,
+      stats: { kills: 0, losses: 0, spawned: 0, killsByType: {} },
+      battleXp: {},
+      bunkerDmgAccum: {},
+      repairXpAccum: 0,
+      fortressBoostTimer: 0,
+      result: null,
+    };
+  }
+
+  startLevel(levelId, subStage = 1) {
+    const baseLevel = window.WWIIStick.CAMPAIGN_LEVELS.find((l) => l.id === levelId) || window.WWIIStick.CAMPAIGN_LEVELS[0];
+    const subTpl =
+      (window.WWIIStick.SUBSTAGE_TEMPLATES || []).find((s) => s.sub === subStage) ||
+      window.WWIIStick.SUBSTAGE_TEMPLATES[0];
+    const cfg = window.WWIIStick.CONFIG;
+    const up = this.saveData.upgrades;
+
+    // Build scaled runtime level object for this specific sub-stage
+    const level = Object.assign({}, baseLevel, {
+      subStage: subTpl.sub,
+      name: `${baseLevel.name} (${baseLevel.id}-${subTpl.sub} ${subTpl.titleSuffix})`,
+      enemyBunkerHp: Math.round(baseLevel.enemyBunkerHp * subTpl.bunkerMult),
+      enemyIncomeMult: baseLevel.enemyIncomeMult * subTpl.incomeMult,
+      aiInterval: baseLevel.aiInterval * subTpl.aiIntervalMult,
+      boss: subTpl.allowBoss ? baseLevel.boss : null,
+      rewardPoints: Math.max(1, Math.round(subTpl.rewardPoints + (baseLevel.id >= 5 && subTpl.sub === 3 ? 2 : 0))),
+      rewardMedals: subTpl.rewardMedals,
+    });
+
+    const allyBunkerHp = Math.round(cfg.BUNKER_BASE_HP * (1 + up.bunker * 0.15));
+
+    this.state = this.createEmptyState();
+    this.state.level = level;
+    this.state.subStage = subTpl.sub;
+    this.state.trenches = (level.trenches || cfg.TRENCH_POSITIONS).map((t, idx) => ({
+      id: idx,
+      x: t.x,
+      halfWidth: t.halfWidth,
+    }));
+    this.state.lowWalls = (level.lowWalls || []).map((w, idx) => ({
+      id: idx,
+      x: w.x,
+      hp: w.hp,
+      maxHp: w.maxHp,
+    }));
+    this.state.running = true;
+    this.state.paused = false;
+    this.state.allyBunker.hp = allyBunkerHp;
+    this.state.allyBunker.maxHp = allyBunkerHp;
+    const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
+    this.state.enemyBunker.hp = Math.round(level.enemyBunkerHp * diff.enemyMult);
+    this.state.enemyBunker.maxHp = Math.round(level.enemyBunkerHp * diff.enemyMult);
+
+    // Spawn 1 starting engineer & rifleman for both sides so battle begins briskly
+    this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 70);
+    this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 110);
+    this.spawnUnit('engineer', 'enemy', cfg.ENEMY_BUNKER_X - 70);
+
+    this.onStateChange('level_start', this.state);
+    this.sound.startBGM();
+    this.startLoop();
+
+    // Send tailored Opening Commander Radio Telegram!
+    const openings = window.WWIIStick.COMMANDER_TELEGRAMS && window.WWIIStick.COMMANDER_TELEGRAMS.openings;
+    const openingLine = openings && openings[level.id] && openings[level.id][subTpl.sub - 1];
+    if (openingLine) {
+      setTimeout(() => {
+        if (this.state.running && !this.state.result) {
+          this.sendTelegram(openingLine, false, `前線指揮官 • ${level.id}-${subTpl.sub}`);
+        }
+      }, 650);
+    }
+  }
+
+  startEndless() {
+    const cfg = window.WWIIStick.CONFIG;
+    const up = this.saveData.upgrades;
+    const allyBunkerHp = Math.round(cfg.BUNKER_BASE_HP * (1 + up.bunker * 0.15));
+
+    const endlessLevel = {
+      id: 99,
+      theme: 'ruins',
+      name: '無盡生存防線 • 第 1 波',
+      desc: '抵擋源源不絕的敵軍波次進攻，每守住 3 波即可獲得額外軍備點數！',
+      terrainLabel: '♾️ 無盡拉鋸',
+      terrainDesc: '敵軍每 32 秒強化一波，堅守我軍碉堡！',
+      enemyBunkerHp: 99999,
+      enemyIncomeMult: 1.0,
+      aiInterval: 2.8,
+      allowedUnits: ['engineer', 'rifleman', 'assault'],
+      rewardPoints: 0,
+    };
+
+    this.state = this.createEmptyState();
+    this.state.level = endlessLevel;
+    this.state.isEndless = true;
+    this.state.endlessWave = 1;
+    this.state.waveTimer = 32;
+    this.state.running = true;
+    this.state.paused = false;
+    this.state.allyBunker.hp = allyBunkerHp;
+    this.state.allyBunker.maxHp = allyBunkerHp;
+    this.state.enemyBunker.hp = 99999;
+    this.state.enemyBunker.maxHp = 99999;
+
+    this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 70);
+    this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 110);
+    this.spawnUnit('engineer', 'enemy', cfg.ENEMY_BUNKER_X - 70);
+
+    this.onStateChange('level_start', this.state);
+    this.sound.startBGM();
+    this.startLoop();
+  }
+
+  jumpCamera(target) {
+    const cfg = window.WWIIStick.CONFIG;
+    const maxCam = Math.max(0, cfg.WORLD_WIDTH - this.canvas.width);
+    if (target === 'home') {
+      this.state.cameraX = 0;
+    } else if (target === 'front') {
+      const allies = this.state.units.filter((u) => u.faction === 'ally');
+      if (allies.length > 0) {
+        allies.sort((a, b) => b.x - a.x);
+        this.state.cameraX = Math.max(0, Math.min(maxCam, allies[0].x - this.canvas.width * 0.45));
+      }
+    }
+  }
+
+  startLoop() {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.lastTimestamp = performance.now();
+    const tick = (now) => {
+      const rawDt = Math.min(0.05, (now - this.lastTimestamp) / 1000);
+      this.lastTimestamp = now;
+      if (this.state.running && !this.state.paused && !this.state.result) {
+        this.update(rawDt * this.state.speed);
+      }
+      this.renderer.render(this.state);
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  setPaused(paused) {
+    this.state.paused = paused;
+    if (paused) this.sound.stopBGM();
+    else if (this.state.running && !this.state.result) this.sound.startBGM();
+  }
+
+  toggleTacticalPause() {
+    if (!this.state.running || this.state.result) return false;
+    this.setPaused(!this.state.paused);
+    this.sound.playClick();
+    this.onStateChange('tactical_pause', this.state.paused);
+    return this.state.paused;
+  }
+
+  toggleSpeed() {
+    this.state.speed = this.state.speed === 1 ? 2 : 1;
+    return this.state.speed;
+  }
+
+  setStance(stance) {
+    this.state.stance = stance;
+    if (stance === 'defend') {
+      if (this.state.defendX === null) {
+        const ownedFlags = this.state.flags.filter((f) => f.owner === 'ally');
+        this.state.defendX =
+          ownedFlags.length > 0 ? ownedFlags[ownedFlags.length - 1].x : window.WWIIStick.CONFIG.ALLY_BUNKER_X + 425;
+      }
+      this.onStateChange('toast', '🛡️ 防守模式：點擊戰場可指定集結防守地點！');
+    }
+    this.sound.playClick();
+  }
+
+  releaseControl() {
+    const prev = this.state.units.find((u) => u.id === this.state.controlledUnitId);
+    if (prev) prev.aimAngle = 0;
+    this.state.controlledUnitId = null;
+    this.isMouseFiring = false;
+    this.onStateChange('control_change', null);
+  }
+
+  recruitUnit(typeId) {
+    const s = this.state;
+    if (!s.running || s.paused || s.result) return false;
+    const def = window.WWIIStick.UNIT_TYPES[typeId];
+    if (!def) return false;
+    const popNeed = def.popCost || 1;
+    if (this.getAllyPop() + popNeed > window.WWIIStick.CONFIG.POP_CAP) {
+      this.onStateChange('toast', `⚠️ 已達人口上限（${window.WWIIStick.CONFIG.POP_CAP}），無法再徵召！`);
+      return false;
+    }
+    if (s.gold < def.cost || (s.unitCooldowns[typeId] || 0) > 0) return false;
+
+    s.gold -= def.cost;
+    const vet = this.getUnitVet(typeId);
+    const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+    s.unitCooldowns[typeId] = def.cooldown * (rankInfo.recruitCdMult || 1);
+    const x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
+    this.spawnUnit(typeId, 'ally', x);
+    s.stats.spawned++;
+    this.sound.playClick();
+    return true;
+  }
+
+  useSupportSkill(skillId) {
+    const s = this.state;
+    if (!s.running || s.paused || s.result) return false;
+    const skill = window.WWIIStick.SUPPORT_SKILLS[skillId];
+    if (!skill) return false;
+
+    // Toggle off if pressing the same skill while already targeting
+    if (s.pendingSkill === skillId) {
+      this.cancelPendingSkill();
+      return false;
+    }
+
+    if (s.gold < skill.cost || (s.skillCooldowns[skillId] || 0) > 0) return false;
+
+    s.pendingSkill = skillId;
+    this.sound.playClick();
+    this.onStateChange('toast', `${skill.icon} 請點擊戰場指定「${skill.name}」落點（右鍵 / ESC 取消）`);
+    return true;
+  }
+
+  cancelPendingSkill() {
+    if (this.state.pendingSkill) {
+      this.state.pendingSkill = null;
+      this.sound.playClick();
+    }
+  }
+
+  executeSupportSkill(skillId, targetX) {
+    const s = this.state;
+    const skill = window.WWIIStick.SUPPORT_SKILLS[skillId];
+    if (!skill) return false;
+    if (s.gold < skill.cost || (s.skillCooldowns[skillId] || 0) > 0) {
+      s.pendingSkill = null;
+      return false;
+    }
+
+    s.pendingSkill = null;
+    s.gold -= skill.cost;
+    const supportLvl = this.saveData.upgrades.support || 0;
+    const cdScale = Math.max(0.5, 1 - supportLvl * 0.08);
+    s.skillCooldowns[skillId] = skill.cooldown * cdScale;
+    const clampedX = Math.max(220, Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 160, targetX));
+
+    if (skillId === 'artillery') {
+      for (let i = 0; i < 6; i++) {
+        const dropX = clampedX + (Math.random() - 0.5) * 260;
+        s.artilleryMarkers.push({ x: dropX, ttl: 0.65 + i * 0.18, fired: false, faction: 'ally' });
+      }
+      this.onStateChange('toast', '💣 砲兵轟炸已鎖定指定座標！');
+    } else if (skillId === 'paratroopers') {
+      const paraHpMult = 1 + supportLvl * 0.15;
+      for (let i = 0; i < 3; i++) {
+        const u = this.spawnUnit('rifleman', 'ally', clampedX + (i - 1) * 48);
+        u.hp = Math.round(u.hp * paraHpMult);
+        u.maxHp = u.hp;
+        u.yOffset = -230 - i * 35;
+      }
+      s.stats.spawned += 3;
+      this.onStateChange('toast', '🪂 傘兵小隊正空降至指定區域！');
+    } else if (skillId === 'smoke') {
+      s.smokeZones.push({
+        x: clampedX,
+        radius: skill.radius || 160,
+        ttl: 9.0,
+        maxTtl: 9.0,
+      });
+      this.sound.playShoot('flame');
+      this.onStateChange('toast', '💨 戰術煙霧幕展開！掩護我軍推進！');
+    } else if (skillId === 'airstrike') {
+      s.airstrikes.push({
+        x: Math.max(-180, clampedX - 520),
+        y: 82,
+        targetX: clampedX,
+        speed: 680,
+        dropped: false,
+        supportMult: 1 + supportLvl * 0.15,
+      });
+      this.sound.playWhistle();
+      this.onStateChange('toast', '✈️ 盟軍俯衝轟炸機正低空逼近目標！');
+    } else if (skillId === 'med_drop') {
+      s.supplyDrops.push({
+        x: clampedX,
+        yOffset: -260,
+        healVal: Math.round(75 * (1 + supportLvl * 0.15)),
+        radius: skill.radius || 175,
+      });
+      this.onStateChange('toast', '📦 戰地醫療補給箱空投中！');
+    } else if (skillId === 'flare') {
+      s.flareTimer = 10.0;
+      s.flareX = clampedX;
+      this.sound.playWhistle();
+      this.onStateChange('toast', '🔥 總攻照明彈升空！全軍移速、射速 +25%、暴擊 +15%！');
+    }
+
+    this.sound.playClick();
+    return true;
+  }
+
+  spawnUnit(typeId, faction, x) {
+    const def = window.WWIIStick.UNIT_TYPES[typeId];
+    const up = this.saveData.upgrades;
+
+    let hpMult = 1;
+    let dmgMult = 1;
+    let vetRank = 1;
+    let vetSpec = null;
+    let vetSpec2 = null;
+    let fireCdMult = 1;
+
+    if (faction === 'ally') {
+      const isInf =
+        typeId === 'engineer' ||
+        typeId === 'rifleman' ||
+        typeId === 'assault' ||
+        typeId === 'medic' ||
+        typeId === 'officer';
+      const lvl = isInf ? up.infantry : up.heavy;
+      const vet = this.getUnitVet(typeId);
+      const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+      vetRank = vet.rank;
+      vetSpec = vet.rank >= 3 ? vet.spec : null;
+      vetSpec2 = vet.rank >= 5 ? vet.spec2 : null;
+      fireCdMult = rankInfo.fireCdMult || 1;
+      hpMult = (1 + lvl * 0.12) * (rankInfo.statMult || 1);
+      dmgMult = (1 + lvl * 0.12) * (rankInfo.statMult || 1);
+    } else {
+      const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
+      const lvlScale = this.state.isEndless
+        ? 1 + (this.state.endlessWave - 1) * 0.07
+        : 1 + (this.state.level.id - 1) * 0.08;
+      hpMult = lvlScale * diff.enemyMult;
+      dmgMult = lvlScale * diff.enemyMult;
+    }
+
+    const unit = {
+      id: this.nextUnitId++,
+      type: typeId,
+      name: def.name,
+      faction,
+      vetRank,
+      vetSpec,
+      vetSpec2,
+      immuneSuppress: false,
+      selfRegenTimer: 4,
+      moraleDmgMult: 1,
+      x,
+      yOffset: 0,
+      zOffset: typeId === 'tank' ? 20 + Math.random() * 44 : 12 + Math.random() * 64,
+      inTrench: false,
+      facing: faction === 'ally' ? 1 : -1,
+      hp: Math.round(def.hp * hpMult),
+      maxHp: Math.round(def.hp * hpMult),
+      speed: def.speed,
+      range: def.range,
+      minRange: def.minRange || 0,
+      healAmount: Math.round((def.healAmount || 0) * (faction === 'ally' ? dmgMult : 1)),
+      auraRadius: def.auraRadius || 0,
+      ignoresCover: !!def.ignoresCover,
+      isSupport: !!def.isSupport,
+      burnTimer: 0,
+      burnTick: 0,
+      burnDmg: 3.5,
+      moraleBuff: false,
+      moralePower: 0,
+      triageBuff: false,
+      adrenalineTimer: 0,
+      attackCooldown: def.attackCooldown * fireCdMult,
+      attackTimer: Math.random() * 0.3,
+      damage: def.damage * dmgMult,
+      splashRadius: def.splashRadius || 0,
+      antiArmorMult: def.antiArmorMult || 1,
+      knockback: def.knockback || 0,
+      captureMult: def.captureMult || 1,
+      repairPerSec: def.repairPerSec || 0,
+      armor: def.armor || 0,
+      isArmored: !!def.isArmored,
+      spread: def.spread || 0.05,
+      magSize: def.magSize || 0,
+      ammo: def.magSize || 0,
+      reloadTime: (def.reloadTime || 0) * fireCdMult,
+      reloadTimer: 0,
+      crouchAmount: 0,
+      peekAmount: 1,
+      requiresTrench: !!def.requiresTrench,
+      suppression: def.suppression || 0,
+      suppressedTimer: 0,
+      laneJitter: (Math.random() - 0.5) * 44,
+      projectileType: def.projectileType,
+      isMoving: false,
+      fireFlash: 0,
+      hitFlash: 0,
+      shootAnim: 0,
+      hitAnim: 0,
+      bayonetAnim: 0,
+      lastHitType: 'bullet',
+      lastAttackerType: null,
+      lastAttackerId: null,
+      runPhase: Math.random() * Math.PI * 2,
+      dustTimer: 0,
+      buildCd: typeId === 'engineer' ? 4.5 : 0,
+      mineCd: typeId === 'engineer' ? 6.5 : 0,
+      aimAngle: 0,
+      vxKnock: 0,
+      animSeed: Math.random() * 10,
+    };
+
+    // Apply Lv.3+ Specialization stat overrides
+    if (vetSpec) {
+      switch (vetSpec) {
+        case 'assault_eng':
+          unit.captureMult = 3.0;
+          unit.speed *= 1.15;
+          break;
+        case 'fortress_eng':
+          unit.repairPerSec *= 1.6;
+          break;
+        case 'marksman':
+          unit.range += 45;
+          unit.spread *= 0.65;
+          unit.reloadTime *= 0.75;
+          break;
+        case 'bayonet_charge':
+          unit.speed *= 1.15;
+          break;
+        case 'drum_mag':
+          unit.magSize = 30;
+          unit.ammo = 30;
+          unit.reloadTime *= 0.8;
+          break;
+        case 'vanguard':
+          unit.armor = 0.25;
+          unit.attackCooldown *= 0.82;
+          break;
+        case 'ap_rounds':
+          unit.antiArmorMult = 1.5;
+          break;
+        case 'suppression_lock':
+          unit.suppression *= 2.0;
+          unit.magSize = 48;
+          unit.ammo = 48;
+          break;
+        case 'rapid_deploy':
+          unit.speed *= 1.25;
+          unit.reloadTime *= 0.7;
+          break;
+        case 'shaped_charge':
+          unit.antiArmorMult = 2.25;
+          break;
+        case 'fast_loader':
+          unit.reloadTime = 1.55 * fireCdMult;
+          unit.splashRadius *= 1.25;
+          break;
+        case 'composite_armor':
+          unit.armor = 0.62;
+          unit.hp = Math.round(unit.hp * 1.18);
+          unit.maxHp = unit.hp;
+          break;
+        case 'he_cannon':
+          unit.attackCooldown *= 0.82;
+          unit.splashRadius *= 1.3;
+          unit.knockback *= 1.3;
+          break;
+        case 'heavy_suit':
+          unit.hp = Math.round(unit.hp * 1.22);
+          unit.maxHp = unit.hp;
+          break;
+        case 'precision':
+          unit.spread *= 0.5;
+          unit.range += 80;
+          break;
+        case 'heavy_shell':
+          unit.splashRadius *= 1.35;
+          unit.attackCooldown *= 0.85;
+          break;
+        case 'iron_command':
+          unit.auraRadius = 260;
+          break;
+      }
+    }
+
+    // Apply Lv.5 Ace Tier-2 Specialization stat overrides
+    if (vetSpec2) {
+      switch (vetSpec2) {
+        case 't2_garand_ace':
+          unit.attackCooldown *= 0.82;
+          break;
+        case 't2_iron_will':
+          unit.hp = Math.round(unit.hp * 1.3);
+          unit.maxHp = unit.hp;
+          unit.immuneSuppress = true;
+          break;
+        case 't2_stormtrooper':
+          unit.speed *= 1.22;
+          unit.ignoresCover = true;
+          break;
+        case 't2_bullet_hose':
+          unit.attackCooldown *= 0.8;
+          unit.suppression = Math.max(unit.suppression || 0, 0.45);
+          break;
+        case 't2_ghost_step':
+          unit.attackCooldown *= 0.82;
+          break;
+        case 't2_fortified_nest':
+          unit.armor = 0.4;
+          unit.range += 65;
+          break;
+        case 't2_thermobaric':
+          unit.splashRadius *= 1.35;
+          break;
+        case 't2_ace_crew':
+          unit.attackCooldown *= 0.82;
+          unit.speed *= 1.2;
+          break;
+        case 't2_heavy_hull':
+          unit.hp = Math.round(unit.hp * 1.28);
+          unit.maxHp = unit.hp;
+          break;
+        case 't2_hellfire':
+          unit.range += 45;
+          unit.damage *= 1.28;
+          break;
+        case 't2_juggernaut':
+          unit.armor = 0.42;
+          unit.immuneSuppress = true;
+          break;
+        case 't2_miracle_med':
+          unit.healAmount = Math.round(unit.healAmount * 1.4);
+          unit.attackCooldown *= 0.78;
+          break;
+        case 't2_combat_doc':
+          unit.hp = Math.round(unit.hp * 1.35);
+          unit.maxHp = unit.hp;
+          unit.armor = 0.25;
+          break;
+        case 't2_inspiring_fire':
+          unit.damage *= 2.0;
+          unit.attackCooldown *= 0.65;
+          unit.immuneSuppress = true;
+          break;
+      }
+    }
+
+    // Apply Armory Logistics & Reload upgrades for allied units
+    if (faction === 'ally') {
+      const logLvl = up.logistics || 0;
+      const relLvl = up.reload || 0;
+      if (logLvl > 0) {
+        unit.captureMult *= 1 + logLvl * 0.12;
+        unit.repairPerSec *= 1 + logLvl * 0.18;
+      }
+      if (relLvl > 0) {
+        if (unit.magSize > 0) {
+          unit.magSize = Math.max(unit.magSize + 1, Math.round(unit.magSize * (1 + relLvl * 0.1)));
+          unit.ammo = unit.magSize;
+        }
+        if (unit.reloadTime > 0) {
+          unit.reloadTime *= Math.max(0.45, 1 - relLvl * 0.1);
+        }
+      }
+    }
+
+    this.state.units.push(unit);
+    if (typeId === 'officer' && faction === 'ally') {
+      this.sound.playWhistle();
+    }
+    if (typeId === 'tank' && faction === 'ally' && !this.state.telegramSent.firstTank) {
+      this.state.telegramSent.firstTank = true;
+      const lines = window.WWIIStick.COMMANDER_TELEGRAMS;
+      if (lines && lines.firstTank) this.sendTelegram(lines.firstTank, false, '裝甲指揮官');
+    }
+    return unit;
+  }
+
+  spawnBoss(bossKey) {
+    const bossDef = window.WWIIStick.BOSS_TYPES && window.WWIIStick.BOSS_TYPES[bossKey];
+    if (!bossDef) return null;
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
+    const waveScale = s.isEndless ? 1 + Math.max(0, s.endlessWave - 5) * 0.06 : 1;
+    const hpVal = Math.round(bossDef.hp * diff.enemyMult * waveScale);
+    const dmgVal = bossDef.damage * diff.enemyMult * waveScale;
+
+    const boss = {
+      id: this.nextUnitId++,
+      type: bossDef.baseType,
+      bossType: bossKey,
+      isBoss: true,
+      name: bossDef.name,
+      faction: 'enemy',
+      vetRank: 5,
+      vetSpec: null,
+      x: cfg.ENEMY_BUNKER_X - 78,
+      yOffset: 0,
+      zOffset: bossDef.baseType === 'tank' ? 36 : 38,
+      inTrench: false,
+      facing: -1,
+      hp: hpVal,
+      maxHp: hpVal,
+      speed: bossDef.speed,
+      range: bossDef.range,
+      minRange: 0,
+      healAmount: 0,
+      auraRadius: 0,
+      ignoresCover: !!bossDef.ignoresCover,
+      isSupport: false,
+      burnTimer: 0,
+      burnTick: 0,
+      burnDmg: 3.5,
+      moraleBuff: false,
+      moralePower: 0,
+      triageBuff: false,
+      adrenalineTimer: 0,
+      attackCooldown: bossDef.attackCooldown,
+      attackTimer: 0.6,
+      damage: dmgVal,
+      splashRadius: bossDef.splashRadius || 0,
+      antiArmorMult: 1.25,
+      knockback: bossDef.knockback || 0,
+      captureMult: 2.5,
+      repairPerSec: 0,
+      armor: bossDef.armor || 0.5,
+      isArmored: !!bossDef.isArmored,
+      spread: bossDef.spread || 0.03,
+      magSize: bossDef.magSize || 0,
+      ammo: bossDef.magSize || 0,
+      reloadTime: bossDef.reloadTime || 0,
+      reloadTimer: 0,
+      crouchAmount: 0,
+      peekAmount: 1,
+      requiresTrench: false,
+      suppression: 0,
+      suppressedTimer: 0,
+      laneJitter: 0,
+      projectileType: bossDef.projectileType,
+      bountyGold: bossDef.bountyGold || 130,
+      isMoving: false,
+      fireFlash: 0,
+      hitFlash: 0,
+      shootAnim: 0,
+      hitAnim: 0,
+      bayonetAnim: 0,
+      lastHitType: 'bullet',
+      lastAttackerType: null,
+      lastAttackerId: null,
+      runPhase: 0,
+      dustTimer: 0,
+      aimAngle: 0,
+      vxKnock: 0,
+      animSeed: Math.random() * 10,
+    };
+
+    s.units.push(boss);
+    s.activeBossId = boss.id;
+    s.shake = Math.max(s.shake, 11);
+    this.sound.playWhistle();
+    this.sound.playExplosion(true);
+    this.onStateChange('toast', `☠️ 警報：敵軍王牌頭目「${boss.name}」強勢登場！`);
+    const lines = window.WWIIStick.COMMANDER_TELEGRAMS;
+    if (lines && lines.bossAlert) {
+      this.sendTelegram(lines.bossAlert, true, '最高緊急電報');
+    }
+    return boss;
+  }
+
+  update(dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    s.time += dt;
+    s.shake = Math.max(0, s.shake - dt * 28);
+
+    // Cooldowns
+    for (const key of Object.keys(s.unitCooldowns)) {
+      s.unitCooldowns[key] = Math.max(0, s.unitCooldowns[key] - dt);
+    }
+    for (const key of Object.keys(s.skillCooldowns)) {
+      s.skillCooldowns[key] = Math.max(0, s.skillCooldowns[key] - dt);
+    }
+
+    this.updateCamera(dt);
+    this.updateTerrainEvents(dt);
+    this.updateFlags(dt);
+    this.updateEconomy(dt);
+    this.updateEnemyAI(dt);
+    this.updateArtillery(dt);
+    this.updateSupportEffects(dt);
+    this.updateMines(dt);
+    this.updateBunkerTurret(s.allyBunker, 'ally', dt);
+    this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
+    this.updateUnits(dt);
+    this.updateProjectiles(dt);
+    this.updateParticles(dt);
+    this.checkWinLoss();
+  }
+
+  updateCamera(dt) {
+    const s = this.state;
+    const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - this.canvas.width);
+    const controlled = s.units.find((u) => u.id === s.controlledUnitId);
+
+    if (controlled) {
+      // Smoothly follow controlled unit
+      const targetCam = Math.max(0, Math.min(maxCam, controlled.x - this.canvas.width * 0.4));
+      s.cameraX += (targetCam - s.cameraX) * Math.min(1, dt * 6);
+    } else {
+      const panSpeed = 620;
+      if (this.keys['ArrowLeft'] || this.keys['KeyA']) s.cameraX -= panSpeed * dt;
+      if (this.keys['ArrowRight'] || this.keys['KeyD']) s.cameraX += panSpeed * dt;
+      // Smooth mouse edge scrolling when pointer is near left/right viewport edges
+      if (this.mouseClientX > 0 && !this.isDragging) {
+        const rect = this.canvas.getBoundingClientRect();
+        const relX = this.mouseClientX - rect.left;
+        const relY = this.mouseClientY - rect.top;
+        if (relY >= 0 && relY <= rect.height) {
+          if (relX >= 0 && relX < 34) s.cameraX -= panSpeed * 0.72 * dt;
+          else if (relX > rect.width - 34 && relX <= rect.width) s.cameraX += panSpeed * 0.72 * dt;
+        }
+      }
+      s.cameraX = Math.max(0, Math.min(maxCam, s.cameraX));
+    }
+  }
+
+  updateFlags(dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+
+    for (const flag of s.flags) {
+      let allyPower = 0;
+      let enemyPower = 0;
+      for (const u of s.units) {
+        if (u.yOffset < -10) continue; // parachuting
+        if (Math.abs(u.x - flag.x) <= cfg.FLAG_CAPTURE_RADIUS) {
+          if (u.faction === 'ally') allyPower += u.captureMult;
+          else enemyPower += u.captureMult;
+        }
+      }
+
+      const net = allyPower - enemyPower;
+      if (Math.abs(net) > 0.05) {
+        flag.progress = Math.max(-100, Math.min(100, flag.progress + net * cfg.FLAG_CAPTURE_SPEED * dt));
+      }
+
+      const prevOwner = flag.owner;
+      if (flag.progress >= 100) flag.owner = 'ally';
+      else if (flag.progress <= -100) flag.owner = 'enemy';
+      else if ((prevOwner === 'ally' && flag.progress <= 0) || (prevOwner === 'enemy' && flag.progress >= 0)) {
+        flag.owner = 'neutral';
+      }
+
+      if (prevOwner !== flag.owner && flag.owner !== 'neutral') {
+        this.sound.playFlagCapture(flag.owner === 'ally');
+        this.onStateChange('toast', flag.owner === 'ally' ? '🚩 我軍佔領前線據點！' : '⚠️ 敵軍奪取了前線據點！');
+        if (flag.owner === 'ally') {
+          const hasAllyEng = s.units.some(
+            (u) => u.faction === 'ally' && u.type === 'engineer' && Math.abs(u.x - flag.x) <= cfg.FLAG_CAPTURE_RADIUS
+          );
+          if (hasAllyEng) this.addBattleXp('engineer', 25);
+        }
+      }
+    }
+  }
+
+  updateTerrainEvents(dt) {
+    const s = this.state;
+    const lvl = s.level;
+
+    // Endless Survival wave progression
+    if (s.isEndless) {
+      s.waveTimer -= dt;
+      if (s.waveTimer <= 0) {
+        s.endlessWave++;
+        s.waveTimer = 32;
+        lvl.name = `無盡生存防線 • 第 ${s.endlessWave} 波`;
+        lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.14;
+        lvl.aiInterval = Math.max(1.15, 2.8 - (s.endlessWave - 1) * 0.16);
+        if (s.endlessWave === 2) lvl.allowedUnits.push('sniper', 'mg', 'medic');
+        else if (s.endlessWave === 3) lvl.allowedUnits.push('flamethrower', 'bazooka');
+        else if (s.endlessWave === 4) lvl.allowedUnits.push('mortar', 'officer', 'tank');
+
+        if (s.endlessWave % 3 === 1) {
+          this.saveData.upgradePoints += 1;
+          this.persistSave();
+          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波來襲！堅守獎勵 +1 軍備點數！`);
+        } else {
+          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波敵軍攻勢增強！`);
+        }
+
+        // Endless Mode Boss every 5 waves!
+        if (s.endlessWave % 5 === 0) {
+          const bossCycle = ['tiger_boss', 'flamer_boss', 'maus_boss'];
+          const pickBoss = bossCycle[(Math.floor(s.endlessWave / 5) - 1) % bossCycle.length];
+          this.spawnBoss(pickBoss);
+        }
+      }
+    }
+
+    // Campaign Boss trigger when enemy bunker drops below threshold
+    if (!s.isEndless && lvl.boss && !s.bossSpawned) {
+      if (s.enemyBunker.hp / s.enemyBunker.maxHp <= lvl.boss.triggerHpRatio) {
+        s.bossSpawned = true;
+        this.spawnBoss(lvl.boss.type);
+      }
+    }
+
+    // Level 3 (Ardennes): Periodic Blizzard reducing ranged accuracy & range
+    if (lvl.hasBlizzard) {
+      s.blizzardTimer -= dt;
+      if (s.blizzardTimer <= 0) {
+        s.blizzardActive = !s.blizzardActive;
+        s.blizzardTimer = s.blizzardActive ? 6.5 : 11.0;
+        this.onStateChange(
+          'toast',
+          s.blizzardActive ? '❄️ 暴風雪來襲！遠程射程 -20%、命中率下降！' : '🌨️ 暴風雪暫歇，戰場視野恢復！'
+        );
+      }
+    }
+
+    // Level 6 (El Alamein): Periodic Sahara Sandstorm reducing speed & ranged reach
+    if (lvl.hasSandstorm) {
+      s.sandstormTimer -= dt;
+      if (s.sandstormTimer <= 0) {
+        s.sandstormActive = !s.sandstormActive;
+        s.sandstormTimer = s.sandstormActive ? 7.0 : 11.0;
+        this.onStateChange(
+          'toast',
+          s.sandstormActive ? '🏜️ 阿拉曼沙塵暴來襲！全軍移速 -15%、遠程射程 -25%！' : '☀️ 沙塵暴消散，沙漠視野恢復！'
+        );
+      }
+    }
+
+    // Live tactical Commander Radio Telegrams based on battlefield situation
+    const tg = window.WWIIStick.COMMANDER_TELEGRAMS;
+    if (tg && s.time > 10) {
+      const allyFlags = s.flags.filter((f) => f.owner === 'ally').length;
+      if (!s.telegramSent.allyAdvantage && allyFlags >= 2) {
+        s.telegramSent.allyAdvantage = true;
+        this.sendTelegram(tg.allyAdvantage, false, '前線指揮部');
+      } else if (!s.telegramSent.noFlags && s.time > 28 && allyFlags === 0 && s.flags.some((f) => f.owner === 'enemy')) {
+        s.telegramSent.noFlags = true;
+        this.sendTelegram(tg.noFlags, true, '緊急戰報');
+      } else if (!s.telegramSent.allyBunkerLow && s.allyBunker.hp / s.allyBunker.maxHp < 0.45) {
+        s.telegramSent.allyBunkerLow = true;
+        this.sendTelegram(tg.allyBunkerLow, true, '碉堡防禦官');
+      } else if (!s.isEndless && !s.telegramSent.enemyBunkerLow && s.enemyBunker.hp / s.enemyBunker.maxHp < 0.35) {
+        s.telegramSent.enemyBunkerLow = true;
+        this.sendTelegram(tg.enemyBunkerLow, false, '盟軍總司令');
+      } else if (!s.telegramSent.weatherAlert && (s.blizzardActive || s.sandstormActive)) {
+        s.telegramSent.weatherAlert = true;
+        this.sendTelegram(tg.weatherAlert, false, '戰地氣象組');
+      }
+    }
+
+    // Level 5 (Berlin): Random indiscriminate stray artillery strikes
+    if (lvl.randomShells) {
+      s.strayShellTimer -= dt;
+      if (s.strayShellTimer <= 0) {
+        s.strayShellTimer = 10 + Math.random() * 5;
+        const center = 500 + Math.random() * (window.WWIIStick.CONFIG.WORLD_WIDTH - 1000);
+        for (let i = 0; i < 2; i++) {
+          s.artilleryMarkers.push({
+            x: center + (Math.random() - 0.5) * 220,
+            ttl: 1.5 + i * 0.25,
+            fired: false,
+            faction: 'neutral',
+          });
+        }
+        this.onStateChange('toast', '🔥 警報：戰場流彈砲擊即將落下，注意紅圈！');
+      }
+    }
+  }
+
+  updateEconomy(dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const centerMult = s.level.centerFlagBonusMult || 1;
+    const globalMult = s.level.globalIncomeMult || 1;
+
+    let allyFlagWeight = 0;
+    let enemyFlagWeight = 0;
+    s.flags.forEach((f, idx) => {
+      const w = idx === 1 ? centerMult : 1;
+      if (f.owner === 'ally') allyFlagWeight += w;
+      else if (f.owner === 'enemy') enemyFlagWeight += w;
+    });
+
+    const upIncome = 1 + this.saveData.upgrades.income * 0.15;
+    s.incomeRate = (cfg.BASE_INCOME_PER_SEC + allyFlagWeight * cfg.FLAG_INCOME_BONUS) * upIncome * globalMult;
+    s.gold = Math.min(cfg.MAX_GOLD, s.gold + s.incomeRate * dt);
+
+    const enemyRate =
+      (cfg.BASE_INCOME_PER_SEC + enemyFlagWeight * cfg.FLAG_INCOME_BONUS) * s.level.enemyIncomeMult * globalMult;
+    s.enemyGold = Math.min(cfg.MAX_GOLD, s.enemyGold + enemyRate * dt);
+  }
+
+  getEnemyPop() {
+    let total = 0;
+    for (const u of this.state.units) {
+      if (u.faction === 'enemy') total += u.type === 'tank' ? 3 : 1;
+    }
+    return total;
+  }
+
+  updateEnemyAI(dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
+    const allowed = s.level.allowedUnits;
+    const enemyPop = this.getEnemyPop();
+
+    // 1. Periodic Enemy Commander Artillery Strike (Level 4+ or Endless Wave 6+)
+    const canEnemyArtillery = (!s.isEndless && s.level.id >= 4) || (s.isEndless && s.endlessWave >= 6);
+    if (canEnemyArtillery) {
+      s.aiArtilleryTimer = (s.aiArtilleryTimer || 36) - dt;
+      if (s.aiArtilleryTimer <= 0) {
+        s.aiArtilleryTimer = (34 + Math.random() * 10) * diff.aiIntervalMult;
+        const allies = s.units.filter((u) => u.faction === 'ally' && u.yOffset >= -5);
+        if (allies.length >= 3) {
+          allies.sort((a, b) => b.x - a.x);
+          const strikeCenter = Math.max(360, Math.min(cfg.WORLD_WIDTH - 280, allies[0].x - 30));
+          for (let i = 0; i < 3; i++) {
+            s.artilleryMarkers.push({
+              x: strikeCenter + (Math.random() - 0.5) * 210,
+              ttl: 2.0 + i * 0.28,
+              fired: false,
+              faction: 'enemy',
+            });
+          }
+          this.onStateChange('toast', '🚨 警報：敵軍砲兵鎖定我軍前線，注意紅圈規避！');
+        }
+      }
+    }
+
+    // 2. Coordinated Enemy Assault Wave Formations every ~26-34s
+    s.aiWaveTimer = (s.aiWaveTimer || 24) - dt;
+    if (s.aiWaveTimer <= 0 && enemyPop <= cfg.POP_CAP - 3) {
+      s.aiWaveTimer = (26 + Math.random() * 8) * diff.aiIntervalMult;
+      const templates = [
+        { name: '步兵突擊班', units: ['rifleman', 'rifleman', 'assault', 'medic'] },
+        { name: '塹壕壓制小組', units: ['mg', 'sniper', 'flamethrower', 'rifleman'] },
+        { name: '砲火協同波', units: ['mortar', 'bazooka', 'assault', 'officer'] },
+        { name: '裝甲步坦協同波', units: ['tank', 'rifleman', 'rifleman', 'engineer'] },
+      ];
+      const validWaves = templates.filter((w) => w.units.some((id) => allowed.includes(id)));
+      const chosen = validWaves[Math.floor(Math.random() * validWaves.length)];
+      if (chosen) {
+        let spawnedCount = 0;
+        let curPop = enemyPop;
+        chosen.units.forEach((uid, idx) => {
+          if (!allowed.includes(uid)) return;
+          const def = window.WWIIStick.UNIT_TYPES[uid];
+          if (!def) return;
+          const pCost = def.popCost || 1;
+          if (curPop + pCost > cfg.POP_CAP) return;
+          if (s.enemyGold >= def.cost * 0.65) {
+            s.enemyGold = Math.max(0, s.enemyGold - def.cost * 0.75);
+            this.spawnUnit(uid, 'enemy', cfg.ENEMY_BUNKER_X - 65 - idx * 14);
+            curPop += pCost;
+            spawnedCount++;
+          }
+        });
+        if (spawnedCount >= 2) {
+          this.onStateChange('toast', `⚠️ 偵測到敵軍「${chosen.name}」正在集結進攻！`);
+          return;
+        }
+      }
+    }
+
+    // 3. Regular Tactical Counter-Pick Spawning
+    s.aiTimer -= dt;
+    if (s.aiTimer > 0 || enemyPop >= cfg.POP_CAP) return;
+    s.aiTimer = s.level.aiInterval * diff.aiIntervalMult * (0.8 + Math.random() * 0.45);
+
+    const enemyUnits = s.units.filter((u) => u.faction === 'enemy');
+    const allyTanks = s.units.filter((u) => u.faction === 'ally' && u.type === 'tank').length;
+    const allyFlags = s.flags.filter((f) => f.owner === 'ally').length;
+    const enemyEngineers = enemyUnits.filter((u) => u.type === 'engineer').length;
+
+    let pick = allowed[Math.floor(Math.random() * allowed.length)];
+    if ((enemyUnits.length < 2 || (allyFlags >= 2 && enemyEngineers < 2)) && allowed.includes('engineer') && Math.random() < 0.55) {
+      pick = 'engineer';
+    } else if (allyTanks > 0 && allowed.includes('bazooka') && Math.random() < 0.58) {
+      pick = 'bazooka';
+    } else if (s.enemyGold > 460 && allowed.includes('tank') && Math.random() < 0.65) {
+      pick = 'tank';
+    }
+
+    const def = window.WWIIStick.UNIT_TYPES[pick];
+    if (def && s.enemyGold >= def.cost && enemyPop + (def.popCost || 1) <= cfg.POP_CAP) {
+      s.enemyGold -= def.cost;
+      this.spawnUnit(pick, 'enemy', cfg.ENEMY_BUNKER_X - 68);
+    }
+  }
+
+  updateSupportEffects(dt) {
+    const s = this.state;
+
+    // 1. Tactical Smoke Zones
+    for (let i = s.smokeZones.length - 1; i >= 0; i--) {
+      s.smokeZones[i].ttl -= dt;
+      if (s.smokeZones[i].ttl <= 0) s.smokeZones.splice(i, 1);
+    }
+
+    // 2. Assault Flare timer
+    if (s.flareTimer > 0) {
+      s.flareTimer = Math.max(0, s.flareTimer - dt);
+      if (Math.random() < 0.35) {
+        s.particles.push({
+          x: s.flareX + (Math.random() - 0.5) * 16,
+          y: 95 + (10 - s.flareTimer) * 18,
+          vx: (Math.random() - 0.5) * 26,
+          vy: 15 + Math.random() * 25,
+          size: 2.5,
+          color: Math.random() < 0.5 ? '#fde047' : '#fb923c',
+          life: 0.45,
+          maxLife: 0.45,
+        });
+      }
+    }
+
+    // 3. Dive Bomber Airstrikes (2 heavy anti-armor bombs!)
+    for (let i = s.airstrikes.length - 1; i >= 0; i--) {
+      const plane = s.airstrikes[i];
+      plane.x += plane.speed * dt;
+      if (!plane.dropped && plane.x >= plane.targetX - 75) {
+        plane.dropped = true;
+        for (let b = 0; b < 2; b++) {
+          s.projectiles.push({
+            type: 'artillery',
+            faction: 'ally',
+            x: plane.x + b * 24,
+            y: plane.y + 12,
+            vx: 150,
+            vy: 420 + b * 40,
+            gravity: 420,
+            damage: Math.round(165 * plane.supportMult),
+            splashRadius: 110,
+            antiArmorMult: 2.5,
+            knockback: 145,
+            targetGround: true,
+          });
+        }
+        this.sound.playShoot('rocket');
+      }
+      if (plane.x > window.WWIIStick.CONFIG.WORLD_WIDTH + 220) {
+        s.airstrikes.splice(i, 1);
+      }
+    }
+
+    // 4. Parachuting Medical Supply Drops
+    for (let i = s.supplyDrops.length - 1; i >= 0; i--) {
+      const drop = s.supplyDrops[i];
+      drop.yOffset = Math.min(0, drop.yOffset + 150 * dt);
+      if (drop.yOffset >= 0) {
+        let healedCount = 0;
+        for (const u of s.units) {
+          if (u.faction !== 'ally' || u.type === 'tank') continue;
+          if (Math.abs(u.x - drop.x) <= drop.radius) {
+            u.hp = Math.min(u.maxHp, u.hp + drop.healVal);
+            u.suppressedTimer = 0;
+            u.burnTimer = 0;
+            u.adrenalineTimer = Math.max(u.adrenalineTimer || 0, 6.0);
+            healedCount++;
+            s.floatingTexts.push({
+              x: u.x,
+              y: s.groundY + u.zOffset - 56,
+              text: `+${drop.healVal} ⚡`,
+              color: '#4ade80',
+              big: true,
+              life: 0.9,
+              maxLife: 0.9,
+            });
+          }
+        }
+        this.sound.playHeal();
+        for (let k = 0; k < 14; k++) {
+          s.particles.push({
+            x: drop.x + (Math.random() - 0.5) * 40,
+            y: s.groundY + 28,
+            vx: (Math.random() - 0.5) * 140,
+            vy: -40 - Math.random() * 80,
+            size: 3.5,
+            color: k % 2 === 0 ? '#4ade80' : '#bef264',
+            life: 0.55,
+            maxLife: 0.55,
+            float: true,
+          });
+        }
+        if (healedCount > 0) {
+          this.onStateChange('toast', `📦 醫療箱落地！為 ${healedCount} 名我軍回血並加速！`);
+        }
+        s.supplyDrops.splice(i, 1);
+      }
+    }
+  }
+
+  updateMines(dt) {
+    const s = this.state;
+    if (!s.mines || s.mines.length === 0) return;
+    for (let i = s.mines.length - 1; i >= 0; i--) {
+      const m = s.mines[i];
+      const enemyFaction = m.faction === 'ally' ? 'enemy' : 'ally';
+      let triggeredBy = null;
+      for (const u of s.units) {
+        if (u.faction !== enemyFaction || u.yOffset < -5) continue;
+        if (Math.abs(u.x - m.x) <= (u.type === 'tank' ? 36 : 22)) {
+          triggeredBy = u;
+          break;
+        }
+      }
+      if (triggeredBy) {
+        this.triggerSplash({
+          type: 'shell',
+          faction: m.faction,
+          attackerType: m.faction === 'ally' ? 'engineer' : null,
+          attackerId: null,
+          x: m.x,
+          y: s.groundY + m.zOffset - 6,
+          z: m.zOffset,
+          damage: Math.round((triggeredBy.isArmored ? 155 : 88) * (m.dmgMult || 1)),
+          splashRadius: 72,
+          antiArmorMult: 2.0,
+          knockback: 110,
+        });
+        s.floatingTexts.push({
+          x: m.x,
+          y: s.groundY + m.zOffset - 46,
+          text: '💥 觸雷！',
+          color: '#fb923c',
+          big: true,
+          life: 0.85,
+          maxLife: 0.85,
+        });
+        if (m.faction === 'ally') this.addBattleXp('engineer', 12);
+        s.mines.splice(i, 1);
+      }
+    }
+  }
+
+  updateArtillery(dt) {
+    const s = this.state;
+    for (let i = s.artilleryMarkers.length - 1; i >= 0; i--) {
+      const m = s.artilleryMarkers[i];
+      m.ttl -= dt;
+      if (m.ttl <= 0 && !m.fired) {
+        m.fired = true;
+        const isAlly = (m.faction || 'ally') === 'ally';
+        const supDmgMult = isAlly ? 1 + (this.saveData.upgrades.support || 0) * 0.15 : 1;
+        s.projectiles.push({
+          type: 'artillery',
+          faction: m.faction || 'ally',
+          x: m.x - 60,
+          y: -40,
+          vx: 95,
+          vy: 760,
+          damage: Math.round((isAlly ? 125 : 88) * supDmgMult),
+          splashRadius: 95,
+          antiArmorMult: 1.5,
+          knockback: 120,
+          targetGround: true,
+        });
+        s.artilleryMarkers.splice(i, 1);
+      }
+    }
+  }
+
+  updateBunkerTurret(bunker, faction, dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    bunker.turretCd = Math.max(0, bunker.turretCd - dt);
+    bunker.turretFlash = Math.max(0, bunker.turretFlash - dt);
+
+    const enemyFaction = faction === 'ally' ? 'enemy' : 'ally';
+    let nearest = null;
+    let bestDist = cfg.BUNKER_TURRET_RANGE;
+
+    for (const u of s.units) {
+      if (u.faction !== enemyFaction) continue;
+      const d = Math.abs(u.x - bunker.x);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = u;
+      }
+    }
+
+    if (nearest && bunker.turretCd <= 0) {
+      const retreatBoost = faction === 'ally' && s.stance === 'retreat' ? 0.72 : 1;
+      const fortressBoost = faction === 'ally' && s.fortressBoostTimer > 0 ? 0.8 : 1;
+      const upDmg = faction === 'ally' ? 1 + this.saveData.upgrades.bunker * 0.15 : 1;
+      bunker.turretCd = cfg.BUNKER_TURRET_COOLDOWN * retreatBoost * fortressBoost;
+      bunker.turretFlash = 0.08;
+
+      const dir = faction === 'ally' ? 1 : -1;
+      const startX = bunker.x + dir * 44;
+      const startY = s.groundY - 92;
+      const targetY = s.groundY + nearest.zOffset - 26;
+      const baseAngle = Math.atan2(targetY - startY, nearest.x - startX);
+      const spreadAngle = baseAngle + (Math.random() - 0.5) * 0.16;
+      const speed = 780;
+      const flightTime = Math.max(0.05, Math.hypot(nearest.x - startX, targetY - startY) / speed);
+      const endZ = nearest.zOffset + (Math.random() - 0.5) * 18;
+
+      s.projectiles.push({
+        type: 'bullet',
+        faction,
+        x: startX,
+        y: startY,
+        z: 0,
+        vz: endZ / flightTime,
+        vx: Math.cos(spreadAngle) * speed,
+        vy: Math.sin(spreadAngle) * speed,
+        damage: cfg.BUNKER_TURRET_DAMAGE * upDmg,
+        splashRadius: 0,
+        antiArmorMult: 1,
+        knockback: 0,
+      });
+      this.sound.playShoot('smg');
+    }
+  }
+
+  updateUnits(dt) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+
+    // Compute frontline X for each faction (excluding support units medic & officer so they never chase themselves)
+    const getFrontX = (faction) => {
+      let combat = s.units.filter(
+        (u) =>
+          u.faction === faction &&
+          !u.requiresTrench &&
+          u.type !== 'engineer' &&
+          u.type !== 'medic' &&
+          u.type !== 'officer'
+      );
+      if (combat.length === 0) {
+        combat = s.units.filter((u) => u.faction === faction && u.type !== 'medic' && u.type !== 'officer');
+      }
+      if (combat.length === 0) {
+        return faction === 'ally' ? cfg.ALLY_BUNKER_X + 220 : cfg.ENEMY_BUNKER_X - 220;
+      }
+      combat.sort((a, b) => (faction === 'ally' ? b.x - a.x : a.x - b.x));
+      return combat[0].x;
+    };
+    const allyFrontX = getFrontX('ally');
+    const enemyFrontX = getFrontX('enemy');
+    const officers = s.units.filter((u) => u.type === 'officer' && u.yOffset >= -5);
+    s.fortressBoostTimer = Math.max(0, (s.fortressBoostTimer || 0) - dt);
+
+    for (const u of s.units) {
+      u.fireFlash = Math.max(0, u.fireFlash - dt);
+      u.hitFlash = Math.max(0, u.hitFlash - dt);
+      u.shootAnim = Math.max(0, u.shootAnim - dt * 3.6);
+      u.hitAnim = Math.max(0, u.hitAnim - dt * 3.2);
+      u.bayonetAnim = Math.max(0, u.bayonetAnim - dt * 3.8);
+      u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
+
+      // Officer morale / iron_command / field_triage / grand_rally aura
+      let moralePower = 0;
+      let moraleDmgMult = 1;
+      let hasTriage = false;
+      for (const o of officers) {
+        if (o.faction === u.faction && Math.abs(o.x - u.x) <= o.auraRadius) {
+          moralePower = Math.max(moralePower, o.vetSpec === 'iron_command' ? 0.22 : 0.15);
+          if (o.vetSpec === 'field_triage') hasTriage = true;
+          if (o.vetSpec2 === 't2_grand_rally') moraleDmgMult = 1.15;
+        }
+      }
+      u.moraleBuff = moralePower > 0;
+      u.moralePower = moralePower;
+      u.moraleDmgMult = moraleDmgMult;
+      u.triageBuff = hasTriage;
+      if (hasTriage && u.hp > 0 && u.hp < u.maxHp && u.type !== 'tank') {
+        u.hp = Math.min(u.maxHp, u.hp + 2.5 * dt);
+      }
+      if (u.vetSpec2 === 't2_heavy_hull' && u.hp > 0 && u.hp < u.maxHp) {
+        u.selfRegenTimer = (u.selfRegenTimer || 4) - dt;
+        if (u.selfRegenTimer <= 0) {
+          u.selfRegenTimer = 4;
+          u.hp = Math.min(u.maxHp, u.hp + 18);
+        }
+      }
+
+      const supDecay = hasTriage ? 2.2 : u.moraleBuff ? 1.55 : 1;
+      u.suppressedTimer = Math.max(0, u.suppressedTimer - dt * supDecay);
+      if (u.burnTimer > 0) {
+        u.burnTimer = Math.max(0, u.burnTimer - dt);
+        u.burnTick -= dt;
+        if (u.burnTick <= 0) {
+          u.burnTick = 0.35;
+          u.hp -= u.burnDmg || 3.5;
+          s.particles.push({
+            x: u.x + (Math.random() - 0.5) * 10,
+            y: s.groundY + u.zOffset - 26,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -32 - Math.random() * 20,
+            size: 3.5,
+            color: Math.random() < 0.5 ? '#f97316' : '#facc15',
+            life: 0.3,
+            maxLife: 0.3,
+            float: true,
+          });
+        }
+      }
+      if (u.reloadTimer > 0) {
+        u.reloadTimer = Math.max(0, u.reloadTimer - dt);
+        if (u.reloadTimer <= 0 && u.magSize > 0) {
+          u.ammo = u.magSize;
+        }
+      }
+      const adrenMult = u.adrenalineTimer > 0 ? 1.15 : 1;
+      const flareMult = u.faction === 'ally' && s.flareTimer > 0 ? 1.25 : 1;
+      const fireRateMult = (u.suppressedTimer > 0 ? 0.68 : 1) * (1 + moralePower) * adrenMult * flareMult;
+      u.attackTimer = Math.max(0, u.attackTimer - dt * fireRateMult);
+
+      // Terrain speed modifiers (soft sand, rubble, snow, Rhine riverbank mud, desert sandstorm)
+      let terrainSpeedMult = u.type === 'tank' ? s.level.tankSpeedMult || 1 : s.level.infantrySpeedMult || 1;
+      if (s.sandstormActive) {
+        terrainSpeedMult *= 0.85;
+      }
+      if (u.type !== 'tank' && s.level.mudZone && !u.inTrench) {
+        if (u.x >= s.level.mudZone.minX && u.x <= s.level.mudZone.maxX) {
+          terrainSpeedMult *= s.level.mudZone.speedMult;
+        }
+      }
+      const moveSpeed = u.speed * terrainSpeedMult * (u.suppressedTimer > 0 ? 0.55 : 1) * (1 + moralePower) * adrenMult * flareMult;
+
+      u.inSmoke =
+        u.faction === 'ally' &&
+        s.smokeZones.some((sz) => Math.abs(u.x - sz.x) <= sz.radius);
+
+      u.inTrench =
+        u.type !== 'tank' &&
+        u.yOffset >= -2 &&
+        s.trenches.some((t) => Math.abs(u.x - t.x) <= t.halfWidth);
+
+      u.inLowWall =
+        u.type !== 'tank' &&
+        u.yOffset >= -2 &&
+        !u.inTrench &&
+        s.lowWalls.some((w) => w.hp > 0 && Math.abs(u.x - w.x) <= 32);
+
+      // Smooth tactical posture transitions (crouchAmount & trench peekAmount)
+      let targetCrouch = 0;
+      let targetPeek = 1;
+      if (u.type !== 'tank' && u.yOffset >= -2) {
+        if (u.inTrench) {
+          // Duck behind sandbags when reloading or idle between shots; pop up to fire!
+          const activelyFiring = u.reloadTimer <= 0 && (u.shootAnim > 0.05 || u.attackTimer < 0.45);
+          targetPeek = activelyFiring ? 1 : 0;
+          targetCrouch = activelyFiring ? 0.25 : 0.85;
+        } else if (u.type === 'sniper' && !u.isMoving) {
+          // Sniper kneels when stationary
+          targetCrouch = 0.9;
+        } else if (u.suppressedTimer > 0) {
+          // Hunched/ducked under heavy MG suppression
+          targetCrouch = 0.6;
+        }
+      }
+      u.crouchAmount += (targetCrouch - u.crouchAmount) * Math.min(1, dt * 8);
+      u.peekAmount += (targetPeek - u.peekAmount) * Math.min(1, dt * 9);
+
+      if (u.isMoving && u.yOffset >= 0) {
+        u.runPhase += dt * (u.speed * 0.17);
+        u.dustTimer -= dt;
+        if (u.dustTimer <= 0) {
+          if (u.type === 'tank') {
+            u.dustTimer = 0.14;
+            // Diesel exhaust black smoke from rear of tank
+            s.particles.push({
+              x: u.x - u.facing * 36,
+              y: s.groundY + u.zOffset - 24,
+              vx: -u.facing * (16 + Math.random() * 14),
+              vy: -24 - Math.random() * 18,
+              size: 4 + Math.random() * 3,
+              color: 'rgba(38, 38, 38, 0.55)',
+              life: 0.65,
+              maxLife: 0.65,
+              float: true,
+            });
+          } else {
+            u.dustTimer = 0.22 + Math.random() * 0.14;
+            s.particles.push({
+              x: u.x - u.facing * 6,
+              y: s.groundY + u.zOffset - 2,
+              vx: -u.facing * (18 + Math.random() * 18),
+              vy: -12 - Math.random() * 14,
+              size: 2.2 + Math.random() * 1.8,
+              color: 'rgba(130, 118, 98, 0.55)',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+          }
+        }
+      }
+
+      // Parachute descent
+      if (u.yOffset < 0) {
+        u.yOffset = Math.min(0, u.yOffset + 135 * dt);
+        u.isMoving = false;
+        continue;
+      }
+
+      // Knockback physics
+      if (Math.abs(u.vxKnock) > 2) {
+        u.x += u.vxKnock * dt;
+        u.vxKnock *= Math.pow(0.05, dt);
+      } else {
+        u.vxKnock = 0;
+      }
+
+      u.x = Math.max(70, Math.min(cfg.WORLD_WIDTH - 70, u.x));
+
+      const isControlled = u.id === s.controlledUnitId;
+      if (isControlled) {
+        this.updateControlledUnit(u, dt);
+        continue;
+      }
+
+      // Engineer Field Fortifications (Allied Engineers build sandbag barricades & plant anti-tank mines)
+      if (u.type === 'engineer' && u.faction === 'ally' && u.yOffset >= -2) {
+        u.buildCd = Math.max(0, (u.buildCd || 0) - dt);
+        u.mineCd = Math.max(0, (u.mineCd || 0) - dt);
+
+        // 1. Build Sandbag Barricade when holding defend position or near ally flag
+        const nearAllyFlag = s.flags.some((f) => f.owner === 'ally' && Math.abs(f.x - u.x) <= 90);
+        const atDefendPos = s.stance === 'defend' && s.defendX !== null && Math.abs(u.x - s.defendX) <= 65;
+        if (u.buildCd <= 0 && (atDefendPos || nearAllyFlag) && u.x > cfg.ALLY_BUNKER_X + 180) {
+          const activeWalls = s.lowWalls.filter((w) => w.hp > 0);
+          const spaceFree =
+            activeWalls.length < 10 &&
+            !s.trenches.some((t) => Math.abs(t.x - u.x) <= t.halfWidth + 40) &&
+            !activeWalls.some((w) => Math.abs(w.x - u.x) <= 95);
+          if (spaceFree) {
+            const isShieldSpec = u.vetSpec2 === 't2_bunker_shield';
+            u.buildCd = isShieldSpec ? 6 : 11;
+            u.shootAnim = 0.9;
+            s.lowWalls.push({
+              id: Date.now() + Math.random(),
+              x: u.x + 14,
+              hp: isShieldSpec ? 480 : 240,
+              maxHp: isShieldSpec ? 480 : 240,
+              isSandbag: true,
+            });
+            this.addBattleXp('engineer', 15);
+            this.sound.playClick();
+            s.floatingTexts.push({
+              x: u.x + 14,
+              y: s.groundY + u.zOffset - 50,
+              text: isShieldSpec ? '🧱 構築鋼鐵沙包' : '🧱 構築沙包掩體',
+              color: '#d4a64a',
+              big: false,
+              life: 0.95,
+              maxLife: 0.95,
+            });
+          }
+        }
+
+        // 2. Plant Anti-Tank Mine near frontline / contested zone
+        if (u.mineCd <= 0 && u.x > cfg.ALLY_BUNKER_X + 260 && u.x < cfg.ENEMY_BUNKER_X - 180) {
+          const isMineSpec = u.vetSpec2 === 't2_minefield';
+          const maxMines = isMineSpec ? 10 : 6;
+          const allyMines = s.mines.filter((m) => m.faction === 'ally');
+          const mineFree = allyMines.length < maxMines && !allyMines.some((m) => Math.abs(m.x - u.x) <= (isMineSpec ? 60 : 85));
+          if (mineFree) {
+            u.mineCd = isMineSpec ? 6.2 : 11.5;
+            u.shootAnim = 0.7;
+            s.mines.push({
+              x: u.x + 12,
+              zOffset: u.zOffset,
+              faction: 'ally',
+              dmgMult: isMineSpec ? 1.35 : 1,
+            });
+            this.sound.playClick();
+            s.floatingTexts.push({
+              x: u.x + 12,
+              y: s.groundY + u.zOffset - 42,
+              text: '💣 埋設反戰車地雷',
+              color: '#facc15',
+              big: false,
+              life: 0.85,
+              maxLife: 0.85,
+            });
+          }
+        }
+      }
+
+      // Engineer repair when near ally bunker in defend/retreat
+      if (u.type === 'engineer' && u.faction === 'ally' && s.stance !== 'attack') {
+        if (s.allyBunker.hp < s.allyBunker.maxHp && Math.abs(u.x - s.allyBunker.x) < 110) {
+          const repAmt = u.repairPerSec * dt;
+          s.allyBunker.hp = Math.min(s.allyBunker.maxHp, s.allyBunker.hp + repAmt);
+          s.repairXpAccum = (s.repairXpAccum || 0) + repAmt;
+          if (s.repairXpAccum >= 60) {
+            s.repairXpAccum -= 60;
+            this.addBattleXp('engineer', 12);
+          }
+          if (u.vetSpec === 'fortress_eng') {
+            s.fortressBoostTimer = 1.2;
+          }
+          u.facing = -1;
+          if (u.attackTimer <= 0) {
+            u.attackTimer = 0.7;
+            u.fireFlash = 0.14;
+          }
+          u.isMoving = false;
+          continue;
+        }
+      }
+
+      // Find nearest enemy target (unit or bunker)
+      const enemyFaction = u.faction === 'ally' ? 'enemy' : 'ally';
+      const enemyBunker = u.faction === 'ally' ? s.enemyBunker : s.allyBunker;
+      let target = null;
+      let targetDist = Infinity;
+
+      for (const other of s.units) {
+        if (other.faction !== enemyFaction || other.yOffset < -20) continue;
+        const d = Math.abs(other.x - u.x);
+        if (d < targetDist) {
+          targetDist = d;
+          target = { kind: 'unit', ref: other, x: other.x };
+        }
+      }
+
+      const bunkerDist = Math.abs(enemyBunker.x - u.x) - 48;
+      if (bunkerDist < targetDist) {
+        targetDist = bunkerDist;
+        target = { kind: 'bunker', ref: enemyBunker, x: enemyBunker.x };
+      }
+
+      // Retreat logic for ally
+      if (u.faction === 'ally' && s.stance === 'retreat') {
+        const homeX = cfg.ALLY_BUNKER_X + 45;
+        if (u.x > homeX) {
+          u.facing = -1;
+          u.x -= u.speed * 1.25 * dt;
+          u.isMoving = true;
+          continue;
+        } else {
+          u.facing = 1;
+          u.isMoving = false;
+          if (target && targetDist <= u.range && u.attackTimer <= 0) {
+            this.fireUnitWeapon(u, target, false);
+          }
+          continue;
+        }
+      }
+
+      // Heavy MG drawback: must walk cleanly inside a trench (not stuck on edge) to deploy & fire
+      const settledTrench = s.trenches.find((t) => Math.abs(u.x - t.x) <= t.halfWidth - 12);
+      const canFireNow = !u.requiresTrench || !!settledTrench;
+
+      // Determine best trench for Heavy MG (follow frontline troops or defendX)
+      let targetTrench = null;
+      if (u.requiresTrench) {
+        const anchorX =
+          u.faction === 'ally' && s.stance === 'defend' && s.defendX !== null
+            ? s.defendX
+            : u.faction === 'ally'
+            ? allyFrontX
+            : enemyFrontX;
+        const sorted = [...s.trenches].sort((a, b) => Math.abs(a.x - anchorX) - Math.abs(b.x - anchorX));
+        targetTrench = sorted[0];
+      }
+
+      // Medic AI: heal nearest injured friendly infantry & stay safely behind frontline (never behind own bunker)
+      if (u.type === 'medic') {
+        let patient = null;
+        let lowestRatio = 0.99;
+        let distantInjured = null;
+        let bestInjuredDist = Infinity;
+        for (const ally of s.units) {
+          if (ally.faction !== u.faction || ally.type === 'tank' || ally.id === u.id) continue;
+          if (ally.hp < ally.maxHp) {
+            const dist = Math.abs(ally.x - u.x);
+            if (dist <= u.range) {
+              const ratio = ally.hp / ally.maxHp;
+              if (ratio < lowestRatio) {
+                lowestRatio = ratio;
+                patient = ally;
+              }
+            } else if (dist < bestInjuredDist) {
+              bestInjuredDist = dist;
+              distantInjured = ally;
+            }
+          }
+        }
+        if (patient) {
+          u.facing = patient.x >= u.x ? 1 : -1;
+          u.isMoving = false;
+          if (u.attackTimer <= 0) {
+            this.performMedicHeal(u, patient, false);
+          }
+          continue;
+        }
+        // Move toward distant injured ally, or stay slightly behind frontline troops (clamped in front of bunker)
+        const dirSign = u.faction === 'ally' ? 1 : -1;
+        const anchorX = distantInjured ? distantInjured.x : u.faction === 'ally' ? allyFrontX : enemyFrontX;
+        let dest = anchorX - dirSign * 62;
+        if (u.faction === 'ally' && s.stance === 'defend' && s.defendX !== null && !distantInjured) {
+          dest = s.defendX - 48;
+        }
+        dest = Math.max(cfg.ALLY_BUNKER_X + 55, Math.min(cfg.ENEMY_BUNKER_X - 55, dest));
+        const d = dest - u.x;
+        if (Math.abs(d) > 18) {
+          u.facing = d > 0 ? 1 : -1;
+          u.x += u.facing * moveSpeed * dt;
+          u.isMoving = true;
+        } else {
+          u.facing = dirSign;
+          u.isMoving = false;
+        }
+        continue;
+      }
+
+      // Officer AI: command from slightly behind frontline troops instead of charging ahead and dying
+      if (u.type === 'officer') {
+        const dirSign = u.faction === 'ally' ? 1 : -1;
+        const squadFront = u.faction === 'ally' ? allyFrontX : enemyFrontX;
+        let commandX = squadFront - dirSign * 68;
+        if (u.faction === 'ally' && s.stance === 'defend' && s.defendX !== null) {
+          commandX = s.defendX - 50;
+        }
+        commandX = Math.max(cfg.ALLY_BUNKER_X + 60, Math.min(cfg.ENEMY_BUNKER_X - 60, commandX));
+
+        const tooFarForward = (u.x - commandX) * dirSign > 26;
+        if (tooFarForward) {
+          // Pull back behind friendly troops to keep aura alive
+          u.facing = -dirSign;
+          u.x -= dirSign * moveSpeed * dt;
+          u.isMoving = true;
+          continue;
+        }
+
+        const effectiveRange = s.blizzardActive && u.range > 100 ? u.range * 0.8 : u.range;
+        if (target && targetDist <= effectiveRange) {
+          u.facing = target.x >= u.x ? 1 : -1;
+          u.isMoving = false;
+          if (u.attackTimer <= 0 && u.reloadTimer <= 0) {
+            this.fireUnitWeapon(u, target, false);
+          }
+          continue;
+        }
+
+        const d = commandX - u.x;
+        if (Math.abs(d) > 18) {
+          u.facing = d > 0 ? 1 : -1;
+          u.x += u.facing * moveSpeed * dt;
+          u.isMoving = true;
+        } else {
+          u.facing = dirSign;
+          u.isMoving = false;
+        }
+        continue;
+      }
+
+      // Attack if in range and able to fire (Blizzard / Sandstorm reduce ranged reach; Stalingrad boosts Snipers)
+      let effectiveRange = u.range;
+      if (u.type === 'sniper' && s.level.sniperRangeBonus) effectiveRange *= s.level.sniperRangeBonus;
+      if (s.blizzardActive && u.range > 100) effectiveRange *= 0.8;
+      if (s.sandstormActive && u.range > 100) effectiveRange *= 0.75;
+      const isBayonetReady = u.type === 'rifleman' && target && target.kind === 'unit' && targetDist <= 58;
+      const meetsMinRange = !u.minRange || targetDist >= u.minRange;
+      if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {
+        u.facing = target.x >= u.x ? 1 : -1;
+        u.isMoving = false;
+        if (u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
+          this.fireUnitWeapon(u, target, false);
+        }
+        continue;
+      }
+
+      // Determine march destination
+      let destX = u.faction === 'ally' ? cfg.ENEMY_BUNKER_X : cfg.ALLY_BUNKER_X;
+      if (u.requiresTrench && targetTrench) {
+        // Follow troops to the target trench and walk well inside it
+        destX = targetTrench.x + Math.max(-22, Math.min(22, u.laneJitter * 0.45));
+      } else if (u.faction === 'ally' && s.stance === 'defend') {
+        if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp) {
+          destX = cfg.ALLY_BUNKER_X + 75;
+        } else if (s.defendX !== null) {
+          destX = s.defendX + u.laneJitter;
+        } else {
+          const ownedFlags = s.flags.filter((f) => f.owner === 'ally');
+          destX = (ownedFlags.length > 0 ? ownedFlags[ownedFlags.length - 1].x + 40 : cfg.ALLY_BUNKER_X + 340) + u.laneJitter;
+        }
+      } else if (u.type === 'engineer') {
+        // Engineers prioritize capturing nearest unowned flag
+        const unowned = s.flags.filter((f) => f.owner !== u.faction);
+        if (unowned.length > 0) {
+          unowned.sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x));
+          destX = unowned[0].x;
+        }
+      }
+
+      const delta = destX - u.x;
+      if (Math.abs(delta) > 14) {
+        u.facing = delta > 0 ? 1 : -1;
+        u.x += u.facing * moveSpeed * dt;
+        u.isMoving = true;
+      } else {
+        u.facing = u.faction === 'ally' ? 1 : -1;
+        u.isMoving = false;
+      }
+    }
+
+    // Remove dead units
+    for (let i = s.units.length - 1; i >= 0; i--) {
+      const u = s.units[i];
+      if (u.hp <= 0) {
+        if (u.id === s.controlledUnitId) {
+          this.releaseControl();
+        }
+        if (u.faction === 'enemy') {
+          s.stats.kills++;
+          if (u.isBoss) {
+            if (s.activeBossId === u.id) s.activeBossId = null;
+            const bounty = u.bountyGold || 130;
+            s.gold = Math.min(cfg.MAX_GOLD, s.gold + bounty);
+            this.saveData.medals = (this.saveData.medals || 0) + 1;
+            s.bossMedalsEarned = (s.bossMedalsEarned || 0) + 1;
+            this.persistSave();
+            s.shake = Math.max(s.shake, 14);
+            this.sound.playExplosion(true);
+            this.onStateChange('toast', `🏆 擊破敵軍頭目「${u.name}」！賞金 ★${bounty} ＋ 🎖️1 勳章！`);
+          }
+          if (u.lastAttackerType) {
+            s.stats.killsByType[u.lastAttackerType] = (s.stats.killsByType[u.lastAttackerType] || 0) + 1;
+            this.addBattleXp(u.lastAttackerType, u.isBoss ? 80 : u.type === 'tank' ? 40 : 18);
+          }
+          if (u.lastAttackerId) {
+            const killer = s.units.find((a) => a.id === u.lastAttackerId);
+            if (killer) {
+              if (killer.type === 'sniper' && killer.vetSpec === 'cold_killer' && killer.magSize > 0) {
+                killer.ammo = Math.min(killer.magSize, killer.ammo + 1);
+                if (killer.reloadTimer > 0) killer.reloadTimer = 0;
+              }
+              if (officers.some((o) => o.faction === 'ally' && Math.abs(o.x - killer.x) <= o.auraRadius)) {
+                this.addBattleXp('officer', 8);
+              }
+            }
+          }
+        } else {
+          s.stats.losses++;
+        }
+
+        this.spawnExplosionParticles(u.x, s.groundY + u.zOffset - 22, u.type === 'tank' ? 24 : 10, u.type === 'tank');
+        if (u.type === 'flamethrower') {
+          // Fuel tank explosion on death (damages nearby enemies, no friendly fire)
+          const blastMult = u.isBoss ? 1.7 : u.vetSpec === 'heavy_suit' ? 1.45 : 1;
+          this.triggerSplash({
+            type: 'shell',
+            faction: u.faction,
+            attackerType: u.faction === 'ally' ? 'flamethrower' : null,
+            attackerId: u.id,
+            x: u.x,
+            y: s.groundY + u.zOffset - 22,
+            z: u.zOffset,
+            damage: Math.round(65 * blastMult),
+            splashRadius: Math.round(78 * blastMult),
+            antiArmorMult: 1,
+            knockback: 85,
+          });
+        }
+        if (u.type === 'tank') {
+          this.sound.playExplosion(true);
+          s.shake = Math.max(s.shake, 10);
+          s.wrecks.push({
+            x: u.x,
+            zOffset: u.zOffset,
+            faction: u.faction,
+            facing: u.facing,
+            ttl: 12,
+            maxTtl: 12,
+            smokeTimer: 0,
+          });
+        } else {
+          const isBlast = u.lastHitType === 'blast' || Math.abs(u.vxKnock) > 65;
+          const isHeadshot = !isBlast && (u.lastHitType === 'crit' || Math.random() < 0.35);
+          const deathType = isBlast ? 'blast' : isHeadshot ? 'headshot' : 'kneel';
+          const fallDir = u.vxKnock !== 0 ? Math.sign(u.vxKnock) : -u.facing;
+
+          s.corpses.push({
+            x: u.x,
+            yOffset: 0,
+            zOffset: u.zOffset,
+            vx: isBlast ? fallDir * (90 + Math.random() * 80) : 0,
+            vy: isBlast ? -(140 + Math.random() * 90) : 0,
+            rot: 0,
+            vRot: isBlast ? fallDir * (7 + Math.random() * 5) : 0,
+            type: u.type,
+            faction: u.faction,
+            facing: u.facing,
+            deathType,
+            hasHelmet: !isHeadshot && !isBlast,
+            fallDir,
+            fallProgress: 0,
+            ttl: 2.3,
+            maxTtl: 2.3,
+          });
+
+          // Flying helmet on headshot or blast!
+          if (isHeadshot || isBlast) {
+            s.helmets.push({
+              x: u.x,
+              yOffset: -42,
+              zOffset: u.zOffset,
+              vx: fallDir * (45 + Math.random() * 75) + (Math.random() - 0.5) * 30,
+              vy: -(110 + Math.random() * 85),
+              rot: 0,
+              vRot: fallDir * (9 + Math.random() * 8),
+              faction: u.faction,
+              facing: u.facing,
+              ttl: 2.5,
+            });
+          }
+        }
+        s.units.splice(i, 1);
+      }
+    }
+  }
+
+  updateControlledUnit(u, dt) {
+    let move = 0;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) move -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) move += 1;
+
+    if (move !== 0) {
+      u.facing = move;
+      u.x += move * u.speed * 1.12 * dt;
+      u.isMoving = true;
+    } else {
+      u.isMoving = false;
+    }
+
+    // Track cursor for weapon pitch (aimAngle) & facing when stationary
+    if (this.state.mouseScreenX !== null && this.state.mouseScreenY !== null) {
+      const wx = this.state.mouseScreenX + this.state.cameraX;
+      const wy = this.state.mouseScreenY;
+      if (move === 0 && Math.abs(wx - u.x) > 8) {
+        u.facing = wx >= u.x ? 1 : -1;
+      }
+      const shoulderY = this.state.groundY + u.zOffset - (u.inTrench ? 22 : 34);
+      const localDx = Math.max(12, (wx - u.x) * u.facing);
+      const localDy = wy - shoulderY;
+      const desiredAngle = Math.max(-0.65, Math.min(0.55, Math.atan2(localDy, localDx)));
+      u.aimAngle += (desiredAngle - (u.aimAngle || 0)) * Math.min(1, dt * 16);
+    }
+
+    if (this.isMouseFiring) {
+      const rect = this.canvas.getBoundingClientRect();
+      const wx = this.mouseClientX - rect.left + this.state.cameraX;
+      const wy = this.mouseClientY - rect.top;
+      this.manualFireControlledUnit(u, wx, wy);
+    } else if (this.keys['Space']) {
+      this.manualFireControlledUnit(u, u.x + u.facing * u.range, this.state.groundY + u.zOffset - 26);
+    }
+  }
+
+  manualFireControlledUnit(u, targetX, targetY) {
+    if (u.attackTimer > 0) return;
+    u.facing = targetX >= u.x ? 1 : -1;
+    this.fireUnitWeapon(u, { kind: 'point', x: targetX, y: targetY }, true);
+  }
+
+  performMedicHeal(u, patient, isManual) {
+    const s = this.state;
+    u.attackTimer = u.attackCooldown * (isManual ? 0.78 : 1);
+    u.shootAnim = 0.9;
+    const healVal = Math.round(u.healAmount * (isManual ? 1.25 : 1));
+    const applyOne = (targetUnit, amount) => {
+      targetUnit.hp = Math.min(targetUnit.maxHp, targetUnit.hp + amount);
+      targetUnit.suppressedTimer = 0;
+      targetUnit.burnTimer = 0;
+      if (u.vetSpec === 'adrenaline') {
+        targetUnit.adrenalineTimer = 4.0;
+      }
+      s.floatingTexts.push({
+        x: targetUnit.x,
+        y: s.groundY + targetUnit.zOffset - 58,
+        text: u.vetSpec === 'adrenaline' ? `+${amount} ⚡` : `+${amount}`,
+        color: u.vetSpec === 'adrenaline' ? '#bef264' : '#4ade80',
+        big: isManual,
+        life: 0.75,
+        maxLife: 0.75,
+      });
+    };
+
+    applyOne(patient, healVal);
+
+    if (u.vetSpec2 === 't2_combat_doc' && u.hp < u.maxHp) {
+      const selfHeal = Math.max(1, Math.round(healVal * 0.4));
+      u.hp = Math.min(u.maxHp, u.hp + selfHeal);
+    }
+
+    if (u.vetSpec === 'group_heal') {
+      const splashHeal = Math.max(1, Math.round(healVal * 0.6));
+      for (const ally of s.units) {
+        if (ally.faction !== u.faction || ally.type === 'tank' || ally.id === patient.id) continue;
+        if (Math.abs(ally.x - patient.x) <= 75 && ally.hp < ally.maxHp) {
+          applyOne(ally, splashHeal);
+        }
+      }
+    }
+
+    if (u.faction === 'ally') {
+      this.addBattleXp('medic', 10);
+    }
+    this.sound.playHeal();
+  }
+
+  fireUnitWeapon(u, target, isManual) {
+    const s = this.state;
+    const attackerType = u.faction === 'ally' ? u.type : null;
+
+    // Manual Medic healing: heal lowest-HP friendly infantry in range (or self) & clear debuffs
+    if (u.projectileType === 'heal') {
+      let patient = null;
+      let lowestRatio = 0.999;
+      for (const ally of s.units) {
+        if (ally.faction !== u.faction || ally.type === 'tank') continue;
+        if (Math.abs(ally.x - u.x) <= u.range + 25 && ally.hp < ally.maxHp) {
+          const ratio = ally.hp / ally.maxHp;
+          if (ratio < lowestRatio) {
+            lowestRatio = ratio;
+            patient = ally;
+          }
+        }
+      }
+      if (!patient) {
+        if (isManual) {
+          u.attackTimer = 0.35;
+          this.onStateChange('toast', '🩺 附近沒有受傷的友軍步兵需要治療！');
+        }
+        return;
+      }
+      this.performMedicHeal(u, patient, isManual);
+      return;
+    }
+
+    // Close-range Bayonet Thrust for Rifleman (works even while reloading & in manual mode!)
+    if (u.type === 'rifleman') {
+      let bayonetTarget = null;
+      if (target.kind === 'unit' && Math.abs(target.x - u.x) <= 58) {
+        bayonetTarget = target.ref;
+      } else if (isManual) {
+        const enemyFaction = u.faction === 'ally' ? 'enemy' : 'ally';
+        let bestDist = 58;
+        for (const other of s.units) {
+          if (other.faction !== enemyFaction || other.yOffset < -20) continue;
+          const dx = (other.x - u.x) * u.facing;
+          if (dx >= -12 && dx <= bestDist) {
+            bestDist = dx;
+            bayonetTarget = other;
+          }
+        }
+      }
+      if (bayonetTarget) {
+        const isCharge = u.vetSpec === 'bayonet_charge';
+        u.attackTimer = 0.65 * (isManual ? 0.8 : 1);
+        u.bayonetAnim = 1.0;
+        u.x += u.facing * 6;
+        this.sound.playBayonet();
+        const bayDmg = 34 * (isCharge ? 1.65 : 1) * (isManual ? 1.2 : 1);
+        const bayKnock = (isCharge ? 95 : 55) * u.facing;
+        this.applyDamageToUnit(bayonetTarget, bayDmg, 1, bayKnock, false, false, 0, attackerType, u.id);
+        return;
+      }
+    }
+
+    if (u.reloadTimer > 0) return;
+    if (u.requiresTrench && !u.inTrench) {
+      if (isManual) {
+        u.attackTimer = 0.35;
+        this.onStateChange('toast', '⚠️ 重機槍兵必須進入塹壕才能架槍開火！');
+      }
+      return;
+    }
+    if (u.minRange && Math.abs(target.x - u.x) < u.minRange) {
+      if (isManual) {
+        u.attackTimer = 0.35;
+        this.onStateChange('toast', '⚠️ 目標距離過近，迫擊砲無法開火！');
+      }
+      return;
+    }
+    const cdMult = isManual ? 0.78 : 1;
+    let dmg = u.damage * (isManual ? 1.2 : 1) * (u.moraleDmgMult || 1);
+    let isCrit = false;
+
+    const sniperCritChance =
+      (isManual ? 0.45 : 0.15) +
+      (u.vetSpec === 'cold_killer' ? 0.18 : 0) +
+      (s.level.sniperCritBonus || 0);
+    if (u.type === 'sniper' && Math.random() < sniperCritChance) {
+      dmg *= u.vetSpec2 === 't2_headhunter' ? 2.35 : 1.75;
+      isCrit = true;
+    } else if (u.type === 'rifleman' && u.vetSpec2 === 't2_garand_ace' && Math.random() < 0.25) {
+      dmg *= 1.65;
+      isCrit = true;
+    } else if (u.faction === 'ally' && s.flareTimer > 0 && Math.random() < 0.15) {
+      dmg *= 1.5;
+      isCrit = true;
+    }
+
+    u.attackTimer = u.attackCooldown * cdMult;
+    u.fireFlash = 0.12;
+    u.shootAnim = 1.0;
+    this.sound.playShoot(u.projectileType);
+
+    // Consume ammo & trigger reload when empty
+    if (u.magSize > 0) {
+      u.ammo--;
+      if (u.ammo <= 0) {
+        u.reloadTimer = u.reloadTime;
+        if (u.type === 'rifleman') {
+          this.sound.playGarandPing();
+          // Eject iconic M1 Garand metallic en-bloc clip
+          s.particles.push({
+            x: u.x + u.facing * 8,
+            y: s.groundY + u.zOffset - 36,
+            vx: -u.facing * 25 + (Math.random() - 0.5) * 20,
+            vy: -135,
+            size: 2.6,
+            color: '#d1d5db',
+            life: 0.55,
+            maxLife: 0.55,
+          });
+        }
+      }
+    }
+
+    // Eject brass shell casing + lingering muzzle gunsmoke
+    if (u.type === 'rifleman' || u.type === 'assault' || u.type === 'sniper' || u.type === 'mg') {
+      s.particles.push({
+        x: u.x + u.facing * 6,
+        y: s.groundY + u.zOffset - 32,
+        vx: -u.facing * (35 + Math.random() * 35),
+        vy: -75 - Math.random() * 45,
+        size: 1.8,
+        color: '#eab308',
+        life: 0.42,
+        maxLife: 0.42,
+      });
+      // Lingering muzzle gunsmoke puff
+      s.particles.push({
+        x: u.x + u.facing * 26,
+        y: s.groundY + u.zOffset - (u.inTrench ? 22 : 30),
+        vx: u.facing * (18 + Math.random() * 16),
+        vy: -16 - Math.random() * 14,
+        size: 3.5 + Math.random() * 2.5,
+        color: 'rgba(205, 205, 200, 0.35)',
+        life: 0.48,
+        maxLife: 0.48,
+        float: true,
+      });
+    } else if (u.type === 'tank') {
+      // Heavy cannon muzzle smoke burst
+      for (let k = 0; k < 6; k++) {
+        s.particles.push({
+          x: u.x + u.facing * 56,
+          y: s.groundY + u.zOffset - 42,
+          vx: u.facing * (45 + Math.random() * 65),
+          vy: (Math.random() - 0.6) * 45,
+          size: 5 + Math.random() * 4,
+          color: 'rgba(180, 175, 165, 0.48)',
+          life: 0.7,
+          maxLife: 0.7,
+          float: true,
+        });
+      }
+    } else if (u.type === 'bazooka') {
+      for (let k = 0; k < 5; k++) {
+        s.particles.push({
+          x: u.x - u.facing * 18,
+          y: s.groundY + u.zOffset - 35,
+          vx: -u.facing * (70 + Math.random() * 70),
+          vy: (Math.random() - 0.5) * 40,
+          size: 4 + Math.random() * 3,
+          color: '#9ca3af',
+          life: 0.35,
+          maxLife: 0.35,
+        });
+      }
+    }
+
+    if (u.projectileType === 'melee') {
+      if (target.kind === 'unit') {
+        this.applyDamageToUnit(target.ref, dmg, 1, 15 * u.facing, isCrit, false, 0, attackerType, u.id);
+      } else if (target.kind === 'bunker') {
+        this.applyDamageToBunker(target.ref, dmg, 1, attackerType);
+      } else if (isManual) {
+        // Manual engineer melee swing: hit nearest enemy in melee range, or repair damaged ally bunker
+        const enemyFaction = u.faction === 'ally' ? 'enemy' : 'ally';
+        const enemyBunker = u.faction === 'ally' ? s.enemyBunker : s.allyBunker;
+        let hitEnemy = null;
+        let bestDist = u.range + 24;
+        for (const other of s.units) {
+          if (other.faction !== enemyFaction || other.yOffset < -20) continue;
+          const d = Math.abs(other.x - u.x);
+          if (d <= bestDist) {
+            bestDist = d;
+            hitEnemy = other;
+          }
+        }
+        if (hitEnemy) {
+          this.applyDamageToUnit(hitEnemy, dmg, 1, 18 * u.facing, isCrit, false, 0, attackerType, u.id);
+        } else if (Math.abs(enemyBunker.x - u.x) <= u.range + 65) {
+          this.applyDamageToBunker(enemyBunker, dmg, 1, attackerType);
+        } else if (
+          u.faction === 'ally' &&
+          s.allyBunker.hp < s.allyBunker.maxHp &&
+          Math.abs(u.x - s.allyBunker.x) < 120
+        ) {
+          const rep = Math.round(u.repairPerSec * 0.9);
+          s.allyBunker.hp = Math.min(s.allyBunker.maxHp, s.allyBunker.hp + rep);
+          s.repairXpAccum = (s.repairXpAccum || 0) + rep;
+          if (s.repairXpAccum >= 60) {
+            s.repairXpAccum -= 60;
+            this.addBattleXp('engineer', 12);
+          }
+          if (u.vetSpec === 'fortress_eng') s.fortressBoostTimer = 1.2;
+          s.floatingTexts.push({
+            x: s.allyBunker.x,
+            y: s.groundY - 96,
+            text: `🔧 +${rep}`,
+            color: '#4ade80',
+            big: false,
+            life: 0.7,
+            maxLife: 0.7,
+          });
+        }
+      }
+      return;
+    }
+
+    if (u.projectileType === 'flame') {
+      // Cone of flames ignoring trench & low-wall cover + applying burn DoT!
+      const isNapalm = u.vetSpec === 'napalm';
+      for (let k = 0; k < 5; k++) {
+        s.particles.push({
+          x: u.x + u.facing * 26,
+          y: s.groundY + u.zOffset - 28,
+          vx: u.facing * (145 + Math.random() * 110),
+          vy: (Math.random() - 0.5) * 48,
+          size: (isNapalm ? 5.5 : 4.5) + Math.random() * 4,
+          color: k < 2 ? '#fef08a' : k < 4 ? '#f97316' : '#dc2626',
+          life: 0.32 + Math.random() * 0.12,
+          maxLife: 0.44,
+          float: true,
+        });
+      }
+      const enemyFaction = u.faction === 'ally' ? 'enemy' : 'ally';
+      const enemyBunker = u.faction === 'ally' ? s.enemyBunker : s.allyBunker;
+      for (const other of s.units) {
+        if (other.faction !== enemyFaction) continue;
+        const dx = (other.x - u.x) * u.facing;
+        if (dx >= -10 && dx <= u.range + 12) {
+          this.applyDamageToUnit(other, dmg, 1, 0, false, true, 0, attackerType, u.id);
+          if (!other.isArmored && other.type !== 'flamethrower') {
+            other.burnTimer = Math.max(other.burnTimer || 0, isNapalm ? 5.0 : 2.5);
+            other.burnDmg = isNapalm ? 5.6 : 3.5;
+          }
+        }
+      }
+      if ((enemyBunker.x - u.x) * u.facing >= 0 && Math.abs(enemyBunker.x - u.x) <= u.range + 52) {
+        this.applyDamageToBunker(enemyBunker, dmg, 1, attackerType);
+      }
+      return;
+    }
+
+    if (u.projectileType === 'mortar') {
+      // High-arc parabolic mortar shell over trenches & cover! (Double barrage for Lv.5 t2_barrage!)
+      const startX = u.x + u.facing * 14;
+      const startY = s.groundY + u.zOffset - 28;
+      const targetZ = target.ref && target.ref.zOffset !== undefined ? target.ref.zOffset : u.zOffset;
+      const rawDist = target.x - u.x;
+      const clampedDist = Math.sign(rawDist || u.facing) * Math.min(Math.abs(rawDist), u.range);
+      const jitterScale = u.vetSpec === 'precision' ? 0.5 : 1;
+      const shellCount = u.vetSpec2 === 't2_barrage' ? 2 : 1;
+      for (let sh = 0; sh < shellCount; sh++) {
+        const offsetX = sh === 0 ? 0 : (Math.random() - 0.5) * 68;
+        const destX = u.x + clampedDist + offsetX + (Math.random() - 0.5) * (isManual ? 25 : 70) * jitterScale;
+        const destY = s.groundY + targetZ;
+        const g = 460;
+        const flightTime = 1.35 + sh * 0.16;
+        s.projectiles.push({
+          type: 'shell',
+          faction: u.faction,
+          attackerType,
+          attackerId: u.id,
+          x: startX,
+          y: startY,
+          z: u.zOffset,
+          vz: (targetZ - u.zOffset) / flightTime,
+          vx: (destX - startX) / flightTime,
+          vy: (destY - startY - 0.5 * g * flightTime * flightTime) / flightTime,
+          gravity: g,
+          damage: dmg,
+          splashRadius: u.splashRadius,
+          antiArmorMult: 1.35,
+          knockback: u.knockback,
+          ignites: u.vetSpec2 === 't2_phosphorus',
+          targetGround: true,
+        });
+      }
+      return;
+    }
+
+    const startX = u.x + u.facing * (u.type === 'tank' ? 54 : 22);
+    const startY = s.groundY + u.zOffset - (u.type === 'tank' ? 42 : u.inTrench ? 22 : 30);
+    const targetZ = target.ref && target.ref.zOffset !== undefined ? target.ref.zOffset : u.zOffset;
+    const ty = target.y !== undefined ? target.y : s.groundY + targetZ - 26;
+    const baseAngle = Math.atan2(ty - startY, target.x - startX);
+    const weatherSpread = (s.blizzardActive ? 1.65 : 1.0) * (s.sandstormActive ? 1.5 : 1.0);
+    const spreadRad = u.spread * (isManual ? 0.45 : 1.0) * weatherSpread;
+    const finalAngle = baseAngle + (Math.random() - 0.5) * 2 * spreadRad;
+    const zJitter = (Math.random() - 0.5) * (isManual ? 10 : 28);
+
+    const speedMap = {
+      bullet: 760,
+      smg: 720,
+      sniper: 1180,
+      rocket: 460,
+      shell: 540,
+    };
+    const speed = speedMap[u.projectileType] || 700;
+    const flightTime = Math.max(0.05, Math.hypot(target.x - startX, ty - startY) / speed);
+
+    s.projectiles.push({
+      type: u.projectileType,
+      faction: u.faction,
+      attackerType,
+      attackerId: u.id,
+      x: startX,
+      y: startY,
+      z: u.zOffset,
+      vz: (targetZ + zJitter - u.zOffset) / flightTime,
+      vx: Math.cos(finalAngle) * speed,
+      vy: Math.sin(finalAngle) * speed,
+      damage: dmg,
+      splashRadius: u.splashRadius,
+      antiArmorMult: u.antiArmorMult,
+      knockback: u.knockback,
+      suppression: u.suppression || 0,
+      ignoresCover: !!u.ignoresCover,
+      ignites: u.vetSpec2 === 't2_incendiary_belt' || u.vetSpec2 === 't2_thermobaric',
+      tandemArmor: u.vetSpec2 === 't2_tandem_warhead',
+      isCrit,
+      distanceLeft: u.range * 1.4,
+    });
+  }
+
+  updateProjectiles(dt) {
+    const s = this.state;
+    for (let i = s.projectiles.length - 1; i >= 0; i--) {
+      const p = s.projectiles[i];
+      const stepX = p.vx * dt;
+      if (p.gravity) {
+        p.vy += p.gravity * dt;
+      }
+      const stepY = p.vy * dt;
+      p.x += stepX;
+      p.y += stepY;
+      if (p.vz) {
+        p.z = (p.z || 0) + p.vz * dt;
+      }
+      if (p.distanceLeft !== undefined) {
+        p.distanceLeft -= Math.hypot(stepX, stepY);
+      }
+
+      if (p.type === 'rocket' && Math.random() < 0.65) {
+        s.particles.push({
+          x: p.x,
+          y: p.y,
+          vx: (Math.random() - 0.5) * 20,
+          vy: -20 - Math.random() * 20,
+          size: 3.5,
+          color: '#9ca3af',
+          life: 0.3,
+          maxLife: 0.3,
+        });
+      }
+
+      let hit = false;
+
+      if (p.y >= s.groundY + (p.z || 0)) {
+        hit = true;
+        if (p.splashRadius <= 0) {
+          // Dirt puff where missed bullet hits ground
+          s.particles.push({
+            x: p.x,
+            y: p.y - 2,
+            vx: (Math.random() - 0.5) * 35,
+            vy: -25 - Math.random() * 25,
+            size: 2.5,
+            color: '#6b5e4c',
+            life: 0.24,
+            maxLife: 0.24,
+          });
+        }
+      } else if (!p.targetGround) {
+        const enemyFaction = p.faction === 'ally' ? 'enemy' : 'ally';
+        const enemyBunker = p.faction === 'ally' ? s.enemyBunker : s.allyBunker;
+
+        // Check enemy units (accounting for 2.5D z depth)
+        for (const u of s.units) {
+          if (u.faction !== enemyFaction) continue;
+          const hitW = u.type === 'tank' ? 42 : 13;
+          const hitH = u.type === 'tank' ? 48 : 48;
+          const unitTop = s.groundY + u.zOffset + u.yOffset - hitH;
+          const unitBot = s.groundY + u.zOffset + u.yOffset + 4;
+          const zDiff = p.z !== undefined ? Math.abs(p.z - u.zOffset) : 0;
+          if (Math.abs(p.x - u.x) <= hitW && p.y >= unitTop && p.y <= unitBot && zDiff <= (u.type === 'tank' ? 28 : 20)) {
+            if (p.splashRadius <= 0) {
+              this.applyDamageToUnit(
+                u,
+                p.damage,
+                p.antiArmorMult,
+                p.knockback * Math.sign(p.vx),
+                p.isCrit,
+                !!p.ignoresCover,
+                p.suppression || 0,
+                p.attackerType || null,
+                p.attackerId || null
+              );
+              if (p.ignites && !u.isArmored && Math.random() < 0.35) {
+                u.burnTimer = Math.max(u.burnTimer || 0, 2.5);
+              }
+            }
+            hit = true;
+            break;
+          }
+        }
+
+        // Check enemy bunker
+        if (!hit && Math.abs(p.x - enemyBunker.x) <= 62 && p.y >= s.groundY - 88) {
+          if (p.splashRadius <= 0) {
+            this.applyDamageToBunker(enemyBunker, p.damage, p.antiArmorMult, p.attackerType || null);
+          }
+          hit = true;
+        }
+      }
+
+      if (hit) {
+        if (p.splashRadius > 0) {
+          this.triggerSplash(p);
+        }
+        s.projectiles.splice(i, 1);
+      } else if (
+        p.x < 0 ||
+        p.x > window.WWIIStick.CONFIG.WORLD_WIDTH ||
+        (p.distanceLeft !== undefined && p.distanceLeft <= 0)
+      ) {
+        s.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  triggerSplash(p) {
+    const s = this.state;
+    const isNeutral = p.faction === 'neutral';
+    const enemyFaction = p.faction === 'ally' ? 'enemy' : 'ally';
+    const enemyBunker = p.faction === 'ally' ? s.enemyBunker : s.allyBunker;
+
+    for (const u of s.units) {
+      if (!isNeutral && u.faction !== enemyFaction) continue;
+      const d = Math.abs(u.x - p.x);
+      if (d <= p.splashRadius) {
+        const falloff = 1 - (d / p.splashRadius) * 0.45;
+        const kDir = u.x >= p.x ? 1 : -1;
+        const tandemBonus = p.tandemArmor && (u.isArmored || u.isBoss) ? u.maxHp * 0.04 : 0;
+        this.applyDamageToUnit(
+          u,
+          p.damage * falloff + tandemBonus,
+          p.antiArmorMult,
+          (p.knockback || 55) * kDir,
+          false,
+          true,
+          0,
+          p.attackerType || null,
+          p.attackerId || null
+        );
+        if (p.ignites && !u.isArmored) {
+          u.burnTimer = Math.max(u.burnTimer || 0, 4.0);
+        }
+      }
+    }
+
+    // Explosives can shatter Caen low stone walls!
+    for (const w of s.lowWalls) {
+      if (w.hp > 0 && Math.abs(w.x - p.x) <= p.splashRadius + 24) {
+        w.hp = Math.max(0, w.hp - p.damage);
+      }
+    }
+
+    if (!isNeutral && Math.abs(enemyBunker.x - p.x) <= p.splashRadius + 55) {
+      this.applyDamageToBunker(enemyBunker, p.damage, p.antiArmorMult, p.attackerType || null);
+    }
+
+    this.spawnExplosionParticles(p.x, Math.min(s.groundY + 65, p.y), 18, true);
+    // Leave persistent scorched shell crater in battlefield mud
+    s.craters.push({
+      x: p.x,
+      zOffset: Math.max(12, Math.min(72, p.z || 35)),
+      r: p.type === 'artillery' || p.type === 'shell' ? 28 : 18,
+    });
+    if (s.craters.length > 26) s.craters.shift();
+    this.sound.playExplosion(p.type === 'artillery' || p.type === 'shell');
+    s.shake = Math.max(s.shake, p.type === 'artillery' ? 9 : 6);
+  }
+
+  applyDamageToUnit(
+    unit,
+    rawDmg,
+    antiArmorMult,
+    knockVx,
+    isCrit,
+    isExplosive = false,
+    suppression = 0,
+    attackerType = null,
+    attackerId = null
+  ) {
+    let dmg = rawDmg;
+    if (unit.isArmored) {
+      dmg *= antiArmorMult > 1 ? antiArmorMult : 1 - unit.armor;
+    } else if (unit.armor > 0 && antiArmorMult <= 1) {
+      dmg *= 1 - unit.armor;
+    }
+    if (unit.inSmoke && !isExplosive) {
+      dmg *= 0.45; // 55% small-arms damage reduction inside tactical smoke screen!
+    }
+    if ((unit.inTrench || unit.inLowWall) && !isExplosive) {
+      const reduction =
+        unit.vetSpec2 === 't2_ghost_step'
+          ? 0.65
+          : unit.inTrench
+          ? window.WWIIStick.CONFIG.TRENCH_COVER_REDUCTION
+          : 0.3;
+      dmg *= 1 - reduction;
+      // Sandbag / stone wall dust burst when cover absorbs small-arms fire
+      for (let k = 0; k < 3; k++) {
+        this.state.particles.push({
+          x: unit.x + unit.facing * 8 + (Math.random() - 0.5) * 10,
+          y: this.state.groundY + unit.zOffset - 10,
+          vx: (Math.random() - 0.5) * 55,
+          vy: -35 - Math.random() * 35,
+          size: 3 + Math.random() * 2,
+          color: unit.inTrench ? 'rgba(175, 158, 122, 0.72)' : 'rgba(145, 140, 132, 0.78)',
+          life: 0.35,
+          maxLife: 0.35,
+        });
+      }
+    }
+    if (suppression > 0 && !unit.isArmored && !unit.immuneSuppress) {
+      unit.suppressedTimer = Math.max(unit.suppressedTimer || 0, suppression);
+    }
+    const finalDmg = Math.max(1, Math.round(dmg));
+    unit.hp -= finalDmg;
+    unit.hitFlash = 0.08;
+    unit.hitAnim = 1.0;
+    unit.lastHitType = isExplosive ? 'blast' : isCrit ? 'crit' : 'bullet';
+    if (attackerType) unit.lastAttackerType = attackerType;
+    if (attackerId) unit.lastAttackerId = attackerId;
+    if (!unit.isArmored && knockVx) {
+      unit.vxKnock += knockVx;
+    }
+
+    // Impact hit particles
+    for (let k = 0; k < 4; k++) {
+      this.state.particles.push({
+        x: unit.x,
+        y: this.state.groundY + unit.zOffset - (unit.type === 'tank' ? 28 : 34),
+        vx: (Math.random() - 0.5) * 90 + (knockVx ? Math.sign(knockVx) * 45 : 0),
+        vy: -30 - Math.random() * 60,
+        size: 2.2,
+        color: unit.isArmored ? '#fbbf24' : '#991b1b',
+        life: 0.25,
+        maxLife: 0.25,
+      });
+    }
+
+    this.state.floatingTexts.push({
+      x: unit.x + (Math.random() - 0.5) * 14,
+      y: this.state.groundY + unit.zOffset - (unit.type === 'tank' ? 68 : 56),
+      text: isCrit ? `爆擊 -${finalDmg}!` : `-${finalDmg}`,
+      color: isCrit ? '#fde047' : unit.faction === 'enemy' ? '#ffffff' : '#fca5a5',
+      big: isCrit,
+      life: 0.65,
+      maxLife: 0.65,
+    });
+  }
+
+  applyDamageToBunker(bunker, rawDmg, antiArmorMult, attackerType = null) {
+    const finalDmg = Math.max(1, Math.round(rawDmg * (antiArmorMult > 1 ? antiArmorMult : 1)));
+    bunker.hp = Math.max(0, bunker.hp - finalDmg);
+    if (attackerType && bunker === this.state.enemyBunker) {
+      this.state.bunkerDmgAccum[attackerType] = (this.state.bunkerDmgAccum[attackerType] || 0) + finalDmg;
+      while (this.state.bunkerDmgAccum[attackerType] >= 150) {
+        this.state.bunkerDmgAccum[attackerType] -= 150;
+        this.addBattleXp(attackerType, 10);
+      }
+    }
+  }
+
+  spawnExplosionParticles(x, y, count, big) {
+    const colors = big ? ['#f97316', '#facc15', '#ef4444', '#57534e'] : ['#dc2626', '#fca5a5', '#d1d5db'];
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.random() * Math.PI;
+      const spd = 40 + Math.random() * (big ? 210 : 120);
+      this.state.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 30,
+        size: big ? 3 + Math.random() * 4.5 : 2 + Math.random() * 2.5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+      });
+    }
+  }
+
+  updateParticles(dt) {
+    const s = this.state;
+    for (let i = s.particles.length - 1; i >= 0; i--) {
+      const pt = s.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.float) {
+        pt.vy -= 14 * dt;
+        pt.size += 3.5 * dt;
+      } else {
+        pt.vy += 320 * dt;
+      }
+      pt.life -= dt;
+      if (pt.life <= 0) s.particles.splice(i, 1);
+    }
+
+    for (let i = s.wrecks.length - 1; i >= 0; i--) {
+      const w = s.wrecks[i];
+      w.ttl -= dt;
+      w.smokeTimer -= dt;
+      if (w.smokeTimer <= 0) {
+        w.smokeTimer = 0.16;
+        s.particles.push({
+          x: w.x + (Math.random() - 0.5) * 20,
+          y: s.groundY + w.zOffset - 32,
+          vx: 8 + Math.random() * 14,
+          vy: -26 - Math.random() * 20,
+          size: 5 + Math.random() * 4,
+          color: Math.random() < 0.25 ? 'rgba(249, 115, 22, 0.65)' : 'rgba(28, 26, 24, 0.62)',
+          life: 0.95,
+          maxLife: 0.95,
+          float: true,
+        });
+      }
+      if (w.ttl <= 0) s.wrecks.splice(i, 1);
+    }
+
+    for (let i = s.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = s.floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) s.floatingTexts.splice(i, 1);
+    }
+
+    for (let i = s.corpses.length - 1; i >= 0; i--) {
+      const c = s.corpses[i];
+      if (c.deathType === 'blast') {
+        if (c.yOffset < 0 || c.vy < 0) {
+          c.x += c.vx * dt;
+          c.yOffset += c.vy * dt;
+          c.vy += 460 * dt;
+          c.rot += c.vRot * dt;
+          if (c.yOffset >= 0) {
+            c.yOffset = 0;
+            c.vy = -c.vy * 0.28;
+            c.vx *= 0.45;
+            c.vRot *= 0.4;
+            if (Math.abs(c.vy) < 28) {
+              c.vy = 0;
+              c.vx = 0;
+              c.vRot = 0;
+            }
+          }
+        }
+      } else {
+        c.fallProgress = Math.min(1, c.fallProgress + dt * 4.2);
+      }
+      c.ttl -= dt;
+      if (c.ttl <= 0) s.corpses.splice(i, 1);
+    }
+
+    for (let i = s.helmets.length - 1; i >= 0; i--) {
+      const h = s.helmets[i];
+      if (h.yOffset < 0 || h.vy < 0) {
+        h.x += h.vx * dt;
+        h.yOffset += h.vy * dt;
+        h.vy += 480 * dt;
+        h.rot += h.vRot * dt;
+        if (h.yOffset >= 0) {
+          h.yOffset = 0;
+          h.vy = -h.vy * 0.42;
+          h.vx *= 0.58;
+          h.vRot *= 0.5;
+          if (Math.abs(h.vy) < 24) {
+            h.vy = 0;
+            h.vx = 0;
+            h.vRot = 0;
+          }
+        }
+      }
+      h.ttl -= dt;
+      if (h.ttl <= 0) s.helmets.splice(i, 1);
+    }
+  }
+
+  checkWinLoss() {
+    const s = this.state;
+    if (s.enemyBunker.hp <= 0) {
+      this.finishBattle(true);
+    } else if (s.allyBunker.hp <= 0) {
+      this.finishBattle(false);
+    }
+  }
+
+  finishBattle(win) {
+    const s = this.state;
+    s.result = win ? 'win' : 'lose';
+    s.paused = true;
+    this.sound.stopBGM();
+
+    let earnedPoints = 0;
+    let earnedMedals = 0;
+    let stars = 0;
+
+    if (s.isEndless) {
+      if (s.endlessWave > (this.saveData.bestEndlessWave || 0)) {
+        this.saveData.bestEndlessWave = s.endlessWave;
+      }
+      earnedPoints = Math.floor(s.endlessWave / 2);
+      earnedMedals = Math.floor(s.endlessWave / 2);
+      this.saveData.upgradePoints += earnedPoints;
+    } else if (win) {
+      const hpRatio = s.allyBunker.hp / s.allyBunker.maxHp;
+      stars = hpRatio >= 0.8 ? 3 : hpRatio >= 0.45 ? 2 : 1;
+      const stageKey = `${s.level.id}-${s.subStage || 1}`;
+      if (!this.saveData.stageStars) this.saveData.stageStars = {};
+      const prevStars = this.saveData.stageStars[stageKey] || 0;
+      if (stars > prevStars) {
+        this.saveData.stageStars[stageKey] = stars;
+      }
+      if (stars > (this.saveData.levelStars[s.level.id] || 0)) {
+        this.saveData.levelStars[s.level.id] = stars;
+      }
+      earnedPoints = s.level.rewardPoints + (stars === 3 && prevStars < 3 ? 1 : 0);
+      earnedMedals = (s.level.rewardMedals || 2) + (stars === 3 && prevStars < 3 ? 1 : 0);
+      this.saveData.upgradePoints += earnedPoints;
+
+      const curGlobal = this.getGlobalStageIndex(s.level.id, s.subStage || 1);
+      const maxGlobal = window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+      if (curGlobal >= (this.saveData.unlockedStage || 1) && curGlobal < maxGlobal) {
+        this.saveData.unlockedStage = curGlobal + 1;
+      }
+      const maxUnlockedLvl = Math.min(
+        window.WWIIStick.CAMPAIGN_LEVELS.length,
+        Math.floor(((this.saveData.unlockedStage || 1) - 1) / 3) + 1
+      );
+      this.saveData.unlockedLevel = Math.max(this.saveData.unlockedLevel || 1, maxUnlockedLvl);
+    } else {
+      earnedMedals = Math.floor(s.stats.kills / 15);
+    }
+
+    this.saveData.medals = (this.saveData.medals || 0) + earnedMedals;
+    // Commit battle XP to persistent veteran records
+    for (const [unitId, gained] of Object.entries(s.battleXp || {})) {
+      if (gained > 0) {
+        const vet = this.getUnitVet(unitId);
+        vet.xp += gained;
+      }
+    }
+    this.persistSave();
+
+    this.sound.playResult(win);
+    this.onStateChange('battle_end', {
+      win,
+      earnedPoints,
+      earnedMedals,
+      battleXp: s.battleXp || {},
+      stars,
+      state: s,
+    });
+  }
+
+  handleCanvasClick(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+
+    // Minimap click
+    const mm = this.renderer.minimapRect;
+    if (sx >= mm.x && sx <= mm.x + mm.w && sy >= mm.y && sy <= mm.y + mm.h) {
+      const ratio = (sx - mm.x) / mm.w;
+      const worldX = ratio * window.WWIIStick.CONFIG.WORLD_WIDTH;
+      const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - this.canvas.width);
+      this.state.cameraX = Math.max(0, Math.min(maxCam, worldX - this.canvas.width * 0.5));
+      return;
+    }
+
+    const wx = sx + this.state.cameraX;
+    const wy = sy;
+
+    // If Commander Support targeting is active, deploy at clicked world X!
+    if (this.state.pendingSkill) {
+      this.executeSupportSkill(this.state.pendingSkill, wx);
+      return 'skill';
+    }
+
+    // Check if clicking an allied unit to take control
+    for (let i = this.state.units.length - 1; i >= 0; i--) {
+      const u = this.state.units[i];
+      if (u.faction !== 'ally' || u.yOffset < -15) continue;
+      const hitW = u.type === 'tank' ? 46 : 22;
+      const uy = this.state.groundY + u.zOffset;
+      if (Math.abs(wx - u.x) <= hitW && wy >= uy - 58 && wy <= uy + 14) {
+        this.state.controlledUnitId = u.id;
+        this.sound.playClick();
+        this.onStateChange('control_change', u);
+        return;
+      }
+    }
+
+    // If already controlling a unit, clicking battlefield fires toward cursor!
+    if (this.state.controlledUnitId) {
+      const controlled = this.state.units.find((u) => u.id === this.state.controlledUnitId);
+      if (controlled) {
+        this.manualFireControlledUnit(controlled, wx, wy);
+      }
+      return 'fire';
+    }
+
+    // In Defend stance, clicking battlefield sets custom defense rally point
+    if (this.state.stance === 'defend') {
+      const clampedX = Math.max(200, Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 200, wx));
+      this.state.defendX = clampedX;
+      this.sound.playClick();
+      const nearTrench = this.state.trenches.some((t) => Math.abs(clampedX - t.x) <= t.halfWidth + 20);
+      this.onStateChange('toast', nearTrench ? '🛡️ 已指定部隊進駐該塹壕防守！' : '🛡️ 已更新防守集結地點！');
+    }
+  }
+}
+
+window.WWIIStick.GameEngine = GameEngine;

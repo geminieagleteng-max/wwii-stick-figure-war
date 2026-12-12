@@ -1,0 +1,345 @@
+window.WWIIStick = window.WWIIStick || {};
+
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.bgmMuted = false;
+    this.bgmTimer = null;
+    this.bgmStep = 0;
+    this.pools = {};
+    this.lastPlayed = {};
+    this.initRealSfx();
+  }
+
+  toggleBGM() {
+    this.bgmMuted = !this.bgmMuted;
+    if (this.bgmMuted) {
+      this.stopBGM();
+    }
+    return this.bgmMuted;
+  }
+
+  startBGM() {
+    if (this.bgmMuted || this.muted || this.bgmTimer) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+
+    // Classic WWII marching cadence (16th-note grid at ~108 BPM -> ~138ms/step)
+    const snarePattern = [1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0];
+    const bassNotes = [73.42, 73.42, 65.41, 58.27]; // D2, D2, C2, Bb1 (heroic D minor march)
+    const brassChords = [
+      [146.83, 174.61, 220.0], // Dm
+      [130.81, 164.81, 196.0], // C
+      [116.54, 146.83, 174.61], // Bb
+      [110.0, 146.83, 164.81], // A sus/m
+    ];
+
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || this.bgmMuted) return;
+      const c = this.ensureCtx();
+      if (!c || c.state !== 'running') return;
+      const step = this.bgmStep % 16;
+      const bar = Math.floor(this.bgmStep / 16) % 4;
+      this.bgmStep++;
+
+      // Deep war-drum kick on beats 0 & 8
+      if (step === 0 || step === 8) {
+        this.playTone(92, 42, 0.16, 'sine', 0.08);
+      }
+
+      // Marching snare brush hits
+      if (snarePattern[step]) {
+        const accent = step === 0 || step === 4 || step === 12 ? 0.032 : 0.018;
+        this.playNoise(0.055, 2400, accent, 'highpass');
+      }
+
+      // Low brass march chord on bar start
+      if (step === 0) {
+        const root = bassNotes[bar];
+        this.playTone(root, root, 0.85, 'triangle', 0.055);
+        for (const freq of brassChords[bar]) {
+          this.playTone(freq, freq, 0.95, 'sawtooth', 0.012);
+        }
+      }
+
+      // Occasional distant muffled artillery rumble ambience
+      if (step === 10 && Math.random() < 0.28) {
+        this.playNoise(0.55, 210, 0.06, 'lowpass');
+      }
+    }, 145);
+  }
+
+  stopBGM() {
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  initRealSfx() {
+    const manifest = {
+      rifle: { src: 'assets/sfx/rifle.mp3', voices: 6, volume: 0.34, minInterval: 55, pitchJitter: 0.08 },
+      garand_ping: { src: 'assets/sfx/garand_ping.mp3', voices: 3, volume: 0.42, minInterval: 90, pitchJitter: 0.03 },
+      smg: { src: 'assets/sfx/smg.mp3', voices: 8, volume: 0.22, minInterval: 42, pitchJitter: 0.1 },
+      sniper: { src: 'assets/sfx/sniper.mp3', voices: 4, volume: 0.46, minInterval: 90, pitchJitter: 0.05 },
+      rocket: { src: 'assets/sfx/rocket.mp3', voices: 4, volume: 0.44, minInterval: 100, pitchJitter: 0.06 },
+      mortar: { src: 'assets/sfx/mortar.mp3', voices: 4, volume: 0.45, minInterval: 120, pitchJitter: 0.06 },
+      tank_cannon: { src: 'assets/sfx/tank_cannon.mp3', voices: 4, volume: 0.52, minInterval: 110, pitchJitter: 0.07 },
+      explosion_small: { src: 'assets/sfx/tank_cannon.mp3', voices: 5, volume: 0.4, minInterval: 70, pitchJitter: 0.12 },
+      explosion_big: { src: 'assets/sfx/explosion_big.mp3', voices: 5, volume: 0.56, minInterval: 90, pitchJitter: 0.1 },
+      flame: { src: 'assets/sfx/flame.mp3', voices: 3, volume: 0.2, minInterval: 140, pitchJitter: 0.1 },
+      bayonet: { src: 'assets/sfx/bayonet.mp3', voices: 4, volume: 0.35, minInterval: 70, pitchJitter: 0.08 },
+      melee: { src: 'assets/sfx/melee.mp3', voices: 4, volume: 0.32, minInterval: 70, pitchJitter: 0.1 },
+      heal: { src: 'assets/sfx/heal.mp3', voices: 3, volume: 0.28, minInterval: 180, pitchJitter: 0.05 },
+      whistle: { src: 'assets/sfx/whistle.wav', voices: 2, volume: 0.3, minInterval: 400, pitchJitter: 0.04 },
+      click: { src: 'assets/sfx/click.mp3', voices: 4, volume: 0.28, minInterval: 35, pitchJitter: 0.04 },
+    };
+
+    for (const [key, cfg] of Object.entries(manifest)) {
+      const nodes = [];
+      for (let i = 0; i < cfg.voices; i++) {
+        const a = new Audio(cfg.src);
+        a.preload = 'auto';
+        a.volume = cfg.volume;
+        a._failed = false;
+        a.addEventListener('error', () => {
+          a._failed = true;
+        });
+        nodes.push(a);
+      }
+      this.pools[key] = {
+        nodes,
+        idx: 0,
+        volume: cfg.volume,
+        minInterval: cfg.minInterval,
+        pitchJitter: cfg.pitchJitter,
+      };
+    }
+  }
+
+  playSample(key, volScale = 1, maxDurationMs = 0) {
+    if (this.muted) return true;
+    const pool = this.pools[key];
+    if (!pool) return false;
+
+    const now = performance.now();
+    if (this.lastPlayed[key] && now - this.lastPlayed[key] < pool.minInterval) {
+      return true; // rate-limited cleanly so battlefield never clips
+    }
+
+    const node = pool.nodes[pool.idx];
+    pool.idx = (pool.idx + 1) % pool.nodes.length;
+    if (!node || node._failed) return false;
+
+    this.lastPlayed[key] = now;
+    try {
+      node.pause();
+      node.currentTime = 0;
+      node.volume = Math.max(0, Math.min(1, pool.volume * volScale));
+      if (pool.pitchJitter) {
+        node.playbackRate = 1 + (Math.random() - 0.5) * 2 * pool.pitchJitter;
+      }
+      const p = node.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+      if (maxDurationMs > 0) {
+        setTimeout(() => {
+          if (!node.paused && node.currentTime * 1000 >= maxDurationMs - 20) {
+            node.pause();
+          }
+        }, maxDurationMs);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  ensureCtx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.muted) this.stopBGM();
+    return this.muted;
+  }
+
+  playTone(freq, endFreq, duration, type = 'triangle', volume = 0.12) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playNoise(duration, filterFreq = 1200, volume = 0.14, filterType = 'lowpass') {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const sampleRate = ctx.sampleRate;
+    const length = Math.max(1, Math.floor(sampleRate * duration));
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.45));
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+  }
+
+  playShoot(type) {
+    if (this.muted) return;
+    switch (type) {
+      case 'bullet':
+        if (this.playSample('rifle')) return;
+        this.playNoise(0.09, 2200, 0.08, 'bandpass');
+        this.playTone(220, 70, 0.06, 'sawtooth', 0.05);
+        break;
+      case 'smg':
+        if (this.playSample('smg')) return;
+        this.playNoise(0.055, 2800, 0.05, 'bandpass');
+        break;
+      case 'sniper':
+        if (this.playSample('sniper')) return;
+        this.playNoise(0.18, 3200, 0.14, 'highpass');
+        this.playTone(340, 55, 0.12, 'sawtooth', 0.09);
+        break;
+      case 'rocket':
+        if (this.playSample('rocket')) return;
+        this.playNoise(0.24, 900, 0.12, 'bandpass');
+        this.playTone(160, 290, 0.18, 'sawtooth', 0.06);
+        break;
+      case 'shell':
+        if (this.playSample('tank_cannon')) return;
+        this.playNoise(0.32, 650, 0.2, 'lowpass');
+        this.playTone(130, 35, 0.26, 'triangle', 0.16);
+        break;
+      case 'melee':
+        if (this.playSample('melee')) return;
+        this.playTone(240, 120, 0.06, 'square', 0.05);
+        break;
+      case 'flame':
+        if (this.playSample('flame', 1, 260)) return;
+        this.playNoise(0.14, 700, 0.06, 'bandpass');
+        break;
+      case 'mortar':
+        if (this.playSample('mortar')) return;
+        this.playTone(165, 65, 0.18, 'sine', 0.13);
+        this.playNoise(0.12, 480, 0.09, 'lowpass');
+        break;
+    }
+  }
+
+  playHeal() {
+    if (this.muted) return;
+    if (this.playSample('heal', 1, 380)) return;
+    this.playTone(520, 740, 0.12, 'sine', 0.06);
+  }
+
+  playWhistle() {
+    if (this.muted) return;
+    if (this.playSample('whistle', 1, 550)) return;
+    this.playTone(2150, 2320, 0.22, 'sine', 0.05);
+  }
+
+  playExplosion(big = false) {
+    if (this.muted) return;
+    if (this.playSample(big ? 'explosion_big' : 'explosion_small')) return;
+    this.playNoise(big ? 0.5 : 0.3, big ? 550 : 850, big ? 0.26 : 0.16, 'lowpass');
+    this.playTone(big ? 95 : 120, 28, big ? 0.4 : 0.22, 'sine', big ? 0.2 : 0.12);
+  }
+
+  playFlagCapture(ally) {
+    if (this.muted) return;
+    if (ally) {
+      this.playTone(440, 440, 0.1, 'triangle', 0.09);
+      setTimeout(() => this.playTone(587, 587, 0.14, 'triangle', 0.09), 90);
+    } else {
+      this.playTone(311, 233, 0.18, 'sawtooth', 0.07);
+    }
+  }
+
+  playClick() {
+    if (this.muted) return;
+    if (this.playSample('click')) return;
+    this.playTone(520, 380, 0.04, 'triangle', 0.05);
+  }
+
+  playGarandPing() {
+    if (this.muted) return;
+    if (this.playSample('garand_ping')) return;
+    // Classic M1 Garand en-bloc clip metallic ping
+    this.playTone(2350, 2320, 0.32, 'sine', 0.055);
+    this.playTone(3580, 3520, 0.24, 'triangle', 0.03);
+  }
+
+  playBayonet() {
+    if (this.muted) return;
+    if (this.playSample('bayonet')) return;
+    this.playNoise(0.08, 3400, 0.09, 'highpass');
+    this.playTone(360, 140, 0.09, 'sawtooth', 0.07);
+  }
+
+  playRadioBeep(urgent = false) {
+    if (this.muted) return;
+    // Classic WWII field radio static + Morse telegraph chirp
+    this.playNoise(0.08, 2600, 0.04, 'bandpass');
+    const freq = urgent ? 1280 : 980;
+    this.playTone(freq, freq, 0.06, 'sine', 0.055);
+    setTimeout(() => this.playTone(freq, freq, 0.055, 'sine', 0.05), 85);
+    if (urgent) {
+      setTimeout(() => this.playTone(freq * 1.15, freq * 1.15, 0.11, 'sine', 0.06), 165);
+    }
+  }
+
+  playResult(win) {
+    if (win) {
+      [440, 554, 659, 880].forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, f, 0.18, 'triangle', 0.11), idx * 110);
+      });
+    } else {
+      [330, 293, 246, 196].forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, f, 0.22, 'sawtooth', 0.09), idx * 140);
+      });
+    }
+  }
+}
+
+window.WWIIStick.SoundManager = SoundManager;

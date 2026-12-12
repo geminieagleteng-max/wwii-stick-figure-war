@@ -110,6 +110,11 @@ class GameUI {
       psychInventoryGrid: document.getElementById('psych-inventory-grid'),
       barracksTraitSection: document.getElementById('barracks-trait-section'),
       barracksFlagDesk: document.getElementById('barracks-flag-desk'),
+      psychEncGrid: document.getElementById('psych-enc-grid'),
+      btnGuideTabEnc: document.getElementById('btn-guide-tab-enc'),
+      btnGuideTabManual: document.getElementById('btn-guide-tab-manual'),
+      guidePaneEnc: document.getElementById('guide-pane-enc'),
+      guidePaneManual: document.getElementById('guide-pane-manual'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -522,6 +527,30 @@ class GameUI {
         }
       });
     }
+
+    // Guide / Psychology Encyclopedia tabs & dimension filter
+    if (this.el.btnGuideTabEnc && this.el.btnGuideTabManual) {
+      const switchGuideTab = (tab) => {
+        const isEnc = tab === 'enc';
+        this.el.btnGuideTabEnc.classList.toggle('active', isEnc);
+        this.el.btnGuideTabManual.classList.toggle('active', !isEnc);
+        if (this.el.guidePaneEnc) this.el.guidePaneEnc.classList.toggle('hidden', !isEnc);
+        if (this.el.guidePaneManual) this.el.guidePaneManual.classList.toggle('hidden', isEnc);
+        this.engine.sound.playClick();
+      };
+      this.el.btnGuideTabEnc.addEventListener('click', () => switchGuideTab('enc'));
+      this.el.btnGuideTabManual.addEventListener('click', () => switchGuideTab('manual'));
+    }
+
+    this.activeEncCat = 'all';
+    document.querySelectorAll('.enc-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.activeEncCat = btn.dataset.encCat || 'all';
+        document.querySelectorAll('.enc-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        this.engine.sound.playClick();
+        this.renderPsychEncyclopedia();
+      });
+    });
 
     // Unified Task Force Squad Panorama drag-and-drop listeners
     if (this.el.squadPanoramaWrap) {
@@ -1015,6 +1044,102 @@ class GameUI {
 
     this.renderBarracks();
     this.renderRecruitCenter();
+    this.renderPsychEncyclopedia();
+  }
+
+  renderPsychEncyclopedia() {
+    if (!this.el.psychEncGrid || !window.WWIIStick.PSYCH_FLAGS) return;
+    const catMeta = {
+      hypervigilance: {
+        cat: 'stress',
+        catLabel: '⚡ 急性戰逃反應',
+        science: '長期暴露於砲擊與狙擊威脅下，交感神經鎖定在高度喚醒（Hyperarousal）狀態，對微小動靜極度敏感，但會加速消耗認知與體力儲備。',
+      },
+      acute_panic: {
+        cat: 'stress',
+        catLabel: '⚡ 急性戰逃反應',
+        science: '二戰稱為「急性作戰壓力反應（CSR）」，由杏仁核驅動強烈求生逃避。軍醫發現若於前線採 PIES 原則介入，多數士兵可恢復作戰能力。',
+      },
+      berserk: {
+        cat: 'stress',
+        catLabel: '⚡ 急性戰逃反應',
+        science: '精神科醫師 Jonathan Shay (1994) 指出：當極端恐懼或喪友悲痛突破臨界點時，會反轉為喪失自我保護意識的「狂暴解離（Berserk）」狀態。',
+      },
+      tunnel_vision: {
+        cat: 'cognitive',
+        catLabel: '🎯 認知注意偏移',
+        science: '高腎上腺素分泌引發「知覺隧道化（Perceptual Tunneling）」，使周邊視覺收縮、注意力死鎖於單一威脅目標，同時忽略側翼與掩體。',
+      },
+      fatalism: {
+        cat: 'cognitive',
+        catLabel: '🎯 認知注意偏移',
+        science: '面對無差別砲彈的隨機死亡，二戰士兵普遍透過「每顆子彈都有名字」的宿命論放棄控制錯覺，藉此緩解癱瘓性的慢性焦慮。',
+      },
+      thousand_yard: {
+        cat: 'cognitive',
+        catLabel: '🎯 認知注意偏移',
+        science: '二戰最具代表性的創傷解離表徵「千碼凝視」：長期目睹慘劇後大腦啟動情感麻木保護機制，眼神失焦、情緒平坦但對砲火無動於衷。',
+      },
+      unit_cohesion: {
+        cat: 'social',
+        catLabel: '🤝 群體道德動力',
+        science: 'Samuel Stouffer (1949)《美國士兵》核心結論：班排同袍間的「初級群體凝聚力」是對抗戰場崩潰最強大的心理護盾。',
+      },
+      fear_of_shame: {
+        cat: 'social',
+        catLabel: '🤝 群體道德動力',
+        science: 'Stouffer 調查顯示，前線士兵冒死衝鋒的首要動機往往不是口號，而是極度害怕在身旁戰友面前顯得懦弱、失去群體認同。',
+      },
+      kill_resistance: {
+        cat: 'social',
+        catLabel: '🤝 群體道德動力',
+        science: 'S.L.A. Marshall (1947) 與 Dave Grossman (1995) 指出人類對殺害同類具深層本能抗拒，常轉而透過搶點、補給與掩護來履行職責。',
+      },
+      altruism: {
+        cat: 'social',
+        catLabel: '🤝 群體道德動力',
+        science: '在高度同袍認同與集體危機下誘發的「戰地利他主義」，促使個體主動站上最危險的前線位置為隊友吸收火力。',
+      },
+      battle_fatigue: {
+        cat: 'exhaustion',
+        catLabel: '🧊 耗竭與極端適應',
+        science: 'Swank & Marchand (1946) 追蹤諾曼第步兵發現，98% 士兵在持續 60 天戰鬥後都會陷入身心耗竭，動作遲緩但極度依賴掩體求生。',
+      },
+      desensitized: {
+        cat: 'exhaustion',
+        catLabel: '🧊 耗竭與極端適應',
+        science: '對應 Swank & Marchand 與 Grossman 討論的「2% 特例」：極少數面對暴力毫無常規心理障礙的冷酷老兵，展現極高殺傷效率。',
+      },
+    };
+
+    const filter = this.activeEncCat || 'all';
+    this.el.psychEncGrid.innerHTML = '';
+
+    for (const def of Object.values(window.WWIIStick.PSYCH_FLAGS)) {
+      const meta = catMeta[def.id] || { cat: 'stress', catLabel: '戰場心理', science: '' };
+      if (filter !== 'all' && meta.cat !== filter) continue;
+      const owned = this.engine.getFlagOwned('psych', def.id);
+      const card = document.createElement('div');
+      card.className = 'enc-card';
+      card.style.borderColor = owned > 0 ? def.color : '';
+      card.innerHTML = `
+        <div class="enc-card-hdr">
+          <div>
+            <div class="enc-card-title">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></div>
+            <div class="enc-card-en">${def.enName || ''}</div>
+          </div>
+          <span class="enc-cat-tag">${meta.catLabel}</span>
+        </div>
+        <div class="enc-science">${meta.science}</div>
+        <div class="enc-game-box">
+          <div class="trait-pros">＋ 遊戲正面：${def.pros}</div>
+          <div class="trait-cons">－ 遊戲代價：${def.cons}</div>
+          <div style="color:#fde047;">💬 戰場氣泡：「${def.bubble}」</div>
+        </div>
+        ${owned > 0 ? `<span class="enc-owned-pill">✓ 特質庫已收藏（${owned} 個）</span>` : ''}
+      `;
+      this.el.psychEncGrid.appendChild(card);
+    }
   }
 
   renderRecruitCenter() {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=psych2" />
+  <link rel="stylesheet" href="styles.css?v=enc1" />
 </head>
 <body>
   <div id="game-shell">
@@ -212,47 +212,50 @@
           <h1 class="hq-title">火柴人戰爭：二戰前線</h1>
           <p class="hq-subtitle">搶佔戰略據點、構築塹壕重機槍防線、親手接管士兵殺出重圍</p>
 
-          <div class="title-actions">
+          <div class="title-actions title-actions-clean">
             <button id="btn-resume" class="hq-btn hq-btn-resume hidden">
               <span class="hq-btn-icon">▶</span>
               <span class="hq-btn-text"><strong>繼續目前戰鬥</strong><small>返回前線戰場</small></span>
             </button>
-            <button id="btn-go-map" class="hq-btn hq-btn-primary">
+
+            <!-- Hero Primary CTA -->
+            <button id="btn-go-map" class="hq-btn hq-btn-primary hq-btn-hero">
               <span class="hq-btn-icon">🗺️</span>
-              <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇戰役關卡出擊</small></span>
+              <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇 7 大二戰戰役・21 關卡出擊</small></span>
             </button>
-            <button id="btn-start-endless" class="hq-btn hq-btn-endless">
-              <span class="hq-btn-icon">♾️</span>
-              <span class="hq-btn-text"><strong>無盡生存防線</strong><small>最高紀錄：第 <span id="best-wave-badge">0</span> 波</small></span>
-            </button>
-            <div class="title-sub-row">
-              <button id="btn-go-recruit" class="hq-btn hq-btn-recruit">
-                <span class="hq-btn-icon">🎫</span>
-                <span class="hq-btn-text"><strong>盟軍徵兵處</strong><small>已解鎖 <span id="unlocked-units-badge">2</span>/16 兵種</small></span>
+
+            <!-- Core 3-Column HQ Cards -->
+            <div class="title-trio-row">
+              <button id="btn-go-recruit" class="hq-tile hq-tile-recruit">
+                <span class="hq-tile-icon">🎫</span>
+                <strong>盟軍徵兵處</strong>
+                <small>已解鎖 <span id="unlocked-units-badge">2</span>/16 • 商店</small>
               </button>
-              <button id="btn-go-barracks" class="hq-btn hq-btn-secondary">
-                <span class="hq-btn-icon">🎖️</span>
-                <span class="hq-btn-text"><strong>老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></strong><small>戰功勳章：<span id="medals-badge">0</span> 枚</small></span>
+              <button id="btn-go-barracks" class="hq-tile">
+                <span class="hq-tile-icon">🎖️</span>
+                <strong>老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></strong>
+                <small>勳章 <span id="medals-badge">0</span> • 身心裝配</small>
+              </button>
+              <button id="btn-go-armory" class="hq-tile">
+                <span class="hq-tile-icon">⚙️</span>
+                <strong>軍備升級庫</strong>
+                <small>剩餘 <span id="upgrade-points-badge">0</span> 點</small>
               </button>
             </div>
-            <div class="title-sub-row">
-              <button id="btn-go-armory" class="hq-btn hq-btn-secondary">
-                <span class="hq-btn-icon">⚙️</span>
-                <span class="hq-btn-text"><strong>軍備升級庫</strong><small>剩餘 <span id="upgrade-points-badge">0</span> 軍備點數</small></span>
+
+            <!-- Compact 4-Pill Bottom Utility Dock -->
+            <div class="title-utility-dock">
+              <button id="btn-start-endless" class="dock-pill dock-pill-endless" title="挑戰無盡波次生存防線">
+                ♾️ 無盡 <small>(第 <span id="best-wave-badge">0</span> 波)</small>
               </button>
-              <button id="btn-go-leaderboard" class="hq-btn hq-btn-secondary">
-                <span class="hq-btn-icon">🏆</span>
-                <span class="hq-btn-text"><strong>無盡全球榜</strong><small>Google 玩家戰績排行</small></span>
+              <button id="btn-go-leaderboard" class="dock-pill" title="全球玩家無盡生存排行">
+                🏆 全球榜
               </button>
-            </div>
-            <div class="title-sub-row">
-              <button id="btn-start-tutorial" class="hq-btn hq-btn-tutorial">
-                <span class="hq-btn-icon">🎯</span>
-                <span class="hq-btn-text"><strong>新兵實戰演練</strong><small id="tutorial-btn-sub">完成送 +3 勳章</small></span>
+              <button id="btn-start-tutorial" class="dock-pill dock-pill-tut" title="第 0 關互動式新兵教學">
+                🎯 演練 <small id="tutorial-btn-sub">+3 勳章</small>
               </button>
-              <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
-                <span class="hq-btn-icon">📖</span>
-                <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
+              <button id="btn-go-guide" class="dock-pill dock-pill-enc" title="二戰士兵心理學百科與作戰手冊">
+                📚 心理百科
               </button>
             </div>
           </div>
@@ -583,30 +586,79 @@
         </div>
       </section>
 
-      <!-- View 4: Field Manual -->
+      <!-- View 4: WWII Combat Psychology Encyclopedia & Field Manual -->
       <section id="view-guide" class="hq-view">
         <div class="hq-topbar">
           <button class="hq-nav-btn" data-nav="title">← 返回主封面</button>
-          <div class="hq-bar-title">📖 二戰前線作戰手冊 • FIELD MANUAL</div>
-          <button class="hq-nav-btn brass-outline" data-nav="map">前往戰略地圖 →</button>
+          <div class="hq-bar-title">📚 二戰戰場心理百科 • COMBAT PSYCHOLOGY ENCYCLOPEDIA</div>
+          <button class="hq-nav-btn brass-outline" data-nav="recruit">前往特質商店 →</button>
         </div>
-        <div class="hq-content-box">
-          <div class="guide-grid">
-            <div class="guide-item">
-              <h3>🚩 據點旗幟拉鋸戰</h3>
-              <p>戰場共有 3 座戰略旗幟。派兵駐守即可奪取旗幟加速軍費產出，<strong>戰地工兵</strong>佔領速度為 2 倍，撤退／防守時還可維修碉堡。</p>
+        <div class="hq-content-box enc-box">
+          <div class="recruit-tabs">
+            <button id="btn-guide-tab-enc" class="recruit-tab-btn active">🧠 二戰士兵心理百科全書（12 特質）</button>
+            <button id="btn-guide-tab-manual" class="recruit-tab-btn">📖 戰場操作與作戰手冊</button>
+          </div>
+
+          <!-- Tab 1: WWII Combat Psychology Encyclopedia -->
+          <div id="guide-pane-enc">
+            <div class="enc-hero-card">
+              <h3>🔬 從遊戲認識二戰軍事心理學：極端壓力下的人性光譜</h3>
+              <p>真實戰場上的士兵並非同質化的機器。本遊戲以二戰軍事精神醫學與戰場社會學經典研究為藍本，將 <strong>12 種真實戰場心理現象</strong> 轉譯為可觀察的 AI 決策行為與數值權衡：</p>
+              <div class="enc-milestones">
+                <div class="enc-milestone">
+                  <strong>Swank &amp; Marchand (1946)</strong>
+                  <span>98% 步兵在 60 天持續高壓作戰後皆會出現戰鬥耗竭，證明「每個人都有臨界點」。</span>
+                </div>
+                <div class="enc-milestone">
+                  <strong>Samuel Stouffer (1949)</strong>
+                  <span>《美國士兵》實證：驅使前線推進的最大動力是「同袍凝聚力」與「恐懼羞恥」，而非口號。</span>
+                </div>
+                <div class="enc-milestone">
+                  <strong>Marshall &amp; Grossman</strong>
+                  <span>人類對同類存在本能「殺戮抗拒」，需經心理去敏感或群體壓力才會轉為高效殺傷。</span>
+                </div>
+              </div>
             </div>
-            <div class="guide-item">
-              <h3>🛡️ 塹壕掩體與重機槍</h3>
-              <p>步兵進入塹壕可獲 <strong>40% 輕武器減傷</strong>且裝彈時自動蹲低掩護；<strong>重機槍兵</strong>必須進入塹壕才能架槍，命中可大幅壓制敵軍移速與射速！</p>
+
+            <div class="enc-filter-bar">
+              <button class="enc-filter-btn active" data-enc-cat="all">全部 (12)</button>
+              <button class="enc-filter-btn" data-enc-cat="stress">⚡ 急性戰逃反應</button>
+              <button class="enc-filter-btn" data-enc-cat="cognitive">🎯 認知注意偏移</button>
+              <button class="enc-filter-btn" data-enc-cat="social">🤝 群體道德動力</button>
+              <button class="enc-filter-btn" data-enc-cat="exhaustion">🧊 耗竭與極端適應</button>
             </div>
-            <div class="guide-item">
-              <h3>🎯 單兵手控與鏡頭操作</h3>
-              <p>點擊任一我方士兵或戰車即可接管（<code>A/D</code> 移動、移動滑鼠瞄準、按住左鍵或 <code>Space</code> 連發，右鍵／<code>ESC</code> 解除）。未手控時可按 <code>H</code> 回基地、<code>F</code> 跳至前線；切換「防守 (Z)」後點擊地面可指定集結點。</p>
+
+            <div id="psych-enc-grid" class="psych-enc-grid"></div>
+
+            <div class="enc-refs-box">
+              <strong>📚 核心學術參考文獻：</strong>
+              Swank &amp; Marchand (1946), <em>Archives of Neurology &amp; Psychiatry</em> •
+              Stouffer et al. (1949), <em>The American Soldier</em> •
+              S.L.A. Marshall (1947), <em>Men Against Fire</em> •
+              Jonathan Shay (1994), <em>Achilles in Vietnam</em> •
+              Dave Grossman (1995), <em>On Killing</em>
             </div>
-            <div class="guide-item">
-              <h3>💣 兵種相剋與火力支援</h3>
-              <p>步兵近身會發動<strong>刺刀突刺</strong>；火箭筒兵對戰車與碉堡造成 1.85 倍重創；善用 <code>Q</code> 砲兵轟炸與 <code>W</code> 空投傘兵逆轉戰局。</p>
+          </div>
+
+          <!-- Tab 2: Field Manual -->
+          <div id="guide-pane-manual" class="hidden">
+            <div class="guide-grid">
+              <div class="guide-item">
+                <h3>🚩 據點旗幟拉鋸戰</h3>
+                <p>戰場共有 3 座戰略旗幟。派兵駐守即可奪取旗幟加速軍費產出，<strong>戰地工兵</strong>佔領速度為 2 倍，撤退／防守時還可維修碉堡。</p>
+              </div>
+              <div class="guide-item">
+                <h3>🛡️ 塹壕掩體與重機槍</h3>
+                <p>步兵進入塹壕可獲 <strong>40% 輕武器減傷</strong>且裝彈時自動蹲低掩護；<strong>重機槍兵</strong>必須進入塹壕才能架槍，命中可大幅壓制敵軍移速與射速！</p>
+              </div>
+              <div class="guide-item">
+                <h3>🎯 單兵手控與鏡頭操作</h3>
+                <p>點擊任一我方士兵或戰車即可接管（<code>A/D</code> 移動、移動滑鼠瞄準、按住左鍵或 <code>Space</code> 連發，右鍵／<code>ESC</code> 解除）。未手控時可按 <code>H</code> 回基地、<code>F</code> 跳至前線；切換「防守 (Z)」後點擊地面可指定集結點。</p>
+              </div>
+              <div class="guide-item">
+                <h3>💣 兵種相剋與火力支援</h3>
+                <p>步兵近身會發動<strong>刺刀突刺</strong>；火箭筒兵對戰車與碉堡造成 1.85 倍重創；善用 <code>Q</code> 砲兵轟炸與 <code>W</code> 空投傘兵逆轉戰局。</p>
+              </div>
             </div>
           </div>
         </div>
@@ -735,15 +787,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=psych2"></script>
-  <script defer src="src/audio.js?v=psych2"></script>
-  <script defer src="src/menu_bg.js?v=psych2"></script>
-  <script defer src="src/cutscene.js?v=psych2"></script>
-  <script defer src="src/renderer.js?v=psych2"></script>
-  <script defer src="src/engine.js?v=psych2"></script>
-  <script defer src="src/cloud.js?v=psych2"></script>
-  <script defer src="src/gacha_anim.js?v=psych2"></script>
-  <script defer src="src/ui.js?v=psych2"></script>
-  <script defer src="src/main.js?v=psych2"></script>
+  <script defer src="src/config.js?v=enc1"></script>
+  <script defer src="src/audio.js?v=enc1"></script>
+  <script defer src="src/menu_bg.js?v=enc1"></script>
+  <script defer src="src/cutscene.js?v=enc1"></script>
+  <script defer src="src/renderer.js?v=enc1"></script>
+  <script defer src="src/engine.js?v=enc1"></script>
+  <script defer src="src/cloud.js?v=enc1"></script>
+  <script defer src="src/gacha_anim.js?v=enc1"></script>
+  <script defer src="src/ui.js?v=enc1"></script>
+  <script defer src="src/main.js?v=enc1"></script>
 </body>
 </html>

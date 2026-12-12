@@ -153,6 +153,12 @@ class GameUI {
       testerActiveBadge: document.getElementById('tester-active-badge'),
       testerLockBox: document.getElementById('tester-lock-box'),
       testerKeyInput: document.getElementById('tester-key-input'),
+      tutorialHud: document.getElementById('tutorial-hud'),
+      tutorialStepBadge: document.getElementById('tutorial-step-badge'),
+      tutorialStepText: document.getElementById('tutorial-step-text'),
+      tutorialBtnSub: document.getElementById('tutorial-btn-sub'),
+      btnStartTutorial: document.getElementById('btn-start-tutorial'),
+      touchControls: document.getElementById('touch-controls'),
       btnTesterVerify: document.getElementById('btn-tester-verify'),
       testerPanel: document.getElementById('tester-panel'),
       btnTesterDisable: document.getElementById('btn-tester-disable'),
@@ -233,6 +239,14 @@ class GameUI {
 
   bindEvents() {
     this.el.btnReleaseControl.addEventListener('click', () => this.engine.releaseControl());
+
+    if (this.el.btnStartTutorial) {
+      this.el.btnStartTutorial.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.closeMenu();
+        this.engine.startTutorial();
+      });
+    }
 
     this.el.stanceBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -647,6 +661,9 @@ class GameUI {
     if (this.el.barracksAlertDot) this.el.barracksAlertDot.classList.toggle('hidden', !anyPromotable);
     if (this.el.mapBarracksDot) this.el.mapBarracksDot.classList.toggle('hidden', !anyPromotable);
     if (this.el.bestWaveBadge) this.el.bestWaveBadge.textContent = save.bestEndlessWave || 0;
+    if (this.el.tutorialBtnSub) {
+      this.el.tutorialBtnSub.textContent = save.tutorialDone ? '已完成 ✓（可重溫）' : '首通贈 +3 勳章';
+    }
     if (this.el.mapPointsBadge) this.el.mapPointsBadge.textContent = save.upgradePoints;
     if (this.el.armoryPointsBadge) this.el.armoryPointsBadge.textContent = save.upgradePoints;
     document.querySelectorAll('.diff-btn').forEach((b) => {
@@ -1997,16 +2014,23 @@ class GameUI {
     if (event === 'level_start') {
       this.setStanceUI('attack');
       this.el.controlBanner.classList.add('hidden');
+      if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
+      if (this.el.tutorialHud) this.el.tutorialHud.classList.toggle('hidden', !payload.isTutorial);
       if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
       this.showToast(`⚔️ ${payload.level.name} 開始！`);
+    } else if (event === 'tutorial_step') {
+      this.renderTutorialStep(payload);
     } else if (event === 'tactical_pause') {
       if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.toggle('hidden', !payload);
     } else if (event === 'control_change') {
       if (payload) {
         this.el.controlledName.textContent = payload.name;
         this.el.controlBanner.classList.remove('hidden');
+        const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 960;
+        if (this.el.touchControls && isTouch) this.el.touchControls.classList.remove('hidden');
       } else {
         this.el.controlBanner.classList.add('hidden');
+        if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       }
     } else if (event === 'save_loaded') {
       this.buildUnitButtons();
@@ -2074,8 +2098,25 @@ class GameUI {
         this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) < window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
       this.el.btnResultNext.classList.toggle('hidden', !hasNext);
       if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
+      if (this.el.tutorialHud) this.el.tutorialHud.classList.add('hidden');
+      if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       this.el.resultModal.classList.remove('hidden');
     }
+  }
+
+  renderTutorialStep(step) {
+    if (!this.el.tutorialHud) return;
+    const steps = [
+      '步驟 1：點擊下方「步兵 (1)」或「工兵 (2)」徵召 2 名部隊出擊！',
+      '步驟 2：維持「進攻 (X)」推進前線，奪下第 1 座戰略旗幟加速軍費！',
+      '步驟 3：直接點擊場上任一我方士兵，進入「單兵手控模式」親自瞄準開火！',
+      '步驟 4：按下「Q」或點擊下方火力支援，再點擊敵軍位置呼叫砲擊／傘兵！',
+      '最終目標：率領部隊摧毀敵軍訓練碉堡，領取 +3 勳章前往徵兵處體驗空投抽卡！',
+    ];
+    const idx = Math.max(0, Math.min(steps.length - 1, step || 0));
+    this.el.tutorialHud.classList.remove('hidden');
+    if (this.el.tutorialStepBadge) this.el.tutorialStepBadge.textContent = `步驟 ${idx + 1} / ${steps.length}`;
+    if (this.el.tutorialStepText) this.el.tutorialStepText.textContent = steps[idx];
   }
 
   showTelegram(sender, text, urgent = false) {

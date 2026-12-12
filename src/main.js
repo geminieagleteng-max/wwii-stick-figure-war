@@ -13,6 +13,16 @@
 
   ui = new window.WWIIStick.GameUI(engine, cutscene, menuBg);
 
+  if (window.WWIIStick.CloudManager) {
+    const cloud = new window.WWIIStick.CloudManager(engine, {
+      onAuthChange: (user, status) => ui.updateCloudAuthUI(user, status),
+      onSyncConflict: (conflict) => ui.showSyncConflictModal(conflict),
+      onToast: (msg) => ui.showToast(msg),
+    });
+    engine.cloud = cloud;
+    ui.attachCloud(cloud);
+  }
+
   function resizeCanvas() {
     canvas.width = wrap.clientWidth;
     canvas.height = wrap.clientHeight;

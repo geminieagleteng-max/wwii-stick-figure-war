@@ -34,6 +34,8 @@ class GameUI {
     this.lastDroppedUnitSlot = -1;
     this.lastDroppedSkillSlot = -1;
     this.dragPayload = null;
+    this.cloud = null;
+    this.activeSyncConflict = null;
 
     this.el = {
       gold: document.getElementById('hud-gold'),
@@ -124,6 +126,18 @@ class GameUI {
       btnBgm: document.getElementById('btn-bgm'),
       btnMute: document.getElementById('btn-mute'),
       btnPause: document.getElementById('btn-pause'),
+      btnGoogleLogin: document.getElementById('btn-google-login'),
+      btnGoogleLogout: document.getElementById('btn-google-logout'),
+      googleUserPill: document.getElementById('google-user-pill'),
+      googleUserAvatar: document.getElementById('google-user-avatar'),
+      googleUserName: document.getElementById('google-user-name'),
+      googleSyncStatus: document.getElementById('google-sync-status'),
+      syncModal: document.getElementById('sync-modal'),
+      syncLocalSummary: document.getElementById('sync-local-summary'),
+      syncCloudSummary: document.getElementById('sync-cloud-summary'),
+      btnSyncUseLocal: document.getElementById('btn-sync-use-local'),
+      btnSyncUseCloud: document.getElementById('btn-sync-use-cloud'),
+      leaderboardList: document.getElementById('leaderboard-list'),
     };
 
     this.unitBtnRefs = {};
@@ -260,7 +274,40 @@ class GameUI {
     document.getElementById('btn-go-map').addEventListener('click', () => this.showHQView('map'));
     document.getElementById('btn-go-barracks').addEventListener('click', () => this.showHQView('barracks'));
     document.getElementById('btn-go-armory').addEventListener('click', () => this.showHQView('armory'));
+    const lbBtn = document.getElementById('btn-go-leaderboard');
+    if (lbBtn) lbBtn.addEventListener('click', () => this.showHQView('leaderboard'));
+    const lbRefresh = document.getElementById('btn-refresh-leaderboard');
+    if (lbRefresh) lbRefresh.addEventListener('click', () => this.renderLeaderboard());
     document.getElementById('btn-go-guide').addEventListener('click', () => this.showHQView('guide'));
+
+    if (this.el.btnGoogleLogin) {
+      this.el.btnGoogleLogin.addEventListener('click', () => {
+        if (this.cloud) this.cloud.signInWithGoogle();
+      });
+    }
+    if (this.el.btnGoogleLogout) {
+      this.el.btnGoogleLogout.addEventListener('click', () => {
+        if (this.cloud) this.cloud.signOut();
+      });
+    }
+    if (this.el.btnSyncUseCloud) {
+      this.el.btnSyncUseCloud.addEventListener('click', () => {
+        if (this.activeSyncConflict) {
+          this.activeSyncConflict.useCloud();
+          this.activeSyncConflict = null;
+        }
+        if (this.el.syncModal) this.el.syncModal.classList.add('hidden');
+      });
+    }
+    if (this.el.btnSyncUseLocal) {
+      this.el.btnSyncUseLocal.addEventListener('click', () => {
+        if (this.activeSyncConflict) {
+          this.activeSyncConflict.useLocal();
+          this.activeSyncConflict = null;
+        }
+        if (this.el.syncModal) this.el.syncModal.classList.add('hidden');
+      });
+    }
     document.getElementById('btn-start-endless').addEventListener('click', () => {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
@@ -395,6 +442,10 @@ class GameUI {
       this.stopBarracksPreviewLoop();
       this.renderCampaignAndUpgrades();
       this.startLoadoutStageLoop();
+    } else if (viewName === 'leaderboard') {
+      this.stopBarracksPreviewLoop();
+      this.stopLoadoutStageLoop();
+      this.renderLeaderboard();
     } else {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
@@ -1727,6 +1778,10 @@ class GameUI {
       } else {
         this.el.controlBanner.classList.add('hidden');
       }
+    } else if (event === 'save_loaded') {
+      this.buildUnitButtons();
+      this.buildSupportButtons();
+      this.renderCampaignAndUpgrades();
     } else if (event === 'toast') {
       this.showToast(payload);
     } else if (event === 'telegram') {
@@ -1815,6 +1870,77 @@ class GameUI {
     this.telegramTimer = setTimeout(() => {
       this.el.radioTelegram.classList.add('hidden');
     }, 5200);
+  }
+
+  attachCloud(cloud) {
+    this.cloud = cloud;
+    this.updateCloudAuthUI(cloud.user, cloud.status);
+  }
+
+  updateCloudAuthUI(user, status) {
+    if (!this.el.btnGoogleLogin || !this.el.googleUserPill) return;
+    if (user) {
+      this.el.btnGoogleLogin.classList.add('hidden');
+      this.el.googleUserPill.classList.remove('hidden');
+      this.el.googleUserName.textContent = user.displayName || '盟軍指揮官';
+      this.el.googleUserAvatar.src =
+        user.photoURL ||
+        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%232b362b"/><text x="16" y="21" text-anchor="middle" fill="%23d4a64a" font-size="16">★</text></svg>';
+      const statusText =
+        status === 'syncing' ? '🔄 雲端同步中...' : status === 'error' ? '⚠️ 同步失敗' : '☁️ 雲端已同步';
+      this.el.googleSyncStatus.textContent = statusText;
+    } else {
+      this.el.btnGoogleLogin.classList.remove('hidden');
+      this.el.googleUserPill.classList.add('hidden');
+    }
+  }
+
+  showSyncConflictModal(conflict) {
+    if (!this.el.syncModal || !this.cloud) return;
+    this.activeSyncConflict = conflict;
+    const loc = this.cloud.summarizeSave(conflict.localSave);
+    const cld = this.cloud.summarizeSave(conflict.cloudSave);
+    const fmt = (s) =>
+      `解鎖關卡：第 ${s.stage} / 21 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
+    this.el.syncLocalSummary.innerHTML = fmt(loc);
+    this.el.syncCloudSummary.innerHTML = fmt(cld);
+    this.el.syncModal.classList.remove('hidden');
+  }
+
+  async renderLeaderboard() {
+    if (!this.el.leaderboardList) return;
+    if (!this.cloud || !this.cloud.ready) {
+      this.el.leaderboardList.innerHTML = '<div class="lb-row">⚠️ 目前無法連線至雲端排行榜。</div>';
+      return;
+    }
+    this.el.leaderboardList.innerHTML = '<div class="lb-row">🔄 正在載入全球指揮官戰績...</div>';
+    const rows = await this.cloud.fetchLeaderboard(15);
+    if (!rows || rows.length === 0) {
+      this.el.leaderboardList.innerHTML =
+        '<div class="lb-row">目前尚無登錄戰績，快登入 Google 挑戰「無盡生存防線」搶下第一名！</div>';
+      return;
+    }
+    const myUid = this.cloud.user ? this.cloud.user.uid : null;
+    this.el.leaderboardList.innerHTML = rows
+      .map((r, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        const avatar =
+          r.photoURL ||
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%232b362b"/><text x="16" y="21" text-anchor="middle" fill="%23d4a64a" font-size="16">★</text></svg>';
+        const safeName = String(r.displayName || '盟軍指揮官').replace(/[<>&"]/g, '');
+        return `
+          <div class="lb-row ${myUid && r.uid === myUid ? 'me' : ''}">
+            <span class="lb-rank">${medal}</span>
+            <img class="lb-avatar" src="${avatar}" alt="" />
+            <span class="lb-name">${safeName}</span>
+            <div class="lb-stats">
+              <span class="lb-wave">♾️ 第 ${r.bestWave || 0} 波</span>
+              <span>★ ${r.totalStars || 0} 星</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   showToast(msg) {

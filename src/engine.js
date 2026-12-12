@@ -22,6 +22,44 @@ class GameEngine {
 
     this.state = this.createEmptyState();
     this.saveData = this.loadSave();
+    this.cloud = null;
+  }
+
+  normalizeSaveObject(parsed) {
+    const defaultLoadout = ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
+    const defaultSkillLoadout = ['artillery', 'paratroopers'];
+    const p = parsed && typeof parsed === 'object' ? parsed : {};
+    const validLoadout = Array.isArray(p.loadout)
+      ? p.loadout.filter((id) => !!window.WWIIStick.UNIT_TYPES[id]).slice(0, 5)
+      : defaultLoadout;
+    const validSkills = Array.isArray(p.skillLoadout)
+      ? p.skillLoadout.filter((id) => !!window.WWIIStick.SUPPORT_SKILLS[id]).slice(0, 2)
+      : defaultSkillLoadout;
+    const unlockedLevel = p.unlockedLevel || 1;
+    const unlockedStage = p.unlockedStage || Math.max(1, (unlockedLevel - 1) * 3 + 1);
+    return {
+      unlockedLevel,
+      unlockedStage,
+      upgradePoints: p.upgradePoints || 0,
+      medals: p.medals || 0,
+      upgrades: Object.assign(
+        { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
+        p.upgrades || {}
+      ),
+      veterans: this.normalizeVeterans(p.veterans),
+      loadout: validLoadout.length > 0 ? validLoadout : [...defaultLoadout],
+      skillLoadout: validSkills.length > 0 ? validSkills : [...defaultSkillLoadout],
+      difficulty: p.difficulty || 'normal',
+      levelStars: p.levelStars || {},
+      stageStars: p.stageStars || {},
+      bestEndlessWave: p.bestEndlessWave || 0,
+    };
+  }
+
+  applySaveData(rawSave) {
+    this.saveData = this.normalizeSaveObject(rawSave);
+    this.persistSave();
+    this.onStateChange('save_loaded', this.saveData);
   }
 
   createDefaultVeterans() {
@@ -108,6 +146,9 @@ class GameEngine {
     try {
       localStorage.setItem('wwii_stick_war_save_v1', JSON.stringify(this.saveData));
     } catch (_) {}
+    if (this.cloud) {
+      this.cloud.scheduleSave(this.saveData);
+    }
   }
 
   resetSave() {

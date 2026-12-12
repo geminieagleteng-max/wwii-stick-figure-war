@@ -143,6 +143,22 @@
 
       <!-- View 1: Animated Battlefield Title Cover -->
       <section id="view-title" class="hq-view active">
+        <!-- Top-Right Google Account & Cloud Sync Bar -->
+        <div id="google-account-bar" class="google-account-bar">
+          <button id="btn-google-login" class="google-login-btn">
+            <span class="google-g-icon">G</span>
+            <span>登入 Google 雲端存檔</span>
+          </button>
+          <div id="google-user-pill" class="google-user-pill hidden">
+            <img id="google-user-avatar" class="google-avatar" src="" alt="avatar" />
+            <div class="google-user-meta">
+              <strong id="google-user-name">指揮官</strong>
+              <small id="google-sync-status">☁️ 已同步</small>
+            </div>
+            <button id="btn-google-logout" class="google-logout-btn" title="登出 Google 帳號">登出</button>
+          </div>
+        </div>
+
         <div class="title-center">
           <div class="military-crest">
             <svg viewBox="0 0 64 64" class="crest-svg">
@@ -178,10 +194,16 @@
                 <span class="hq-btn-text"><strong>軍備升級庫</strong><small>剩餘 <span id="upgrade-points-badge">0</span> 軍備點數</small></span>
               </button>
             </div>
-            <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
-              <span class="hq-btn-icon">📖</span>
-              <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
-            </button>
+            <div class="title-sub-row">
+              <button id="btn-go-leaderboard" class="hq-btn hq-btn-secondary">
+                <span class="hq-btn-icon">🏆</span>
+                <span class="hq-btn-text"><strong>無盡全球榜</strong><small>Google 玩家戰績排行</small></span>
+              </button>
+              <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
+                <span class="hq-btn-icon">📖</span>
+                <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -399,6 +421,21 @@
         </div>
       </section>
 
+      <!-- View 5: Global Endless Leaderboard -->
+      <section id="view-leaderboard" class="hq-view">
+        <div class="hq-topbar">
+          <button class="hq-nav-btn" data-nav="title">← 返回主封面</button>
+          <div class="hq-bar-title">🏆 無盡生存全球排行榜 • GLOBAL LEADERBOARD</div>
+          <button id="btn-refresh-leaderboard" class="hq-nav-btn brass-outline">🔄 重新整理</button>
+        </div>
+        <div class="hq-content-box" style="max-width:780px;">
+          <div class="barracks-intro">
+            登入 Google 帳號並挑戰「無盡生存防線」即可自動登錄全球戰績榜！
+          </div>
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+        </div>
+      </section>
+
       <!-- View 4: Field Manual -->
       <section id="view-guide" class="hq-view">
         <div class="hq-topbar">
@@ -450,6 +487,26 @@
       </div>
     </div>
 
+    <!-- Cloud Save Conflict Resolution Modal -->
+    <div id="sync-modal" class="modal-backdrop hidden">
+      <div class="modal-card result-card" style="max-width:540px;">
+        <h2>☁️ 偵測到雲端與本地存檔差異</h2>
+        <p>請選擇要保留哪一份指揮官戰役進度：</p>
+        <div class="sync-compare-grid">
+          <div class="sync-save-box">
+            <h4>💻 目前這台裝置（本地）</h4>
+            <div id="sync-local-summary" class="sync-summary-text"></div>
+            <button id="btn-sync-use-local" class="secondary-btn" style="width:100%;margin-top:10px;">用本地覆蓋雲端</button>
+          </div>
+          <div class="sync-save-box cloud-box">
+            <h4>☁️ Google 帳號（雲端）</h4>
+            <div id="sync-cloud-summary" class="sync-summary-text"></div>
+            <button id="btn-sync-use-cloud" class="primary-btn" style="width:100%;margin-top:10px;">下載雲端存檔</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Victory / Defeat Modal -->
     <div id="result-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card">
@@ -465,12 +522,16 @@
     </div>
   </div>
 
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script defer src="src/config.js"></script>
   <script defer src="src/audio.js"></script>
   <script defer src="src/menu_bg.js"></script>
   <script defer src="src/cutscene.js"></script>
   <script defer src="src/renderer.js"></script>
   <script defer src="src/engine.js"></script>
+  <script defer src="src/cloud.js"></script>
   <script defer src="src/ui.js"></script>
   <script defer src="src/main.js"></script>
 </body>

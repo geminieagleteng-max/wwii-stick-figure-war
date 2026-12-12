@@ -341,16 +341,24 @@ class SoundManager {
     }
   }
 
-  playGachaMeteor(rarity) {
+  playGachaAirdrop(rarity) {
     if (this.muted) return;
-    // Phase 1: Rising celestial comet whoosh (0s -> 0.8s)
-    this.playTone(210, 660, 0.78, 'sine', 0.075);
-    this.playTone(315, 990, 0.75, 'triangle', 0.035);
-    this.playNoise(0.75, 1400, 0.045, 'bandpass');
+    // 1. C-47 twin-engine propeller rumble & night wind (0s -> 1.4s)
+    this.playTone(68, 76, 1.45, 'sawtooth', 0.045);
+    this.playTone(102, 114, 1.35, 'triangle', 0.035);
+    this.playNoise(1.5, 480, 0.05, 'lowpass');
 
-    // Phase 2: Iconic color-turn burst at 0.78s (R green / SR purple-blue / SSR blazing gold)
+    // 2. Parachute canopy snap open at 0.55s
     setTimeout(() => {
       if (this.muted) return;
+      this.playNoise(0.14, 1750, 0.09, 'bandpass');
+      this.playTone(180, 95, 0.14, 'triangle', 0.07);
+    }, 550);
+
+    // 3. Signal flare ignition & rarity color-turn burst at 1.05s!
+    setTimeout(() => {
+      if (this.muted) return;
+      this.playNoise(0.22, 2400, 0.07, 'bandpass');
       if (rarity === 'SSR') {
         this.playTone(115, 52, 0.45, 'triangle', 0.14);
         [587.3, 880, 1174.7, 1480].forEach((f, i) => {
@@ -367,14 +375,56 @@ class SoundManager {
           setTimeout(() => this.playTone(f, f, 0.25, 'sine', 0.065), i * 55);
         });
       }
-    }, 780);
+    }, 1050);
 
-    // Phase 3: Meteor impact flash boom at 1.62s
+    // 4. Paratrooper touchdown thud at 2.12s
     setTimeout(() => {
       if (this.muted) return;
-      this.playTone(135, 36, 0.38, 'sine', 0.15);
-      this.playNoise(0.28, 720, 0.09, 'lowpass');
-    }, 1620);
+      this.playTone(130, 38, 0.36, 'sine', 0.15);
+      this.playNoise(0.26, 680, 0.09, 'lowpass');
+    }, 2120);
+  }
+
+  playUnitSignature(unitId) {
+    if (this.muted) return;
+    switch (unitId) {
+      case 'sniper':
+        this.playShoot('sniper');
+        break;
+      case 'tank':
+        this.playShoot('shell');
+        break;
+      case 'flamer':
+        this.playShoot('flame');
+        break;
+      case 'bazooka':
+        this.playShoot('rocket');
+        break;
+      case 'mortar':
+        this.playShoot('mortar');
+        break;
+      case 'mg':
+        this.playShoot('mg');
+        setTimeout(() => this.playShoot('mg'), 95);
+        setTimeout(() => this.playShoot('mg'), 190);
+        break;
+      case 'smg':
+        this.playShoot('smg');
+        setTimeout(() => this.playShoot('smg'), 85);
+        break;
+      case 'officer':
+        this.playWhistle();
+        break;
+      case 'medic':
+        this.playHeal();
+        break;
+      case 'rifleman':
+        this.playGarandPing();
+        break;
+      default:
+        this.playBayonet();
+        break;
+    }
   }
 
   playGachaReveal(rarity) {

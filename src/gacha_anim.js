@@ -117,12 +117,12 @@ class GachaCinema {
       };
     }
     return {
-      core: '#f0fdf4',
-      main: '#4ade80',
-      glow: '#22c55e',
-      smoke: 'rgba(74, 222, 128, ',
-      bgTop: '#0a1710',
-      bgBot: '#173424',
+      core: '#eff6ff',
+      main: '#60a5fa',
+      glow: '#3b82f6',
+      smoke: 'rgba(96, 165, 250, ',
+      bgTop: '#0a1426',
+      bgBot: '#182f54',
       stars: '★★★',
     };
   }

@@ -36,6 +36,7 @@ class GameUI {
     this.dragPayload = null;
     this.cloud = null;
     this.activeSyncConflict = null;
+    this.testerMode = localStorage.getItem('wwii_stick_tester_v1') === '1';
 
     this.el = {
       gold: document.getElementById('hud-gold'),
@@ -144,6 +145,17 @@ class GameUI {
       btnSyncUseLocal: document.getElementById('btn-sync-use-local'),
       btnSyncUseCloud: document.getElementById('btn-sync-use-cloud'),
       leaderboardList: document.getElementById('leaderboard-list'),
+      settingsModal: document.getElementById('settings-modal'),
+      btnOpenSettings: document.getElementById('btn-open-settings'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      btnSetSfx: document.getElementById('btn-set-sfx'),
+      btnSetBgm: document.getElementById('btn-set-bgm'),
+      testerActiveBadge: document.getElementById('tester-active-badge'),
+      testerLockBox: document.getElementById('tester-lock-box'),
+      testerKeyInput: document.getElementById('tester-key-input'),
+      btnTesterVerify: document.getElementById('btn-tester-verify'),
+      testerPanel: document.getElementById('tester-panel'),
+      btnTesterDisable: document.getElementById('btn-tester-disable'),
     };
 
     this.unitBtnRefs = {};
@@ -152,6 +164,7 @@ class GameUI {
     this.buildSupportButtons();
     this.bindEvents();
     this.renderCampaignAndUpgrades();
+    this.syncSettingsUI();
     if (this.menuBg) this.menuBg.start();
   }
 
@@ -320,6 +333,104 @@ class GameUI {
         if (this.el.syncModal) this.el.syncModal.classList.add('hidden');
       });
     }
+
+    // Settings & Tester Key Verification
+    if (this.el.btnOpenSettings) {
+      this.el.btnOpenSettings.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.syncSettingsUI();
+        if (this.el.settingsModal) this.el.settingsModal.classList.remove('hidden');
+      });
+    }
+    if (this.el.btnCloseSettings) {
+      this.el.btnCloseSettings.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (this.el.settingsModal) this.el.settingsModal.classList.add('hidden');
+      });
+    }
+    if (this.el.btnSetSfx) {
+      this.el.btnSetSfx.addEventListener('click', () => {
+        const muted = this.engine.sound.toggleMute();
+        this.el.btnMute.textContent = muted ? '🔇' : '🔊';
+        this.syncSettingsUI();
+      });
+    }
+    if (this.el.btnSetBgm) {
+      this.el.btnSetBgm.addEventListener('click', () => {
+        const bgmOff = this.engine.sound.toggleBGM();
+        if (this.el.btnBgm) this.el.btnBgm.textContent = bgmOff ? '🔕' : '🎵';
+        this.syncSettingsUI();
+      });
+    }
+
+    const verifyTesterKey = () => {
+      if (!this.el.testerKeyInput) return;
+      const raw = this.el.testerKeyInput.value.trim();
+      const salted = `wwii_salt::${raw}::1945`;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < salted.length; i++) {
+        h ^= salted.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      if (h.toString(16).padStart(8, '0') === 'e40a0663') {
+        this.testerMode = true;
+        try {
+          localStorage.setItem('wwii_stick_tester_v1', '1');
+        } catch (_) {}
+        this.el.testerKeyInput.value = '';
+        this.engine.sound.playFlagCapture(true);
+        this.syncSettingsUI();
+        this.showToast('🛠️ 金鑰驗證通過！已開啟測試者權限');
+      } else {
+        this.engine.sound.playFlagCapture(false);
+        this.showToast('❌ 測試者金鑰錯誤，請重新確認！');
+      }
+    };
+    if (this.el.btnTesterVerify) {
+      this.el.btnTesterVerify.addEventListener('click', verifyTesterKey);
+    }
+    if (this.el.testerKeyInput) {
+      this.el.testerKeyInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyTesterKey();
+      });
+    }
+    if (this.el.btnTesterDisable) {
+      this.el.btnTesterDisable.addEventListener('click', () => {
+        this.testerMode = false;
+        try {
+          localStorage.removeItem('wwii_stick_tester_v1');
+        } catch (_) {}
+        this.syncSettingsUI();
+        this.showToast('🔒 已關閉測試者權限');
+      });
+    }
+
+    const bindTesterBtn = (id, fn, msg) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', () => {
+        if (!this.testerMode) return;
+        const ok = fn();
+        if (ok === false) return;
+        this.engine.sound.playClick();
+        this.buildUnitButtons();
+        this.renderCampaignAndUpgrades();
+        this.showToast(msg);
+      });
+    };
+    bindTesterBtn('btn-test-units', () => this.engine.testerUnlockAllUnits(), '🔓 [測試] 已解鎖全部 11 種兵種！');
+    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 21 關卡！');
+    bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
+    bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
+    bindTesterBtn(
+      'btn-test-battle',
+      () => {
+        const applied = this.engine.testerBattleBoost();
+        if (!applied) this.showToast('⚠️ 請先進入戰鬥再使用戰場補給！');
+        return applied;
+      },
+      '💰 [測試] 已補充 +5000 軍費並清空所有冷卻！'
+    );
     document.getElementById('btn-start-endless').addEventListener('click', () => {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
@@ -1982,6 +2093,24 @@ class GameUI {
     this.telegramTimer = setTimeout(() => {
       this.el.radioTelegram.classList.add('hidden');
     }, 5200);
+  }
+
+  syncSettingsUI() {
+    if (this.el.btnSetSfx) {
+      this.el.btnSetSfx.textContent = this.engine.sound.muted ? '🔇 已靜音' : '🔊 開啟中';
+    }
+    if (this.el.btnSetBgm) {
+      this.el.btnSetBgm.textContent = this.engine.sound.bgmMuted ? '🔕 已關閉' : '🎵 開啟中';
+    }
+    if (this.el.testerActiveBadge) {
+      this.el.testerActiveBadge.classList.toggle('hidden', !this.testerMode);
+    }
+    if (this.el.testerLockBox) {
+      this.el.testerLockBox.classList.toggle('hidden', this.testerMode);
+    }
+    if (this.el.testerPanel) {
+      this.el.testerPanel.classList.toggle('hidden', !this.testerMode);
+    }
   }
 
   attachCloud(cloud) {

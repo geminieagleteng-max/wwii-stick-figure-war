@@ -129,6 +129,45 @@ class GameEngine {
     return list.includes(unitId);
   }
 
+  testerUnlockAllUnits() {
+    this.saveData.unlockedUnits = Object.keys(window.WWIIStick.UNIT_TYPES);
+    this.persistSave();
+  }
+
+  testerUnlockAllStages() {
+    const total = window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+    this.saveData.unlockedStage = total;
+    this.saveData.unlockedLevel = window.WWIIStick.CAMPAIGN_LEVELS.length;
+    this.persistSave();
+  }
+
+  testerAddResources(medals = 50, points = 30) {
+    this.saveData.medals = (this.saveData.medals || 0) + medals;
+    this.saveData.upgradePoints = (this.saveData.upgradePoints || 0) + points;
+    this.persistSave();
+  }
+
+  testerMaxAllVeterans() {
+    for (const id of Object.keys(window.WWIIStick.UNIT_TYPES)) {
+      const vet = this.getUnitVet(id);
+      vet.rank = 5;
+      vet.xp = 600;
+      const specs = window.WWIIStick.UNIT_SPECS[id] || [];
+      const specs2 = (window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[id]) || [];
+      if (!vet.spec && specs[0]) vet.spec = specs[0].id;
+      if (!vet.spec2 && specs2[0]) vet.spec2 = specs2[0].id;
+    }
+    this.persistSave();
+  }
+
+  testerBattleBoost() {
+    if (!this.state.running || this.state.result) return false;
+    this.state.gold = Math.min(window.WWIIStick.CONFIG.MAX_GOLD, this.state.gold + 5000);
+    for (const k of Object.keys(this.state.unitCooldowns)) this.state.unitCooldowns[k] = 0;
+    for (const k of Object.keys(this.state.skillCooldowns)) this.state.skillCooldowns[k] = 0;
+    return true;
+  }
+
   rollRecruit(count = 1) {
     const cfg = window.WWIIStick.RECRUIT_CONFIG;
     const isMulti = count > 1;

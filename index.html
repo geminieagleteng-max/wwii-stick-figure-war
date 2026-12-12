@@ -169,6 +169,12 @@
           </div>
         </div>
 
+        <!-- Top-Right Settings Button -->
+        <button id="btn-open-settings" class="settings-corner-btn" title="遊戲設定與測試者權限">
+          <span>⚙️ 設定</span>
+          <span id="tester-active-badge" class="tester-badge hidden">DEV</span>
+        </button>
+
         <div class="title-center">
           <div class="military-crest">
             <svg viewBox="0 0 64 64" class="crest-svg">
@@ -542,6 +548,53 @@
           </div>
         </div>
         <button id="btn-cutscene-next" class="primary-btn">下一段 ▸</button>
+      </div>
+    </div>
+
+    <!-- Settings & Tester Privileges Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+      <div class="modal-card settings-card">
+        <div class="settings-hdr">
+          <h2>⚙️ 系統設定 • SETTINGS</h2>
+          <button id="btn-close-settings" class="secondary-btn" style="padding:5px 12px;">✕ 關閉</button>
+        </div>
+
+        <div class="settings-section">
+          <h4>🔊 視聽設定</h4>
+          <div class="settings-row">
+            <span>真實武器與戰場音效</span>
+            <button id="btn-set-sfx" class="secondary-btn">🔊 開啟中</button>
+          </div>
+          <div class="settings-row">
+            <span>背景二戰軍鼓音樂</span>
+            <button id="btn-set-bgm" class="secondary-btn">🎵 開啟中</button>
+          </div>
+        </div>
+
+        <div class="settings-section tester-section">
+          <h4>🔑 測試者權限（Tester Mode）</h4>
+          <div id="tester-lock-box">
+            <p class="settings-hint">輸入開發／測試者專屬金鑰以啟用測試工具面板。</p>
+            <div class="tester-key-row">
+              <input id="tester-key-input" type="password" class="tester-input" placeholder="請輸入測試者金鑰..." autocomplete="off" />
+              <button id="btn-tester-verify" class="primary-btn">解鎖權限</button>
+            </div>
+          </div>
+
+          <div id="tester-panel" class="tester-panel hidden">
+            <div class="tester-status-bar">
+              <span>🛠️ 測試者權限已啟用</span>
+              <button id="btn-tester-disable" class="danger-link">關閉權限</button>
+            </div>
+            <div class="tester-actions-grid">
+              <button id="btn-test-units" class="secondary-btn">🔓 解鎖全部 11 兵種</button>
+              <button id="btn-test-stages" class="secondary-btn">🗺️ 解鎖全部 21 關卡</button>
+              <button id="btn-test-res" class="secondary-btn">🎖️ +50 勳章 & +30 軍備點</button>
+              <button id="btn-test-maxvet" class="secondary-btn">✦ 全部兵種滿階 Lv.5</button>
+              <button id="btn-test-battle" class="secondary-btn">💰 戰場 +5000 軍費 / 清冷卻</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -61,6 +61,7 @@ class GameEngine {
       levelStars: p.levelStars || {},
       stageStars: p.stageStars || {},
       bestEndlessWave: p.bestEndlessWave || 0,
+      tutorialDone: !!p.tutorialDone,
     };
   }
 
@@ -555,6 +556,79 @@ class GameEngine {
     this.startLoop();
   }
 
+  startTutorial() {
+    const cfg = window.WWIIStick.CONFIG;
+    this.state = this.createEmptyState();
+    this.state.level = {
+      id: 0,
+      name: '第 0 關：盟軍新兵實戰演練',
+      theme: 'beach',
+      terrainLabel: '🎖️ 新兵訓練營',
+      terrainDesc: '依照畫面頂部指揮官指引，快速上手徵兵、佔旗、手控射擊與火力支援！',
+      goldStart: 320,
+      enemyBunkerHp: 620,
+      aiInterval: 6.8,
+      allowedUnits: ['rifleman'],
+      enemyIncomeMult: 0.75,
+      rewardPoints: 2,
+      rewardMedals: 3,
+      trenches: [680, 1260, 1840],
+      flags: [740, 1320, 1900],
+    };
+    this.state.subStage = 1;
+    this.state.isTutorial = true;
+    this.state.tutorialStep = 0;
+    this.state.tutorialUsedSkill = false;
+    this.state.gold = 320;
+    this.state.enemyGold = 120;
+    this.state.running = true;
+    this.state.paused = false;
+    this.state.allyBunker.hp = 1600;
+    this.state.allyBunker.maxHp = 1600;
+    this.state.enemyBunker.hp = 620;
+    this.state.enemyBunker.maxHp = 620;
+    this.state.trenches = this.state.level.trenches.map((x) => ({ x, halfWidth: 52 }));
+    this.state.flags = this.state.level.flags.map((x, idx) => ({
+      id: idx,
+      x,
+      progress: idx === 2 ? -65 : 0,
+      owner: idx === 2 ? 'enemy' : 'neutral',
+    }));
+
+    this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 120);
+    this.spawnUnit('rifleman', 'enemy', 1420);
+
+    this.onStateChange('level_start', this.state);
+    this.onStateChange('tutorial_step', 0);
+    this.sound.startBGM();
+    this.startLoop();
+  }
+
+  updateTutorialProgress() {
+    const s = this.state;
+    if (!s.isTutorial || s.result) return;
+    let nextStep = s.tutorialStep || 0;
+
+    if (nextStep === 0 && s.stats.spawned >= 2) {
+      nextStep = 1;
+    }
+    if (nextStep === 1 && s.flags.some((f) => f.owner === 'ally')) {
+      nextStep = 2;
+    }
+    if (nextStep === 2 && s.controlledUnitId) {
+      nextStep = 3;
+    }
+    if (nextStep === 3 && s.tutorialUsedSkill) {
+      nextStep = 4;
+    }
+
+    if (nextStep !== s.tutorialStep) {
+      s.tutorialStep = nextStep;
+      this.sound.playFlagCapture(true);
+      this.onStateChange('tutorial_step', nextStep);
+    }
+  }
+
   jumpCamera(target) {
     const cfg = window.WWIIStick.CONFIG;
     const maxCam = Math.max(0, cfg.WORLD_WIDTH - this.canvas.width);
@@ -576,7 +650,16 @@ class GameEngine {
       const rawDt = Math.min(0.05, (now - this.lastTimestamp) / 1000);
       this.lastTimestamp = now;
       if (this.state.running && !this.state.paused && !this.state.result) {
-        this.update(rawDt * this.state.speed);
+        if ((this.state.hitStopTimer || 0) > 0) {
+          this.state.hitStopTimer = Math.max(0, this.state.hitStopTimer - rawDt);
+        } else {
+          let timeScale = this.state.speed;
+          if ((this.state.slowMoTimer || 0) > 0) {
+            this.state.slowMoTimer = Math.max(0, this.state.slowMoTimer - rawDt);
+            timeScale *= 0.36;
+          }
+          this.update(rawDt * timeScale);
+        }
       }
       this.renderer.render(this.state);
       this.rafId = requestAnimationFrame(tick);
@@ -685,6 +768,7 @@ class GameEngine {
 
     s.pendingSkill = null;
     s.gold -= skill.cost;
+    if (s.isTutorial) s.tutorialUsedSkill = true;
     const supportLvl = this.saveData.upgrades.support || 0;
     const cdScale = Math.max(0.5, 1 - supportLvl * 0.08);
     s.skillCooldowns[skillId] = skill.cooldown * cdScale;
@@ -1117,6 +1201,7 @@ class GameEngine {
     const cfg = window.WWIIStick.CONFIG;
     s.time += dt;
     s.shake = Math.max(0, s.shake - dt * 28);
+    s.skyFlash = Math.max(0, (s.skyFlash || 0) - dt * 2.6);
 
     // Cooldowns
     for (const key of Object.keys(s.unitCooldowns)) {
@@ -1139,6 +1224,7 @@ class GameEngine {
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
+    this.updateTutorialProgress();
     this.checkWinLoss();
   }
 
@@ -1214,7 +1300,17 @@ class GameEngine {
     const lvl = s.level;
 
     // Endless Survival wave progression
-    if (s.isEndless) {
+    if (s.isTutorial) {
+      if (win) {
+        stars = 3;
+        if (!this.saveData.tutorialDone) {
+          this.saveData.tutorialDone = true;
+          earnedPoints = 2;
+          earnedMedals = 3;
+          this.saveData.upgradePoints += earnedPoints;
+        }
+      }
+    } else if (s.isEndless) {
       s.waveTimer -= dt;
       if (s.waveTimer <= 0) {
         s.endlessWave++;
@@ -2854,7 +2950,8 @@ class GameEngine {
     });
     if (s.craters.length > 26) s.craters.shift();
     this.sound.playExplosion(p.type === 'artillery' || p.type === 'shell');
-    s.shake = Math.max(s.shake, p.type === 'artillery' ? 9 : 6);
+    s.shake = Math.max(s.shake, p.type === 'artillery' ? 9.5 : 6);
+    s.skyFlash = Math.max(s.skyFlash || 0, p.type === 'artillery' || p.type === 'shell' ? 0.92 : 0.45);
   }
 
   applyDamageToUnit(
@@ -2911,6 +3008,23 @@ class GameEngine {
     if (attackerId) unit.lastAttackerId = attackerId;
     if (!unit.isArmored && knockVx) {
       unit.vxKnock += knockVx;
+    }
+
+    // Commercial game-feel Hit-Stop & Kill-Cam Slow-Mo on high-impact kills!
+    if (unit.hp <= 0) {
+      if (unit.isBoss) {
+        this.state.hitStopTimer = 0.09;
+        this.state.slowMoTimer = 0.72;
+        this.state.skyFlash = 1.0;
+        this.state.shake = Math.max(this.state.shake, 16);
+      } else if (unit.type === 'tank') {
+        this.state.hitStopTimer = Math.max(this.state.hitStopTimer || 0, 0.055);
+        this.state.skyFlash = Math.max(this.state.skyFlash || 0, 0.75);
+        this.state.shake = Math.max(this.state.shake, 11);
+      } else if (isCrit) {
+        this.state.hitStopTimer = Math.max(this.state.hitStopTimer || 0, 0.042);
+        this.state.shake = Math.max(this.state.shake, 4.5);
+      }
     }
 
     // Impact hit particles
@@ -3082,7 +3196,17 @@ class GameEngine {
     let earnedMedals = 0;
     let stars = 0;
 
-    if (s.isEndless) {
+    if (s.isTutorial) {
+      if (win) {
+        stars = 3;
+        if (!this.saveData.tutorialDone) {
+          this.saveData.tutorialDone = true;
+          earnedPoints = 2;
+          earnedMedals = 3;
+          this.saveData.upgradePoints += earnedPoints;
+        }
+      }
+    } else if (s.isEndless) {
       if (s.endlessWave > (this.saveData.bestEndlessWave || 0)) {
         this.saveData.bestEndlessWave = s.endlessWave;
       }

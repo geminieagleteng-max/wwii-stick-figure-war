@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=airdrop1" />
+  <link rel="stylesheet" href="styles.css?v=phase2v1" />
 </head>
 <body>
   <div id="game-shell">
@@ -77,6 +77,24 @@
 
       <!-- Tactical Spacebar Pause Banner -->
       <div id="tactical-pause-banner" class="hidden">⏸ 戰術暫停中 • 按 Space 繼續戰鬥</div>
+
+      <!-- Interactive Bootcamp Tutorial Guide HUD -->
+      <div id="tutorial-hud" class="tutorial-hud hidden">
+        <span id="tutorial-step-badge" class="tutorial-step-badge">步驟 1 / 5</span>
+        <span id="tutorial-step-text" class="tutorial-step-text">點擊下方「步兵 (1)」或「工兵 (2)」徵召部隊！</span>
+      </div>
+
+      <!-- Mobile / Touch Virtual Control Pad (shown when controlling a unit on touch devices) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="touch-move-group">
+          <button id="btn-touch-left" class="touch-pad-btn" aria-label="向左移動">◀</button>
+          <button id="btn-touch-right" class="touch-pad-btn" aria-label="向右移動">▶</button>
+        </div>
+        <div class="touch-action-group">
+          <button id="btn-touch-fire" class="touch-pad-btn touch-fire-btn">🔥 開火</button>
+          <button id="btn-touch-release" class="touch-pad-btn touch-release-btn">✕ 解除</button>
+        </div>
+      </div>
 
       <!-- In-Battle Commander Radio Telegram Dispatch -->
       <div id="radio-telegram" class="radio-telegram hidden">
@@ -227,10 +245,16 @@
                 <span class="hq-btn-text"><strong>無盡全球榜</strong><small>Google 玩家戰績排行</small></span>
               </button>
             </div>
-            <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
-              <span class="hq-btn-icon">📖</span>
-              <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
-            </button>
+            <div class="title-sub-row">
+              <button id="btn-start-tutorial" class="hq-btn hq-btn-tutorial">
+                <span class="hq-btn-icon">🎯</span>
+                <span class="hq-btn-text"><strong>新兵實戰演練</strong><small id="tutorial-btn-sub">完成送 +3 勳章</small></span>
+              </button>
+              <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
+                <span class="hq-btn-icon">📖</span>
+                <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -659,15 +683,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=airdrop1"></script>
-  <script defer src="src/audio.js?v=airdrop1"></script>
-  <script defer src="src/menu_bg.js?v=airdrop1"></script>
-  <script defer src="src/cutscene.js?v=airdrop1"></script>
-  <script defer src="src/renderer.js?v=airdrop1"></script>
-  <script defer src="src/engine.js?v=airdrop1"></script>
-  <script defer src="src/cloud.js?v=airdrop1"></script>
-  <script defer src="src/gacha_anim.js?v=airdrop1"></script>
-  <script defer src="src/ui.js?v=airdrop1"></script>
-  <script defer src="src/main.js?v=airdrop1"></script>
+  <script defer src="src/config.js?v=phase2v1"></script>
+  <script defer src="src/audio.js?v=phase2v1"></script>
+  <script defer src="src/menu_bg.js?v=phase2v1"></script>
+  <script defer src="src/cutscene.js?v=phase2v1"></script>
+  <script defer src="src/renderer.js?v=phase2v1"></script>
+  <script defer src="src/engine.js?v=phase2v1"></script>
+  <script defer src="src/cloud.js?v=phase2v1"></script>
+  <script defer src="src/gacha_anim.js?v=phase2v1"></script>
+  <script defer src="src/ui.js?v=phase2v1"></script>
+  <script defer src="src/main.js?v=phase2v1"></script>
 </body>
 </html>

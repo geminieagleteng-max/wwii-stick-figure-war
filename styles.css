@@ -2998,6 +2998,106 @@ body {
   50% { opacity: 1; }
 }
 
+/* === Interactive Bootcamp Tutorial HUD & Button === */
+.hq-btn-tutorial {
+  background: linear-gradient(180deg, #324a5e 0%, #1d2d3b 100%);
+  border-color: #60a5fa;
+  color: #eff6ff;
+}
+
+.hq-btn-tutorial:hover {
+  background: linear-gradient(180deg, #3e5e78 0%, #24384a 100%);
+  border-color: #93c5fd;
+}
+
+.tutorial-hud {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(14, 22, 30, 0.92);
+  border: 1.5px solid #60a5fa;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(96, 165, 250, 0.25);
+  backdrop-filter: blur(6px);
+  max-width: 92vw;
+}
+
+.tutorial-step-badge {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tutorial-step-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f3f4f6;
+}
+
+/* === Mobile / Touch Virtual Control Pad === */
+.touch-controls {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 18;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.touch-move-group,
+.touch-action-group {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-pad-btn {
+  min-width: 58px;
+  height: 54px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(212, 166, 74, 0.7);
+  background: rgba(16, 22, 18, 0.78);
+  color: #f5f1e2;
+  font-size: 20px;
+  font-weight: 900;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.touch-pad-btn:active {
+  transform: scale(0.94);
+  background: rgba(212, 166, 74, 0.35);
+}
+
+.touch-fire-btn {
+  padding: 0 18px;
+  font-size: 15px;
+  border-color: #ef4444;
+  background: rgba(153, 27, 27, 0.85);
+}
+
+.touch-release-btn {
+  padding: 0 12px;
+  font-size: 13px;
+  border-color: rgba(156, 163, 175, 0.6);
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

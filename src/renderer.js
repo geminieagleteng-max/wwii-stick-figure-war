@@ -28,7 +28,7 @@ class BattlefieldRenderer {
       ctx.translate(sx, sy);
     }
 
-    this.drawSkyAndParallax(ctx, width, height, groundY, state.cameraX, state.time, theme);
+    this.drawSkyAndParallax(ctx, width, height, groundY, state.cameraX, state.time, theme, state.skyFlash || 0);
 
     ctx.save();
     ctx.translate(-state.cameraX, 0);
@@ -38,8 +38,8 @@ class BattlefieldRenderer {
     this.drawDynamicCraters(ctx, groundY, state.craters, state.cameraX, width);
     this.drawTrenchesBack(ctx, groundY, state.trenches);
     this.drawFlags(ctx, groundY, state.flags, state.time, state.level);
-    this.drawBunker(ctx, state.allyBunker, groundY, true);
-    this.drawBunker(ctx, state.enemyBunker, groundY, false);
+    this.drawBunker(ctx, state.allyBunker, groundY, true, state.time);
+    this.drawBunker(ctx, state.enemyBunker, groundY, false, state.time);
 
     // Depth-sort corpses, tank wrecks, and units back-to-front by zOffset
     const sortedCorpses = [...state.corpses].sort((a, b) => (a.zOffset || 0) - (b.zOffset || 0));
@@ -169,7 +169,7 @@ class BattlefieldRenderer {
     }
   }
 
-  drawSkyAndParallax(ctx, width, height, groundY, cameraX, time, theme = 'ruins') {
+  drawSkyAndParallax(ctx, width, height, groundY, cameraX, time, theme = 'ruins', skyFlash = 0) {
     // 1. Theme-matched sky gradient
     const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
     if (theme === 'beach') {
@@ -522,6 +522,55 @@ class BattlefieldRenderer {
       ctx.beginPath();
       ctx.ellipse(cx, cy, 100, 22, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 9. Near-ground fast parallax silhouettes (0.58x camera speed for 3D depth)
+    const nearSpan = 460;
+    const nearOff = -(cameraX * 0.58) % nearSpan;
+    ctx.save();
+    ctx.fillStyle = theme === 'snow' ? 'rgba(34, 42, 48, 0.55)' : 'rgba(22, 20, 18, 0.58)';
+    ctx.strokeStyle = 'rgba(26, 24, 21, 0.65)';
+    for (let x = nearOff - nearSpan; x < width + nearSpan; x += nearSpan) {
+      // Distant ruined halftrack / truck silhouette
+      ctx.beginPath();
+      ctx.moveTo(x + 40, groundY);
+      ctx.lineTo(x + 44, groundY - 14);
+      ctx.lineTo(x + 76, groundY - 14);
+      ctx.lineTo(x + 82, groundY - 22);
+      ctx.lineTo(x + 104, groundY - 22);
+      ctx.lineTo(x + 112, groundY - 10);
+      ctx.lineTo(x + 124, groundY - 10);
+      ctx.lineTo(x + 126, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shattered low concrete wall + jagged rebar
+      ctx.beginPath();
+      ctx.moveTo(x + 250, groundY);
+      ctx.lineTo(x + 254, groundY - 26);
+      ctx.lineTo(x + 278, groundY - 18);
+      ctx.lineTo(x + 305, groundY - 30);
+      ctx.lineTo(x + 326, groundY - 14);
+      ctx.lineTo(x + 334, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fence posts along near ridge
+      ctx.lineWidth = 2;
+      for (let p = 0; p < 3; p++) {
+        const fx = x + 370 + p * 26;
+        ctx.beginPath();
+        ctx.moveTo(fx, groundY);
+        ctx.lineTo(fx + (p % 2 === 0 ? 2 : -3), groundY - 18);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 10. Dynamic artillery / explosion sky illumination flash
+    if (skyFlash > 0.02) {
+      ctx.fillStyle = `rgba(255, 224, 150, ${(Math.min(1, skyFlash) * 0.24).toFixed(3)})`;
+      ctx.fillRect(0, 0, width, groundY);
     }
   }
 
@@ -1040,7 +1089,7 @@ class BattlefieldRenderer {
     }
   }
 
-  drawBunker(ctx, bunker, groundY, isAlly) {
+  drawBunker(ctx, bunker, groundY, isAlly, bunkerTime = 0) {
     const x = bunker.x;
     const dir = isAlly ? 1 : -1;
     const hpRatio = Math.max(0, bunker.hp / bunker.maxHp);
@@ -1113,15 +1162,85 @@ class BattlefieldRenderer {
     ctx.textAlign = 'center';
     ctx.fillText(isAlly ? '★' : '✚', 0, -21);
 
-    // Battle damage cracks
-    if (hpRatio < 0.65) {
-      ctx.strokeStyle = '#171917';
-      ctx.lineWidth = 2;
+    // Multi-stage destructible bunker damage visuals (cracks, scorch, rebar, smoke & fire!)
+    if (hpRatio < 0.75) {
+      // Stage 1: Blast scorch marks & structural cracks
+      ctx.fillStyle = 'rgba(12, 11, 10, 0.45)';
       ctx.beginPath();
-      ctx.moveTo(-22, -72);
+      ctx.ellipse(dir * 20, -44, 18, 12, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#151715';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -74);
       ctx.lineTo(-10, -46);
       ctx.lineTo(-24, -22);
+      ctx.moveTo(26, -74);
+      ctx.lineTo(18, -52);
+      ctx.lineTo(34, -30);
       ctx.stroke();
+    }
+
+    if (hpRatio < 0.45) {
+      // Stage 2: Heavy rubble damage, exposed bent steel rebar & rising dark smoke
+      ctx.fillStyle = '#242523';
+      ctx.beginPath();
+      ctx.moveTo(-58, -86);
+      ctx.lineTo(-34, -86);
+      ctx.lineTo(-42, -72);
+      ctx.lineTo(-56, -74);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bent rebar rods jutting out of damaged roof
+      ctx.strokeStyle = '#332924';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-48, -80);
+      ctx.lineTo(-56, -98);
+      ctx.moveTo(-40, -82);
+      ctx.lineTo(-32, -97);
+      ctx.stroke();
+
+      // Animated rising dark smoke plumes
+      const t = bunkerTime || 0;
+      for (let s = 0; s < 4; s++) {
+        const phase = (t * 0.75 + s * 0.25) % 1;
+        const sx = -18 + s * 14 + Math.sin(t * 2.5 + s) * 10;
+        const sy = -76 - phase * 68;
+        const sr = 9 + phase * 18;
+        ctx.fillStyle = `rgba(24, 22, 20, ${((1 - phase) * 0.55).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Flickering interior fire glowing from firing slit
+      const flick = 0.7 + Math.sin(t * 19) * 0.3;
+      ctx.fillStyle = `rgba(255, 120, 28, ${(0.75 * flick).toFixed(2)})`;
+      ctx.fillRect(dir > 0 ? 8 : -42, -53, 34, 8);
+    }
+
+    if (hpRatio < 0.22) {
+      // Stage 3: Critical structural fire & roaring flames on roof!
+      const t = bunkerTime || 0;
+      for (let f = 0; f < 3; f++) {
+        const fx = -26 + f * 24;
+        const fh = 16 + Math.sin(t * 22 + f * 2.1) * 7;
+        ctx.fillStyle = 'rgba(255, 92, 18, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 9, -84);
+        ctx.quadraticCurveTo(fx, -84 - fh * 1.3, fx + 9, -84);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 4, -84);
+        ctx.quadraticCurveTo(fx, -84 - fh * 0.75, fx + 4, -84);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     ctx.restore();

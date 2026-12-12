@@ -193,4 +193,103 @@
   });
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // === Mobile / Touch Camera Pan, Tap & Virtual Control Pad ===
+  let touchDragActive = false;
+  let touchStartX = 0;
+  let touchCamStart = 0;
+  let touchMoved = false;
+
+  canvas.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      syncMousePos(t.clientX, t.clientY);
+      touchDragActive = true;
+      touchStartX = t.clientX;
+      touchCamStart = engine.state.cameraX;
+      touchMoved = false;
+    },
+    { passive: true }
+  );
+
+  canvas.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!touchDragActive || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      syncMousePos(t.clientX, t.clientY);
+      const dx = t.clientX - touchStartX;
+      if (Math.abs(dx) > 8) {
+        touchMoved = true;
+        if (!engine.state.controlledUnitId) {
+          const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - canvas.width);
+          engine.state.cameraX = Math.max(0, Math.min(maxCam, touchCamStart - dx));
+        }
+      }
+    },
+    { passive: true }
+  );
+
+  canvas.addEventListener('touchend', (e) => {
+    if (!touchDragActive) return;
+    touchDragActive = false;
+    if (!touchMoved && e.changedTouches && e.changedTouches[0]) {
+      const t = e.changedTouches[0];
+      syncMousePos(t.clientX, t.clientY);
+      engine.handleCanvasClick(t.clientX, t.clientY);
+    }
+  });
+
+  function bindHoldButton(id, onDown, onUp) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const start = (e) => {
+      e.preventDefault();
+      onDown();
+    };
+    const end = (e) => {
+      e.preventDefault();
+      onUp();
+    };
+    btn.addEventListener('touchstart', start, { passive: false });
+    btn.addEventListener('touchend', end, { passive: false });
+    btn.addEventListener('touchcancel', end, { passive: false });
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('mouseup', end);
+    btn.addEventListener('mouseleave', onUp);
+  }
+
+  bindHoldButton(
+    'btn-touch-left',
+    () => {
+      engine.keys['KeyA'] = true;
+    },
+    () => {
+      engine.keys['KeyA'] = false;
+    }
+  );
+  bindHoldButton(
+    'btn-touch-right',
+    () => {
+      engine.keys['KeyD'] = true;
+    },
+    () => {
+      engine.keys['KeyD'] = false;
+    }
+  );
+  bindHoldButton(
+    'btn-touch-fire',
+    () => {
+      engine.isMouseFiring = true;
+    },
+    () => {
+      engine.isMouseFiring = false;
+    }
+  );
+  const btnTouchRelease = document.getElementById('btn-touch-release');
+  if (btnTouchRelease) {
+    btnTouchRelease.addEventListener('click', () => engine.releaseControl());
+  }
 })();

@@ -2421,20 +2421,35 @@ class GameEngine {
       // === Infantry Behavior Trait AI Overrides ===
       const traitMode = u.traitDef ? u.traitDef.aiMode : null;
       if (traitMode && u.faction === 'ally' && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler') {
-        // 1. Timid: flee backward when HP < 40% or enemy closes within 95px; otherwise seek nearest trench!
+        // 1. Timid: flee smoothly with hysteresis when HP < 45% or enemy closes within 95px;
+        //    seek & hold nearest trench ONLY when enemy is in combat proximity (never pull back on empty advance!)
         if (traitMode === 'timid') {
-          const hpLow = u.hp / u.maxHp < 0.4;
+          u.fleeTimer = Math.max(0, (u.fleeTimer || 0) - dt);
+          const hpLow = u.hp / u.maxHp < 0.45;
           const tooClose = target && target.kind === 'unit' && targetDist < 95;
-          if ((hpLow || tooClose) && u.x > cfg.ALLY_BUNKER_X + 90) {
+          if (tooClose) u.fleeTimer = 1.15;
+
+          if ((hpLow || u.fleeTimer > 0) && u.x > cfg.ALLY_BUNKER_X + 90) {
             u.facing = -1;
             u.x -= moveSpeed * 1.18 * dt;
             u.isMoving = true;
             this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
             continue;
           }
-          if (!u.inTrench && s.trenches.length > 0) {
+
+          const enemyInCombatRange = target && targetDist <= effectiveRange + 130;
+          if (enemyInCombatRange && s.trenches.length > 0) {
+            if (settledTrench) {
+              // Hold cover firmly inside trench and fire at enemy!
+              u.facing = target.x >= u.x ? 1 : -1;
+              u.isMoving = false;
+              if (canFireNow && targetDist <= effectiveRange && meetsMinRange && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+                this.fireUnitWeapon(u, target, false);
+              }
+              continue;
+            }
             const nearT = [...s.trenches].sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
-            if (nearT && Math.abs(nearT.x - u.x) < 210 && Math.abs(nearT.x - u.x) > 14) {
+            if (nearT && Math.abs(nearT.x - u.x) < 190 && Math.abs(nearT.x - u.x) > 10) {
               u.facing = nearT.x > u.x ? 1 : -1;
               u.x += u.facing * moveSpeed * dt;
               u.isMoving = true;

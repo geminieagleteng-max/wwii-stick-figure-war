@@ -116,6 +116,11 @@ class GameUI {
       guidePaneEnc: document.getElementById('guide-pane-enc'),
       guidePaneManual: document.getElementById('guide-pane-manual'),
       unitHoverCard: document.getElementById('unit-hover-card'),
+      encDetailModal: document.getElementById('enc-detail-modal'),
+      encModalTitle: document.getElementById('enc-modal-title'),
+      encModalSubtitle: document.getElementById('enc-modal-subtitle'),
+      encModalBody: document.getElementById('enc-modal-body'),
+      btnCloseEncModal: document.getElementById('btn-close-enc-modal'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -552,6 +557,18 @@ class GameUI {
         this.renderPsychEncyclopedia();
       });
     });
+
+    if (this.el.btnCloseEncModal && this.el.encDetailModal) {
+      this.el.btnCloseEncModal.addEventListener('click', () => {
+        this.el.encDetailModal.classList.add('hidden');
+        this.engine.sound.playClick();
+      });
+      this.el.encDetailModal.addEventListener('click', (e) => {
+        if (e.target === this.el.encDetailModal) {
+          this.el.encDetailModal.classList.add('hidden');
+        }
+      });
+    }
 
     // Unified Task Force Squad Panorama drag-and-drop listeners
     if (this.el.squadPanoramaWrap) {
@@ -1055,61 +1072,85 @@ class GameUI {
         cat: 'stress',
         catLabel: '⚡ 急性戰逃反應',
         science: '長期暴露於砲擊與狙擊威脅下，交感神經鎖定在高度喚醒（Hyperarousal）狀態，對微小動靜極度敏感，但會加速消耗認知與體力儲備。',
+        history: '二戰前線常流傳「Stay alert, stay alive（保持警覺才能活命）」。士兵能憑砲彈呼嘯的音高瞬間判斷落點，但連續數週無法放鬆的代價是嚴重失眠、手部顫抖與提前耗竭。',
+        synergy: '推薦搭配「狙擊手／反戰車步槍兵」＋「鷹眼／高挑」，打造超遠距離先手秒殺防線。',
       },
       acute_panic: {
         cat: 'stress',
         catLabel: '⚡ 急性戰逃反應',
         science: '二戰稱為「急性作戰壓力反應（CSR）」，由杏仁核驅動強烈求生逃避。軍醫發現若於前線採 PIES 原則介入，多數士兵可恢復作戰能力。',
+        history: '二戰軍醫拋棄了一戰「懦夫罪」的污名，建立 PIES 療法（前線鄰近 Proximity、即時 Immediacy、期待歸隊 Expectancy），讓許多恐慌撤退的士兵在短暫休整後重返陣地。',
+        synergy: '推薦搭配「狙擊手／步兵」＋「矮小」，躲在塹壕裡打帶跑，殘血自動拉退保命極難陣亡。',
       },
       berserk: {
         cat: 'stress',
         catLabel: '⚡ 急性戰逃反應',
         science: '精神科醫師 Jonathan Shay (1994) 指出：當極端恐懼或喪友悲痛突破臨界點時，會反轉為喪失自我保護意識的「狂暴解離（Berserk）」狀態。',
+        history: '從古希臘《伊利亞德》到二戰太平洋與歐洲戰場，軍方皆記錄過平時溫和的士兵在目睹摯友陣亡後，無視機槍掃射孤身衝毀敵方碉堡的極端心理反轉現象。',
+        synergy: '推薦搭配「火焰噴射兵／突擊兵」＋「壯胖／鋼鐵體魄」，用高血量撐起殘血狂加速爆發！',
       },
       tunnel_vision: {
         cat: 'cognitive',
         catLabel: '🎯 認知注意偏移',
         science: '高腎上腺素分泌引發「知覺隧道化（Perceptual Tunneling）」，使周邊視覺收縮、注意力死鎖於單一威脅目標，同時忽略側翼與掩體。',
+        history: '戰場心理學實驗顯示，心率飆破 175 BPM 時，人類周邊視野會縮窄高達 70%，只看得見準星前的敵人，這也是為何新兵在激烈交火時常忘記躲回掩體。',
+        synergy: '推薦搭配「狙擊手／火箭筒兵」＋「鷹眼／天生神力」，追求極限暴擊與破甲一擊必殺。',
       },
       fatalism: {
         cat: 'cognitive',
         catLabel: '🎯 認知注意偏移',
         science: '面對無差別砲彈的隨機死亡，二戰士兵普遍透過「每顆子彈都有名字」的宿命論放棄控制錯覺，藉此緩解癱瘓性的慢性焦慮。',
+        history: '盟軍老兵最常掛在嘴邊的一句話就是「If your number is up, it is up（該輪到你時躲也躲不掉）」，這種認知重評能讓士兵在砲火轟炸下仍冷靜裝填開火。',
+        synergy: '推薦搭配「重機槍兵／迫擊砲手」＋「矮小／鋼鐵體魄」，站樁免疫壓制穩如泰山。',
       },
       thousand_yard: {
         cat: 'cognitive',
         catLabel: '🎯 認知注意偏移',
         science: '二戰最具代表性的創傷解離表徵「千碼凝視」：長期目睹慘劇後大腦啟動情感麻木保護機制，眼神失焦、情緒平坦但對砲火無動於衷。',
+        history: '戰地畫家 Tom Lea 於 1944 年貝里琉戰役畫下著名的《兩千碼凝視》，生動記錄了一名陸戰隊員在極度創傷後靈魂抽離、對周遭爆炸毫無反應的空洞雙眼。',
+        synergy: '推薦搭配「重機槍兵／步兵」＋「跛腳」，將射擊散布壓到極致精準且完全不怕擊退。',
       },
       unit_cohesion: {
         cat: 'social',
         catLabel: '🤝 群體道德動力',
         science: 'Samuel Stouffer (1949)《美國士兵》核心結論：班排同袍間的「初級群體凝聚力」是對抗戰場崩潰最強大的心理護盾。',
+        history: '二戰美軍發現：隨意將單獨補充兵塞進陌生部隊會導致精神崩潰率暴增；反之，一起受訓並肩作戰的同袍連隊即使深陷包圍仍能維持驚人戰鬥力。',
+        synergy: '推薦搭配「步兵／突擊兵／徵召新兵」人海推進，成群結隊觸發高額攻防加成！',
       },
       fear_of_shame: {
         cat: 'social',
         catLabel: '🤝 群體道德動力',
         science: 'Stouffer 調查顯示，前線士兵冒死衝鋒的首要動機往往不是口號，而是極度害怕在身旁戰友面前顯得懦弱、失去群體認同。',
+        history: '在《美國士兵》大規模問卷中，超過半數前線老兵坦言「最怕讓身邊兄弟失望」，社會歸屬感與榮譽感往往比軍法懲處更能驅使部隊躍出塹壕。',
+        synergy: '推薦搭配「突擊兵／手榴彈兵」＋「耐力健將」，高速突貫撕裂敵方前排防線。',
       },
       kill_resistance: {
         cat: 'social',
         catLabel: '🤝 群體道德動力',
         science: 'S.L.A. Marshall (1947) 與 Dave Grossman (1995) 指出人類對殺害同類具深層本能抗拒，常轉而透過搶點、補給與掩護來履行職責。',
+        history: 'Marshall 訪談二戰步兵後提出：許多士兵在近距離交火時會刻意抬高槍口或轉而協助搬運彈藥、搶救傷患，顯示人性底層對奪命存在極強阻力。',
+        synergy: '推薦搭配「戰地工兵／戰壕斥候」＋「纖瘦」，把佔旗速度拉到極限快速搶光 3 座據點！',
       },
       altruism: {
         cat: 'social',
         catLabel: '🤝 群體道德動力',
         science: '在高度同袍認同與集體危機下誘發的「戰地利他主義」，促使個體主動站上最危險的前線位置為隊友吸收火力。',
+        history: '無數二戰榮譽勳章得主的共通點，都是在危急關頭本能地替同袍擋下破片或留守殿後，展現極端壓力下人性最光輝的自我犧牲。',
+        synergy: '推薦搭配「火焰噴射兵／步兵」＋「壯胖／鋼鐵體魄」，成為幫後排狙擊與迫擊砲撐傘的肉盾！',
       },
       battle_fatigue: {
         cat: 'exhaustion',
         catLabel: '🧊 耗竭與極端適應',
         science: 'Swank & Marchand (1946) 追蹤諾曼第步兵發現，98% 士兵在持續 60 天戰鬥後都會陷入身心耗竭，動作遲緩但極度依賴掩體求生。',
+        history: 'Swank 與 Marchand 劃分出戰場耗竭三階段：初戰緊張 → 30 天達到「最高戰力老兵期」 → 60 天後進入反應遲緩、只想緊貼地面的情感耗竭期。',
+        synergy: '推薦搭配「重機槍兵／步兵」＋「矮小」，在塹壕裡化身為超難拔除的釘子戶。',
       },
       desensitized: {
         cat: 'exhaustion',
         catLabel: '🧊 耗竭與極端適應',
         science: '對應 Swank & Marchand 與 Grossman 討論的「2% 特例」：極少數面對暴力毫無常規心理障礙的冷酷老兵，展現極高殺傷效率。',
+        history: '這 2% 的士兵在 60 天殘酷戰役後仍不會出現常規精神崩潰，但在戰場心理學視角下，他們並非「超級英雄」，而是缺乏常人同理恐懼煞車的極端人格。',
+        synergy: '推薦搭配「突擊兵／狙擊手／戰壕斥候」＋「天生神力／鷹眼」，邊拉打邊收割全場！',
       },
     };
 
@@ -1117,7 +1158,7 @@ class GameUI {
     this.el.psychEncGrid.innerHTML = '';
 
     for (const def of Object.values(window.WWIIStick.PSYCH_FLAGS)) {
-      const meta = catMeta[def.id] || { cat: 'stress', catLabel: '戰場心理', science: '' };
+      const meta = catMeta[def.id] || { cat: 'stress', catLabel: '戰場心理', science: '', history: '', synergy: '' };
       if (filter !== 'all' && meta.cat !== filter) continue;
       const owned = this.engine.getFlagOwned('psych', def.id);
       const card = document.createElement('div');
@@ -1137,10 +1178,58 @@ class GameUI {
           <div class="trait-cons">－ 遊戲代價：${def.cons}</div>
           <div style="color:#fde047;">💬 戰場氣泡：「${def.bubble}」</div>
         </div>
-        ${owned > 0 ? `<span class="enc-owned-pill">✓ 特質庫已收藏（${owned} 個）</span>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+          ${owned > 0 ? `<span class="enc-owned-pill">✓ 已收藏 (${owned})</span>` : '<span></span>'}
+          <span class="enc-click-hint">點擊查看深度檔案 ▸</span>
+        </div>
       `;
+      card.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.openEncDetailModal(def, meta, owned);
+      });
       this.el.psychEncGrid.appendChild(card);
     }
+  }
+
+  openEncDetailModal(def, meta, owned) {
+    if (!this.el.encDetailModal) return;
+    if (this.el.encModalTitle) {
+      this.el.encModalTitle.innerHTML = `${def.icon} ${def.name} <small style="color:${def.color};font-size:14px;">[${def.rarity}]</small>`;
+    }
+    if (this.el.encModalSubtitle) {
+      this.el.encModalSubtitle.textContent = `${def.enName || ''} • ${meta.catLabel}`;
+    }
+    if (this.el.encModalBody) {
+      this.el.encModalBody.innerHTML = `
+        <div class="enc-modal-block">
+          <h4>🔬 心理學與神經科學原理</h4>
+          <p>${meta.science}</p>
+        </div>
+        <div class="enc-modal-block enc-quote-block">
+          <h4>📜 二戰歷史脈絡與前線寫照</h4>
+          <p>${meta.history}</p>
+        </div>
+        <div class="enc-modal-block">
+          <h4>🎮 本遊戲 AI 狀態機與數值轉譯</h4>
+          <p>
+            <span style="color:#86efac;font-weight:700;">＋ 正面效應：</span>${def.pros}<br/>
+            <span style="color:#fca5a5;font-weight:700;">－ 負面代價：</span>${def.cons}<br/>
+            <span style="color:#fde047;font-weight:700;">💬 戰場觸發氣泡：</span>「${def.bubble}」
+          </p>
+        </div>
+        <div class="enc-modal-block">
+          <h4>💡 戰術搭配建議（身心組合）</h4>
+          <p>${meta.synergy}</p>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-dim);">
+          <span>特質商店售價：🎖️${def.price} 勳章</span>
+          <span style="color:${owned > 0 ? '#86efac' : '#9ca3af'};font-weight:700;">
+            ${owned > 0 ? `✓ 目前庫存擁有 ${owned} 個（可至老兵營裝配）` : '尚未購買（可至「盟軍徵兵處 → 身心特質商店」刷新取得）'}
+          </span>
+        </div>
+      `;
+    }
+    this.el.encDetailModal.classList.remove('hidden');
   }
 
   renderRecruitCenter() {

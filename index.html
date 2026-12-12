@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=hover1" />
+  <link rel="stylesheet" href="styles.css?v=enc3" />
 </head>
 <body>
   <div id="game-shell">
@@ -772,6 +772,20 @@
       </div>
     </div>
 
+    <!-- Encyclopedia Trait Detail Dossier Modal -->
+    <div id="enc-detail-modal" class="modal-backdrop hidden">
+      <div class="modal-card enc-detail-card">
+        <div class="settings-hdr">
+          <div>
+            <h2 id="enc-modal-title">⚡ 狂暴解離</h2>
+            <div id="enc-modal-subtitle" class="enc-modal-subtitle">Combat Berserk State • 急性戰逃反應</div>
+          </div>
+          <button id="btn-close-enc-modal" class="secondary-btn" style="padding:5px 12px;">✕ 關閉</button>
+        </div>
+        <div id="enc-modal-body" class="enc-modal-body"></div>
+      </div>
+    </div>
+
     <!-- Victory / Defeat Modal -->
     <div id="result-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card">
@@ -790,15 +804,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=hover1"></script>
-  <script defer src="src/audio.js?v=hover1"></script>
-  <script defer src="src/menu_bg.js?v=hover1"></script>
-  <script defer src="src/cutscene.js?v=hover1"></script>
-  <script defer src="src/renderer.js?v=hover1"></script>
-  <script defer src="src/engine.js?v=hover1"></script>
-  <script defer src="src/cloud.js?v=hover1"></script>
-  <script defer src="src/gacha_anim.js?v=hover1"></script>
-  <script defer src="src/ui.js?v=hover1"></script>
-  <script defer src="src/main.js?v=hover1"></script>
+  <script defer src="src/config.js?v=enc3"></script>
+  <script defer src="src/audio.js?v=enc3"></script>
+  <script defer src="src/menu_bg.js?v=enc3"></script>
+  <script defer src="src/cutscene.js?v=enc3"></script>
+  <script defer src="src/renderer.js?v=enc3"></script>
+  <script defer src="src/engine.js?v=enc3"></script>
+  <script defer src="src/cloud.js?v=enc3"></script>
+  <script defer src="src/gacha_anim.js?v=enc3"></script>
+  <script defer src="src/ui.js?v=enc3"></script>
+  <script defer src="src/main.js?v=enc3"></script>
 </body>
 </html>

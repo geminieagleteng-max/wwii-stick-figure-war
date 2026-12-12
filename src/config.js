@@ -594,6 +594,20 @@ window.WWIIStick.COMMANDER_TELEGRAMS = {
   firstTank: '「我軍中型戰車已駛離基地！派步兵與醫護兵緊跟裝甲推進！」',
 };
 
+window.WWIIStick.STARTER_UNITS = ['engineer', 'rifleman'];
+
+window.WWIIStick.RECRUIT_CONFIG = {
+  singleCost: 2,
+  multiCost: 9,
+  multiCount: 5,
+  pityThreshold: 10,
+  rarities: {
+    R: { label: '精銳 R', color: '#4ade80', weight: 52, dupXp: 65, units: ['assault', 'medic', 'mg'] },
+    SR: { label: '稀有 SR', color: '#60a5fa', weight: 34, dupXp: 115, units: ['sniper', 'flamethrower', 'bazooka', 'officer'] },
+    SSR: { label: '傳說 SSR', color: '#facc15', weight: 14, dupXp: 190, units: ['mortar', 'tank'] },
+  },
+};
+
 window.WWIIStick.DIFFICULTIES = {
   easy: { id: 'easy', name: '新兵', enemyMult: 0.78, aiIntervalMult: 1.22 },
   normal: { id: 'normal', name: '老兵', enemyMult: 1.0, aiIntervalMult: 1.0 },

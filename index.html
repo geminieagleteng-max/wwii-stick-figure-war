@@ -195,25 +195,29 @@
               <span class="hq-btn-text"><strong>無盡生存防線</strong><small>最高紀錄：第 <span id="best-wave-badge">0</span> 波</small></span>
             </button>
             <div class="title-sub-row">
+              <button id="btn-go-recruit" class="hq-btn hq-btn-recruit">
+                <span class="hq-btn-icon">🎫</span>
+                <span class="hq-btn-text"><strong>盟軍徵兵處</strong><small>已解鎖 <span id="unlocked-units-badge">2</span>/11 兵種</small></span>
+              </button>
               <button id="btn-go-barracks" class="hq-btn hq-btn-secondary">
                 <span class="hq-btn-icon">🎖️</span>
                 <span class="hq-btn-text"><strong>老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></strong><small>戰功勳章：<span id="medals-badge">0</span> 枚</small></span>
               </button>
+            </div>
+            <div class="title-sub-row">
               <button id="btn-go-armory" class="hq-btn hq-btn-secondary">
                 <span class="hq-btn-icon">⚙️</span>
                 <span class="hq-btn-text"><strong>軍備升級庫</strong><small>剩餘 <span id="upgrade-points-badge">0</span> 軍備點數</small></span>
               </button>
-            </div>
-            <div class="title-sub-row">
               <button id="btn-go-leaderboard" class="hq-btn hq-btn-secondary">
                 <span class="hq-btn-icon">🏆</span>
                 <span class="hq-btn-text"><strong>無盡全球榜</strong><small>Google 玩家戰績排行</small></span>
               </button>
-              <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
-                <span class="hq-btn-icon">📖</span>
-                <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
-              </button>
             </div>
+            <button id="btn-go-guide" class="hq-btn hq-btn-secondary">
+              <span class="hq-btn-icon">📖</span>
+              <span class="hq-btn-text"><strong>戰場作戰手冊</strong><small>操作與兵種相剋</small></span>
+            </button>
           </div>
         </div>
       </section>
@@ -227,8 +231,9 @@
             <button class="diff-btn active" data-diff="normal">老兵</button>
             <button class="diff-btn" data-diff="hard">菁英</button>
           </div>
-          <div style="display:flex;gap:8px;">
-            <button class="hq-nav-btn brass-outline" data-nav="loadout">🪖 出戰編隊 (<span id="map-loadout-count">5</span>/5)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="hq-nav-btn brass-outline" data-nav="recruit">🎫 徵兵處</button>
+            <button class="hq-nav-btn brass-outline" data-nav="loadout">🪖 出戰編隊 (<span id="map-loadout-count">2</span>/5)</button>
             <button class="hq-nav-btn brass-outline" data-nav="barracks">🎖️ 老兵營 (<span id="map-medals-badge">0</span>)<span id="map-barracks-dot" class="alert-dot hidden">●</span></button>
             <button class="hq-nav-btn brass-outline" data-nav="armory">⚙️ 軍備庫 (<span id="map-points-badge">0</span> 點)</button>
           </div>
@@ -337,6 +342,49 @@
             <div class="loadout-section-hdr">💣 指揮官火力支援庫（按住拖曳至上方 Q / W 槽位）</div>
             <div id="skill-loadout-grid" class="loadout-grid"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- View 3.2: Allied Recruit Center (Gacha) -->
+      <section id="view-recruit" class="hq-view">
+        <div class="hq-topbar">
+          <button class="hq-nav-btn" data-nav="title">← 返回主封面</button>
+          <div class="hq-bar-title">🎫 盟軍徵兵處 • ALLIED RECRUITMENT</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="armory-points-pill">🎖️ 戰功勳章：<strong id="recruit-medals-badge">0</strong></div>
+            <button class="hq-nav-btn brass-outline" data-nav="loadout">🪖 前往編隊 →</button>
+          </div>
+        </div>
+        <div class="hq-content-box recruit-box">
+          <div class="recruit-banner">
+            <div class="recruit-banner-info">
+              <h2>📦 戰地精銳徵召空投箱</h2>
+              <p>初始僅開放「戰地工兵」與「步兵」，消耗 <strong>🎖️ 戰功勳章</strong> 招募其餘 9 大二戰王牌兵種！重複抽到會自動轉化為大量老兵 XP。</p>
+              <div class="recruit-rates">
+                <span style="color:#4ade80;">● 精銳 R (52%)</span>
+                <span style="color:#60a5fa;">● 稀有 SR (34%)</span>
+                <span style="color:#facc15;">● 傳說 SSR (14%)</span>
+                <span id="recruit-pity-label" class="brass-text">距離 10 抽必出新兵/SSR：還差 10 抽</span>
+              </div>
+            </div>
+            <div class="recruit-actions">
+              <button id="btn-recruit-1" class="hq-btn hq-btn-secondary recruit-draw-btn">
+                <span class="hq-btn-icon">🎫</span>
+                <span class="hq-btn-text"><strong>單次招募</strong><small>消耗 🎖️2 勳章</small></span>
+              </button>
+              <button id="btn-recruit-5" class="hq-btn hq-btn-primary recruit-draw-btn">
+                <span class="hq-btn-icon">📦</span>
+                <span class="hq-btn-text"><strong>五連招募（保底 SR+）</strong><small>消耗 🎖️9 勳章</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div id="recruit-results" class="recruit-results-stage hidden"></div>
+
+          <div class="loadout-section-hdr" style="margin-top:14px;">
+            🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / 11）
+          </div>
+          <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
         </div>
       </section>
 

@@ -2493,6 +2493,181 @@ body {
   font-weight: 800;
 }
 
+/* === Allied Recruitment Center (Gacha) === */
+.hq-btn-recruit {
+  background: linear-gradient(180deg, #3c5433 0%, #263820 100%);
+  border-color: #82b36e;
+  color: #f3f7ef;
+}
+
+.hq-btn-recruit:hover {
+  background: linear-gradient(180deg, #4b6940 0%, #314729 100%);
+  border-color: #fde047;
+}
+
+.recruit-box {
+  max-width: 1040px;
+}
+
+.recruit-banner {
+  background: linear-gradient(135deg, #212a21 0%, #151b15 100%);
+  border: 2px solid #596752;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.recruit-banner-info {
+  flex: 1;
+  min-width: 260px;
+}
+
+.recruit-banner-info h2 {
+  font-size: 20px;
+  color: #f5f1e2;
+  margin-bottom: 5px;
+}
+
+.recruit-banner-info p {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.recruit-rates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recruit-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.recruit-draw-btn {
+  padding: 11px 16px;
+}
+
+.recruit-results-stage {
+  margin-top: 14px;
+  background: rgba(12, 16, 13, 0.9);
+  border: 1.5px solid var(--brass);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gacha-card {
+  width: 166px;
+  background: #171e18;
+  border: 2px solid #4ade80;
+  border-radius: 11px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  animation: gachaReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.gacha-card.rarity-SR {
+  border-color: #60a5fa;
+  box-shadow: 0 0 18px rgba(96, 165, 250, 0.32);
+}
+
+.gacha-card.rarity-SSR {
+  border-color: #facc15;
+  background: linear-gradient(180deg, #2d2715 0%, #171a14 100%);
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.48);
+}
+
+@keyframes gachaReveal {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.84); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.gacha-rarity-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.gacha-canvas {
+  width: 110px;
+  height: 82px;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 65%, #3a4536 0%, #151a15 100%);
+}
+
+.gacha-new-badge {
+  background: #facc15;
+  color: #16140c;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.gacha-dup-badge {
+  color: #8fd175;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recruit-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 9px;
+}
+
+.collection-chip {
+  background: #141a15;
+  border: 1.5px solid #3c4a3d;
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.collection-chip.locked {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+  border-style: dashed;
+}
+
+.collection-chip .weapon-svg {
+  width: 30px;
+  height: 18px;
+}
+
+.loadout-card.locked-unit {
+  opacity: 0.48;
+  filter: grayscale(0.65);
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.roster-tile.locked-unit {
+  opacity: 0.45;
+  filter: grayscale(0.75);
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

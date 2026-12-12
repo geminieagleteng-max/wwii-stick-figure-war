@@ -91,9 +91,15 @@ class GameUI {
       btnDeploySelected: document.getElementById('btn-deploy-selected'),
       upgradeList: document.getElementById('upgrade-list'),
       upgradeBadge: document.getElementById('upgrade-points-badge'),
+      unlockedUnitsBadge: document.getElementById('unlocked-units-badge'),
       medalsBadge: document.getElementById('medals-badge'),
       mapMedalsBadge: document.getElementById('map-medals-badge'),
       barracksMedalsBadge: document.getElementById('barracks-medals-badge'),
+      recruitMedalsBadge: document.getElementById('recruit-medals-badge'),
+      recruitPityLabel: document.getElementById('recruit-pity-label'),
+      recruitResults: document.getElementById('recruit-results'),
+      recruitCollectionCount: document.getElementById('recruit-collection-count'),
+      recruitCollectionGrid: document.getElementById('recruit-collection-grid'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -272,6 +278,12 @@ class GameUI {
 
     // Graphical HQ View Navigation
     document.getElementById('btn-go-map').addEventListener('click', () => this.showHQView('map'));
+    const recBtn = document.getElementById('btn-go-recruit');
+    if (recBtn) recBtn.addEventListener('click', () => this.showHQView('recruit'));
+    const rec1 = document.getElementById('btn-recruit-1');
+    if (rec1) rec1.addEventListener('click', () => this.performRecruitDraw(1));
+    const rec5 = document.getElementById('btn-recruit-5');
+    if (rec5) rec5.addEventListener('click', () => this.performRecruitDraw(5));
     document.getElementById('btn-go-barracks').addEventListener('click', () => this.showHQView('barracks'));
     document.getElementById('btn-go-armory').addEventListener('click', () => this.showHQView('armory'));
     const lbBtn = document.getElementById('btn-go-leaderboard');
@@ -442,6 +454,11 @@ class GameUI {
       this.stopBarracksPreviewLoop();
       this.renderCampaignAndUpgrades();
       this.startLoadoutStageLoop();
+    } else if (viewName === 'recruit') {
+      this.stopBarracksPreviewLoop();
+      this.stopLoadoutStageLoop();
+      this.renderCampaignAndUpgrades();
+      this.renderRecruitCenter();
     } else if (viewName === 'leaderboard') {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
@@ -510,9 +527,11 @@ class GameUI {
   renderCampaignAndUpgrades() {
     const save = this.engine.saveData;
     this.el.upgradeBadge.textContent = save.upgradePoints;
+    if (this.el.unlockedUnitsBadge) this.el.unlockedUnitsBadge.textContent = (save.unlockedUnits || []).length;
     if (this.el.medalsBadge) this.el.medalsBadge.textContent = save.medals || 0;
     if (this.el.mapMedalsBadge) this.el.mapMedalsBadge.textContent = save.medals || 0;
     if (this.el.barracksMedalsBadge) this.el.barracksMedalsBadge.textContent = save.medals || 0;
+    if (this.el.recruitMedalsBadge) this.el.recruitMedalsBadge.textContent = save.medals || 0;
     const anyPromotable = this.engine.hasAnyPromotableUnit();
     if (this.el.barracksAlertDot) this.el.barracksAlertDot.classList.toggle('hidden', !anyPromotable);
     if (this.el.mapBarracksDot) this.el.mapBarracksDot.classList.toggle('hidden', !anyPromotable);
@@ -708,36 +727,43 @@ class GameUI {
     if (this.el.loadoutGrid) {
       this.el.loadoutGrid.innerHTML = '';
       for (const u of Object.values(window.WWIIStick.UNIT_TYPES)) {
+        const unlocked = this.engine.isUnitUnlocked(u.id);
         const slotIdx = loadout.indexOf(u.id);
         const isSelected = slotIdx !== -1;
         const vet = this.engine.getUnitVet(u.id);
         const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
         const card = document.createElement('div');
-        card.className = `loadout-card ${isSelected ? 'selected' : ''}`;
-        card.draggable = true;
+        card.className = `loadout-card ${isSelected ? 'selected' : ''} ${unlocked ? '' : 'locked-unit'}`;
+        card.draggable = unlocked;
         card.innerHTML = `
           ${isSelected ? `<span class="loadout-slot-badge">${slotIdx + 1}</span>` : ''}
           <div class="loadout-card-icon">${u.icon}</div>
           <div class="loadout-card-body">
-            <h4>${u.name} ${rankInfo.badge ? `<span style="color:#facc15;font-size:12px;">${rankInfo.badge}</span>` : ''}</h4>
-            <p>${u.desc}</p>
-            <div class="loadout-card-cost">★${u.cost} • 血量 ${u.hp} • Lv.${vet.rank} ${rankInfo.name}</div>
+            <h4>${unlocked ? '' : '🔒 '}${u.name} ${unlocked && rankInfo.badge ? `<span style="color:#facc15;font-size:12px;">${rankInfo.badge}</span>` : ''}</h4>
+            <p>${unlocked ? u.desc : '尚未招募，請至「🎫 盟軍徵兵處」使用戰功勳章招募解鎖！'}</p>
+            <div class="loadout-card-cost">★${u.cost} • 血量 ${u.hp}${unlocked ? ` • Lv.${vet.rank} ${rankInfo.name}` : ' • 未解鎖'}</div>
           </div>
-          <span class="drag-grip">⋮⋮</span>
+          ${unlocked ? '<span class="drag-grip">⋮⋮</span>' : ''}
         `;
-        card.addEventListener('dragstart', (e) => {
-          this.dragPayload = { kind: 'unit', id: u.id, fromSlot: slotIdx !== -1 ? slotIdx : null };
-          card.classList.add('dragging');
-          if (e.dataTransfer) {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', `unit:${u.id}`);
-          }
-        });
-        card.addEventListener('dragend', () => {
-          card.classList.remove('dragging');
-          this.dragPayload = null;
-        });
+        if (unlocked) {
+          card.addEventListener('dragstart', (e) => {
+            this.dragPayload = { kind: 'unit', id: u.id, fromSlot: slotIdx !== -1 ? slotIdx : null };
+            card.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', `unit:${u.id}`);
+            }
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            this.dragPayload = null;
+          });
+        }
         card.addEventListener('click', () => {
+          if (!unlocked) {
+            this.showToast('🔒 此兵種尚未招募！請前往「🎫 盟軍徵兵處」抽卡解鎖。');
+            return;
+          }
           const idx = save.loadout.indexOf(u.id);
           if (idx !== -1) {
             if (save.loadout.length <= 1) {
@@ -810,6 +836,87 @@ class GameUI {
     }
 
     this.renderBarracks();
+    this.renderRecruitCenter();
+  }
+
+  renderRecruitCenter() {
+    if (!this.el.recruitCollectionGrid) return;
+    const save = this.engine.saveData;
+    const cfg = window.WWIIStick.RECRUIT_CONFIG;
+    const unlockedCount = (save.unlockedUnits || []).length;
+    const pityLeft = Math.max(1, cfg.pityThreshold - (save.pityCounter || 0));
+
+    if (this.el.recruitMedalsBadge) this.el.recruitMedalsBadge.textContent = save.medals || 0;
+    if (this.el.recruitCollectionCount) this.el.recruitCollectionCount.textContent = unlockedCount;
+    if (this.el.recruitPityLabel) {
+      this.el.recruitPityLabel.textContent = `距離 10 抽必出新兵/SSR：還差 ${pityLeft} 抽`;
+    }
+
+    this.el.recruitCollectionGrid.innerHTML = '';
+    const getRarityTag = (uid) => {
+      if ((window.WWIIStick.STARTER_UNITS || []).includes(uid)) return { lbl: '初始', col: '#9ba599' };
+      for (const [k, r] of Object.entries(cfg.rarities)) {
+        if (r.units.includes(uid)) return { lbl: k, col: r.color };
+      }
+      return { lbl: 'R', col: '#4ade80' };
+    };
+
+    for (const u of Object.values(window.WWIIStick.UNIT_TYPES)) {
+      const unlocked = this.engine.isUnitUnlocked(u.id);
+      const rInfo = getRarityTag(u.id);
+      const chip = document.createElement('div');
+      chip.className = `collection-chip ${unlocked ? '' : 'locked'}`;
+      chip.innerHTML = `
+        <div>${u.icon}</div>
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:700;">${unlocked ? u.name : '🔒 未招募'}</div>
+          <div style="font-size:10px;color:${rInfo.col};font-weight:800;">${rInfo.lbl} • ${unlocked ? '已入列' : u.name}</div>
+        </div>
+      `;
+      this.el.recruitCollectionGrid.appendChild(chip);
+    }
+  }
+
+  performRecruitDraw(count) {
+    const res = this.engine.rollRecruit(count);
+    if (!res.ok) {
+      this.showToast(`⚠️ ${res.error}`);
+      return;
+    }
+
+    const hasSsr = res.results.some((r) => r.rarity === 'SSR');
+    const hasNew = res.results.some((r) => r.isNew);
+    if (hasSsr) this.engine.sound.playResult(true);
+    else if (hasNew) this.engine.sound.playFlagCapture(true);
+    else this.engine.sound.playGarandPing();
+
+    if (this.el.recruitResults) {
+      this.el.recruitResults.classList.remove('hidden');
+      this.el.recruitResults.innerHTML = '';
+      res.results.forEach((item, idx) => {
+        const u = window.WWIIStick.UNIT_TYPES[item.unitId];
+        const card = document.createElement('div');
+        card.className = `gacha-card rarity-${item.rarity}`;
+        card.style.animationDelay = `${idx * 90}ms`;
+        card.innerHTML = `
+          <span class="gacha-rarity-tag" style="color:${item.color};">${item.rarityLabel}</span>
+          <canvas class="gacha-canvas" width="110" height="82"></canvas>
+          <strong style="font-size:14px;">${u ? u.name : item.unitId}</strong>
+          ${
+            item.isNew
+              ? '<span class="gacha-new-badge">🆕 NEW! 正式入列</span>'
+              : `<span class="gacha-dup-badge">重複轉化 +${item.bonusXp} XP</span>`
+          }
+        `;
+        this.el.recruitResults.appendChild(card);
+        const c = card.querySelector('.gacha-canvas');
+        const vet = this.engine.getUnitVet(item.unitId);
+        this.drawUnitThumbnail(c, item.unitId, vet.rank, vet.rank >= 3 ? vet.spec : null, 1.15, 0, vet.rank >= 5 ? vet.spec2 : null);
+      });
+    }
+
+    this.buildUnitButtons();
+    this.renderCampaignAndUpgrades();
   }
 
   playUnitEquipSound(unitId) {
@@ -1474,23 +1581,28 @@ class GameUI {
     // 1. Render Left Visual 11-Unit Roster Grid
     this.el.barracksRoster.innerHTML = '';
     for (const u of Object.values(window.WWIIStick.UNIT_TYPES)) {
+      const unlocked = this.engine.isUnitUnlocked(u.id);
       const vet = this.engine.getUnitVet(u.id);
       const curRank = ranks[vet.rank - 1] || ranks[0];
       const nextRank = this.engine.getNextRankInfo(u.id);
-      const canPromote = this.engine.canPromoteUnit(u.id);
+      const canPromote = unlocked && this.engine.canPromoteUnit(u.id);
       const xpPct = nextRank ? Math.min(100, (vet.xp / nextRank.xpReq) * 100) : 100;
       const isSelected = u.id === this.selectedBarracksUnitId;
 
       const tile = document.createElement('button');
-      tile.className = `roster-tile ${isSelected ? 'active' : ''} ${canPromote ? 'promotable' : ''}`;
+      tile.className = `roster-tile ${isSelected ? 'active' : ''} ${canPromote ? 'promotable' : ''} ${unlocked ? '' : 'locked-unit'}`;
       tile.innerHTML = `
         ${canPromote ? '<span class="roster-promote-tag">可晉升</span>' : ''}
         <canvas class="roster-tile-canvas" width="90" height="68"></canvas>
-        <span class="roster-tile-name">${u.name}</span>
-        <span class="roster-tile-rank">Lv.${vet.rank} ${curRank.badge || curRank.name}</span>
-        <div class="roster-tile-xp"><div style="width:${xpPct}%"></div></div>
+        <span class="roster-tile-name">${unlocked ? u.name : `🔒 ${u.name}`}</span>
+        <span class="roster-tile-rank">${unlocked ? `Lv.${vet.rank} ${curRank.badge || curRank.name}` : '未招募'}</span>
+        <div class="roster-tile-xp"><div style="width:${unlocked ? xpPct : 0}%"></div></div>
       `;
       tile.addEventListener('click', () => {
+        if (!unlocked) {
+          this.showToast('🔒 尚未招募此兵種，請至「🎫 盟軍徵兵處」招募解鎖！');
+          return;
+        }
         this.selectedBarracksUnitId = u.id;
         this.barracksHoverSpec = null;
         this.barracksHoverSpec2 = null;

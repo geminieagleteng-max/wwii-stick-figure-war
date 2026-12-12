@@ -26,12 +26,18 @@ class GameEngine {
   }
 
   normalizeSaveObject(parsed) {
-    const defaultLoadout = ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
+    const starter = window.WWIIStick.STARTER_UNITS || ['engineer', 'rifleman'];
     const defaultSkillLoadout = ['artillery', 'paratroopers'];
     const p = parsed && typeof parsed === 'object' ? parsed : {};
+    const rawUnlocked = Array.isArray(p.unlockedUnits)
+      ? p.unlockedUnits.filter((id) => !!window.WWIIStick.UNIT_TYPES[id])
+      : [];
+    const unlockedSet = new Set([...starter, ...rawUnlocked]);
+    const unlockedUnits = Array.from(unlockedSet);
+
     const validLoadout = Array.isArray(p.loadout)
-      ? p.loadout.filter((id) => !!window.WWIIStick.UNIT_TYPES[id]).slice(0, 5)
-      : defaultLoadout;
+      ? p.loadout.filter((id) => unlockedSet.has(id)).slice(0, 5)
+      : [...starter];
     const validSkills = Array.isArray(p.skillLoadout)
       ? p.skillLoadout.filter((id) => !!window.WWIIStick.SUPPORT_SKILLS[id]).slice(0, 2)
       : defaultSkillLoadout;
@@ -41,13 +47,15 @@ class GameEngine {
       unlockedLevel,
       unlockedStage,
       upgradePoints: p.upgradePoints || 0,
-      medals: p.medals || 0,
+      medals: p.medals !== undefined ? p.medals : 2,
+      pityCounter: p.pityCounter || 0,
+      unlockedUnits,
       upgrades: Object.assign(
         { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
         p.upgrades || {}
       ),
       veterans: this.normalizeVeterans(p.veterans),
-      loadout: validLoadout.length > 0 ? validLoadout : [...defaultLoadout],
+      loadout: validLoadout.length > 0 ? validLoadout : [...starter],
       skillLoadout: validSkills.length > 0 ? validSkills : [...defaultSkillLoadout],
       difficulty: p.difficulty || 'normal',
       levelStars: p.levelStars || {},
@@ -93,53 +101,13 @@ class GameEngine {
   }
 
   loadSave() {
-    const defaultLoadout = ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
-    const defaultSkillLoadout = ['artillery', 'paratroopers'];
     try {
       const raw = localStorage.getItem('wwii_stick_war_save_v1');
       if (raw) {
-        const parsed = JSON.parse(raw);
-        const validLoadout = Array.isArray(parsed.loadout)
-          ? parsed.loadout.filter((id) => !!window.WWIIStick.UNIT_TYPES[id]).slice(0, 5)
-          : defaultLoadout;
-        const validSkills = Array.isArray(parsed.skillLoadout)
-          ? parsed.skillLoadout.filter((id) => !!window.WWIIStick.SUPPORT_SKILLS[id]).slice(0, 2)
-          : defaultSkillLoadout;
-        const unlockedLevel = parsed.unlockedLevel || 1;
-        const unlockedStage = parsed.unlockedStage || Math.max(1, (unlockedLevel - 1) * 3 + 1);
-        return {
-          unlockedLevel,
-          unlockedStage,
-          upgradePoints: parsed.upgradePoints || 0,
-          medals: parsed.medals || 0,
-          upgrades: Object.assign(
-            { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
-            parsed.upgrades || {}
-          ),
-          veterans: this.normalizeVeterans(parsed.veterans),
-          loadout: validLoadout.length > 0 ? validLoadout : defaultLoadout,
-          skillLoadout: validSkills.length > 0 ? validSkills : defaultSkillLoadout,
-          difficulty: parsed.difficulty || 'normal',
-          levelStars: parsed.levelStars || {},
-          stageStars: parsed.stageStars || {},
-          bestEndlessWave: parsed.bestEndlessWave || 0,
-        };
+        return this.normalizeSaveObject(JSON.parse(raw));
       }
     } catch (_) {}
-    return {
-      unlockedLevel: 1,
-      unlockedStage: 1,
-      upgradePoints: 0,
-      medals: 0,
-      upgrades: { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
-      veterans: this.createDefaultVeterans(),
-      loadout: [...defaultLoadout],
-      skillLoadout: [...defaultSkillLoadout],
-      difficulty: 'normal',
-      levelStars: {},
-      stageStars: {},
-      bestEndlessWave: 0,
-    };
+    return this.normalizeSaveObject({});
   }
 
   persistSave() {
@@ -152,21 +120,101 @@ class GameEngine {
   }
 
   resetSave() {
-    this.saveData = {
-      unlockedLevel: 1,
-      unlockedStage: 1,
-      upgradePoints: 0,
-      medals: 0,
-      upgrades: { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
-      veterans: this.createDefaultVeterans(),
-      loadout: ['engineer', 'rifleman', 'assault', 'sniper', 'tank'],
-      skillLoadout: ['artillery', 'paratroopers'],
-      difficulty: 'normal',
-      levelStars: {},
-      stageStars: {},
-      bestEndlessWave: 0,
-    };
+    this.saveData = this.normalizeSaveObject({});
     this.persistSave();
+  }
+
+  isUnitUnlocked(unitId) {
+    const list = this.saveData.unlockedUnits || window.WWIIStick.STARTER_UNITS || ['engineer', 'rifleman'];
+    return list.includes(unitId);
+  }
+
+  rollRecruit(count = 1) {
+    const cfg = window.WWIIStick.RECRUIT_CONFIG;
+    const isMulti = count > 1;
+    const cost = isMulti ? cfg.multiCost : cfg.singleCost;
+    const drawCount = isMulti ? cfg.multiCount : 1;
+
+    if ((this.saveData.medals || 0) < cost) {
+      return { ok: false, error: `戰功勳章不足（需要 🎖️${cost}）` };
+    }
+
+    this.saveData.medals -= cost;
+    const results = [];
+    const rarities = cfg.rarities;
+    const allPoolUnits = [...rarities.R.units, ...rarities.SR.units, ...rarities.SSR.units];
+
+    const findRarityOf = (uid) => {
+      if (rarities.SSR.units.includes(uid)) return 'SSR';
+      if (rarities.SR.units.includes(uid)) return 'SR';
+      return 'R';
+    };
+
+    for (let i = 0; i < drawCount; i++) {
+      this.saveData.pityCounter = (this.saveData.pityCounter || 0) + 1;
+      const lockedPool = allPoolUnits.filter((uid) => !this.isUnitUnlocked(uid));
+      const hitPity = this.saveData.pityCounter >= cfg.pityThreshold;
+      const forceSrPlus = isMulti && i === drawCount - 1 && !results.some((r) => r.rarity === 'SR' || r.rarity === 'SSR');
+
+      let chosenId = null;
+      let rarityKey = 'R';
+
+      if (hitPity) {
+        this.saveData.pityCounter = 0;
+        if (lockedPool.length > 0) {
+          // Prioritize unowned unit on 10-pull pity!
+          chosenId = lockedPool[Math.floor(Math.random() * lockedPool.length)];
+          rarityKey = findRarityOf(chosenId);
+        } else {
+          rarityKey = 'SSR';
+          chosenId = rarities.SSR.units[Math.floor(Math.random() * rarities.SSR.units.length)];
+        }
+      } else {
+        const roll = Math.random() * 100;
+        if (roll < rarities.SSR.weight) {
+          rarityKey = 'SSR';
+        } else if (roll < rarities.SSR.weight + rarities.SR.weight || forceSrPlus) {
+          rarityKey = 'SR';
+        } else {
+          rarityKey = 'R';
+        }
+        if (rarityKey === 'SSR') this.saveData.pityCounter = 0;
+        const pool = rarities[rarityKey].units;
+        // Slight weight bonus toward unowned units in the chosen rarity tier
+        const unownedInTier = pool.filter((uid) => !this.isUnitUnlocked(uid));
+        if (unownedInTier.length > 0 && Math.random() < 0.72) {
+          chosenId = unownedInTier[Math.floor(Math.random() * unownedInTier.length)];
+        } else {
+          chosenId = pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+
+      const isNew = !this.isUnitUnlocked(chosenId);
+      let bonusXp = 0;
+      if (isNew) {
+        this.saveData.unlockedUnits.push(chosenId);
+        // Auto-equip into open loadout slot if squad has < 5 units!
+        if (this.saveData.loadout.length < 5 && !this.saveData.loadout.includes(chosenId)) {
+          this.saveData.loadout.push(chosenId);
+        }
+      } else {
+        bonusXp = rarities[rarityKey].dupXp || 65;
+        const vet = this.getUnitVet(chosenId);
+        vet.xp += bonusXp;
+      }
+
+      results.push({
+        unitId: chosenId,
+        rarity: rarityKey,
+        rarityLabel: rarities[rarityKey].label,
+        color: rarities[rarityKey].color,
+        isNew,
+        bonusXp,
+      });
+    }
+
+    this.persistSave();
+    return { ok: true, results };
   }
 
   getGlobalStageIndex(levelId, subStage = 1) {

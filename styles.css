@@ -3231,6 +3231,100 @@ body {
   cursor: not-allowed;
 }
 
+.flag-shop-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.shop-flag-card {
+  background: linear-gradient(180deg, #19221c 0%, #111613 100%);
+  border: 1.5px solid #425045;
+  border-radius: 11px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.shop-flag-card.bought {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+}
+
+.shop-flag-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.shop-flag-kind {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.shop-buy-btn {
+  margin-top: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+  width: 100%;
+}
+
+.barracks-flag-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flag-slot-row {
+  background: rgba(14, 19, 16, 0.88);
+  border: 1px solid #354238;
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+
+.flag-slot-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e5e7eb;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.flag-equipped-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.flag-slot-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brass);
+  background: #2b2514;
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.flag-slot-pill.empty {
+  border-style: dashed;
+  border-color: #4b5563;
+  background: transparent;
+  color: #6b7280;
+  cursor: default;
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

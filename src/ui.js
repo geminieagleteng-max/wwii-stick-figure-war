@@ -105,13 +105,11 @@ class GameUI {
       btnTabTraits: document.getElementById('btn-tab-traits'),
       recruitPaneUnits: document.getElementById('recruit-pane-units'),
       recruitPaneTraits: document.getElementById('recruit-pane-traits'),
-      traitPityLabel: document.getElementById('trait-pity-label'),
-      traitResults: document.getElementById('trait-results'),
-      traitInventoryGrid: document.getElementById('trait-inventory-grid'),
+      flagShopShelf: document.getElementById('flag-shop-shelf'),
+      physInventoryGrid: document.getElementById('phys-inventory-grid'),
+      psychInventoryGrid: document.getElementById('psych-inventory-grid'),
       barracksTraitSection: document.getElementById('barracks-trait-section'),
-      barracksTraitCurrent: document.getElementById('barracks-trait-current'),
-      barracksTraitGrid: document.getElementById('barracks-trait-grid'),
-      btnBarracksUnequipTrait: document.getElementById('btn-barracks-unequip-trait'),
+      barracksFlagDesk: document.getElementById('barracks-flag-desk'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -447,15 +445,16 @@ class GameUI {
       'btn-test-units',
       () => {
         this.engine.testerUnlockAllUnits();
-        if (window.WWIIStick.BEHAVIOR_TRAITS) {
-          if (!this.engine.saveData.traitInventory) this.engine.saveData.traitInventory = {};
-          for (const tid of Object.keys(window.WWIIStick.BEHAVIOR_TRAITS)) {
-            this.engine.saveData.traitInventory[tid] = Math.max(2, this.engine.saveData.traitInventory[tid] || 0);
-          }
-          this.engine.persistSave();
+        if (!this.engine.saveData.flagInventory) this.engine.saveData.flagInventory = { phys: {}, psych: {} };
+        for (const pid of Object.keys(window.WWIIStick.PHYS_FLAGS || {})) {
+          this.engine.saveData.flagInventory.phys[pid] = Math.max(2, this.engine.saveData.flagInventory.phys[pid] || 0);
         }
+        for (const psyId of Object.keys(window.WWIIStick.PSYCH_FLAGS || {})) {
+          this.engine.saveData.flagInventory.psych[psyId] = Math.max(2, this.engine.saveData.flagInventory.psych[psyId] || 0);
+        }
+        this.engine.persistSave();
       },
-      '🔓 [測試] 已解鎖全部 16 兵種與全套行動偏好 x2！'
+      '🔓 [測試] 已解鎖全部 16 兵種與全套 10 身理＋12 心理特質 x2！'
     );
     bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 21 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
@@ -511,18 +510,16 @@ class GameUI {
       this.el.btnTabTraits.addEventListener('click', () => switchRecruitTab('traits'));
     }
 
-    const btnTrait1 = document.getElementById('btn-trait-1');
-    const btnTrait5 = document.getElementById('btn-trait-5');
-    if (btnTrait1) btnTrait1.addEventListener('click', () => this.performTraitDraw(1));
-    if (btnTrait5) btnTrait5.addEventListener('click', () => this.performTraitDraw(5));
-
-    if (this.el.btnBarracksUnequipTrait) {
-      this.el.btnBarracksUnequipTrait.addEventListener('click', () => {
-        const uid = this.selectedBarracksUnitId;
-        this.engine.equipUnitTrait(uid, null);
-        this.renderBarracks();
-        this.renderTraitRecruitCenter();
-        this.showToast('已卸下行動偏好（已歸還庫存）');
+    const btnShopRefresh = document.getElementById('btn-flag-shop-refresh');
+    if (btnShopRefresh) {
+      btnShopRefresh.addEventListener('click', () => {
+        const r = this.engine.refreshFlagShop(false);
+        if (!r.ok) {
+          this.showToast(`⚠️ ${r.error}`);
+        } else {
+          this.renderCampaignAndUpgrades();
+          this.showToast('🔄 已刷新身心特質商店！');
+        }
       });
     }
 
@@ -1061,74 +1058,66 @@ class GameUI {
   }
 
   renderTraitRecruitCenter() {
-    if (!this.el.traitInventoryGrid || !window.WWIIStick.BEHAVIOR_TRAITS) return;
-    const cfg = window.WWIIStick.TRAIT_GACHA_CONFIG;
-    const save = this.engine.saveData;
-    const pityLeft = Math.max(1, cfg.pityThreshold - (save.traitPityCounter || 0));
-    if (this.el.traitPityLabel) {
-      this.el.traitPityLabel.textContent = `距離 ${cfg.pityThreshold} 抽保底必出 SSR 性格：還差 ${pityLeft} 抽`;
-    }
+    if (!this.el.flagShopShelf) return;
+    const shop = this.engine.ensureFlagShop();
+    this.el.flagShopShelf.innerHTML = '';
 
-    this.el.traitInventoryGrid.innerHTML = '';
-    for (const tr of Object.values(window.WWIIStick.BEHAVIOR_TRAITS)) {
-      const owned = this.engine.getTraitOwned(tr.id);
-      const avail = this.engine.getTraitAvailable(tr.id);
+    shop.forEach((slot, idx) => {
+      const def = this.engine.getFlagDict(slot.kind)[slot.id];
+      if (!def) return;
+      const owned = this.engine.getFlagOwned(slot.kind, slot.id);
       const card = document.createElement('div');
-      card.className = `trait-inv-card ${owned > 0 ? '' : 'locked'}`;
-      card.style.borderColor = owned > 0 ? tr.color : '';
+      card.className = `shop-flag-card ${slot.bought ? 'bought' : ''}`;
+      card.style.borderColor = slot.bought ? '#333' : def.color;
       card.innerHTML = `
-        <div class="trait-inv-hdr">
-          <span>${tr.icon} ${tr.name} <small style="color:${tr.color};">[${tr.rarity}]</small></span>
-          <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">庫存 ${avail} / ${owned}</span>
+        <div class="shop-flag-top">
+          <strong style="font-size:14px;">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></strong>
+          <span class="shop-flag-kind">${slot.kind === 'phys' ? '🧬 身理' : '🧠 心理'}</span>
         </div>
-        <div class="trait-pros">＋ ${tr.pros}</div>
-        <div class="trait-cons">－ ${tr.cons}</div>
+        ${def.enName ? `<div style="font-size:10px;color:#9ca3af;font-style:italic;">${def.enName}</div>` : ''}
+        <div class="trait-pros">＋ ${def.pros}</div>
+        <div class="trait-cons">－ ${def.cons}</div>
+        <div style="font-size:10px;color:var(--text-dim);">目前庫存：${owned} 個</div>
+        <button class="primary-btn shop-buy-btn" ${slot.bought ? 'disabled' : ''}>
+          ${slot.bought ? '✓ 已購買' : `購買（🎖️${def.price} 勳章）`}
+        </button>
       `;
-      this.el.traitInventoryGrid.appendChild(card);
-    }
-  }
+      if (!slot.bought) {
+        card.querySelector('.shop-buy-btn').addEventListener('click', () => {
+          const r = this.engine.buyShopFlag(idx);
+          if (!r.ok) {
+            this.showToast(`⚠️ ${r.error}`);
+          } else {
+            this.renderCampaignAndUpgrades();
+            this.showToast(`🛒 已購買「${def.icon} ${def.name}」並放入庫存！`);
+          }
+        });
+      }
+      this.el.flagShopShelf.appendChild(card);
+    });
 
-  performTraitDraw(count) {
-    const res = this.engine.rollTraitGacha(count);
-    if (!res.ok) {
-      this.showToast(`⚠️ ${res.error}`);
-      return;
-    }
-
-    const best = res.results.some((r) => r.rarity === 'SSR')
-      ? 'SSR'
-      : res.results.some((r) => r.rarity === 'SR')
-      ? 'SR'
-      : 'R';
-    if (typeof this.engine.sound.playGachaReveal === 'function') {
-      this.engine.sound.playGachaReveal(best);
-    } else {
-      this.engine.sound.playFlagCapture(true);
-    }
-
-    if (this.el.traitResults) {
-      this.el.traitResults.classList.remove('hidden');
-      this.el.traitResults.innerHTML = '';
-      res.results.forEach((item, idx) => {
-        const tr = item.trait;
+    const renderInv = (container, kind) => {
+      if (!container) return;
+      container.innerHTML = '';
+      for (const def of Object.values(this.engine.getFlagDict(kind))) {
+        const owned = this.engine.getFlagOwned(kind, def.id);
+        const avail = this.engine.getFlagAvailable(kind, def.id);
         const card = document.createElement('div');
-        card.className = `gacha-card rarity-${item.rarity}`;
-        card.style.animationDelay = `${idx * 80}ms`;
+        card.className = `trait-inv-card ${owned > 0 ? '' : 'locked'}`;
+        card.style.borderColor = owned > 0 ? def.color : '';
         card.innerHTML = `
-          <span class="gacha-rarity-tag" style="color:${item.color};">${item.rarityLabel}</span>
-          <div style="font-size:34px;line-height:1.15;margin:4px 0;">${tr.icon}</div>
-          <strong style="font-size:14px;">${tr.name}</strong>
-          <div style="font-size:10px;color:#86efac;line-height:1.3;">＋${tr.pros}</div>
-          <div style="font-size:10px;color:#fca5a5;line-height:1.3;">－${tr.cons}</div>
-          <span class="${item.isNew ? 'gacha-new-badge' : 'gacha-dup-badge'}">
-            ${item.isNew ? '🆕 NEW! 加入庫存' : `庫存 +1（共 ${item.ownedCount} 個）`}
-          </span>
+          <div class="trait-inv-hdr">
+            <span>${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></span>
+            <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">可用 ${avail} / ${owned}</span>
+          </div>
+          <div class="trait-pros">＋ ${def.pros}</div>
+          <div class="trait-cons">－ ${def.cons}</div>
         `;
-        this.el.traitResults.appendChild(card);
-      });
-    }
-
-    this.renderCampaignAndUpgrades();
+        container.appendChild(card);
+      }
+    };
+    renderInv(this.el.physInventoryGrid, 'phys');
+    renderInv(this.el.psychInventoryGrid, 'psych');
   }
 
   performRecruitDraw(count) {
@@ -2068,65 +2057,83 @@ class GameUI {
       }
     }
 
-    // Infantry Behavior Trait Equip Section (Infantry ONLY, Inventory Quantity)
-    if (this.el.barracksTraitSection && this.el.barracksTraitGrid && window.WWIIStick.BEHAVIOR_TRAITS) {
+    // Infantry Physiological (2 slots) + Psychological (3 slots) Pool Equip Desk
+    if (this.el.barracksFlagDesk) {
       const isTank = uid === 'tank';
-      const equippedId = isTank ? null : this.engine.getUnitTraitId(uid);
-      const equippedTr = equippedId ? window.WWIIStick.BEHAVIOR_TRAITS[equippedId] : null;
-      if (this.el.btnBarracksUnequipTrait) {
-        this.el.btnBarracksUnequipTrait.classList.toggle('hidden', !equippedTr);
-      }
-      if (this.el.barracksTraitCurrent) {
-        if (isTank) {
-          this.el.barracksTraitCurrent.innerHTML = '🛡️ 戰車為重型裝甲載具，無法裝配步兵行動偏好。';
-        } else if (equippedTr) {
-          this.el.barracksTraitCurrent.innerHTML = `
-            <strong style="color:${equippedTr.color};">${equippedTr.icon} ${equippedTr.name} [${equippedTr.rarity}]</strong>
-            <span style="color:#86efac;margin-left:6px;">＋${equippedTr.pros}</span>
-            <span style="color:#fca5a5;margin-left:6px;">－${equippedTr.cons}</span>
+      this.el.barracksFlagDesk.innerHTML = '';
+      if (isTank) {
+        this.el.barracksFlagDesk.innerHTML =
+          '<div class="barracks-trait-current">🛡️ 戰車為重型裝甲載具，無法裝配步兵身心特質。</div>';
+      } else {
+        const unitFlags = this.engine.getUnitFlags(uid);
+        const buildRow = (kind, title, maxSlots) => {
+          const dict = this.engine.getFlagDict(kind);
+          const equipped = unitFlags[kind] || [];
+          const row = document.createElement('div');
+          row.className = 'flag-slot-row';
+          row.innerHTML = `
+            <div class="flag-slot-title">
+              <span>${title}</span>
+              <span style="color:var(--brass);">${equipped.length} / ${maxSlots}</span>
+            </div>
+            <div class="flag-equipped-bar"></div>
+            <div class="trait-equip-grid"></div>
           `;
-        } else {
-          this.el.barracksTraitCurrent.textContent = '尚未裝配行動偏好（點擊下方庫存性格即可裝配）';
-        }
-      }
-
-      this.el.barracksTraitGrid.innerHTML = '';
-      if (!isTank) {
-        const allTraits = Object.values(window.WWIIStick.BEHAVIOR_TRAITS);
-        let anyOwned = false;
-        for (const tr of allTraits) {
-          const owned = this.engine.getTraitOwned(tr.id);
-          if (owned <= 0) continue;
-          anyOwned = true;
-          const avail = this.engine.getTraitAvailable(tr.id);
-          const isEq = equippedId === tr.id;
-          const btn = document.createElement('button');
-          btn.className = `trait-equip-chip ${isEq ? 'equipped' : ''}`;
-          btn.disabled = !isEq && avail <= 0;
-          btn.title = `＋${tr.pros} | －${tr.cons}`;
-          btn.innerHTML = `<span>${tr.icon} ${tr.name}</span><small style="color:${tr.color};">剩 ${avail}/${owned}</small>`;
-          btn.addEventListener('click', () => {
-            if (isEq) {
-              this.engine.equipUnitTrait(uid, null);
-              this.renderBarracks();
-              this.renderTraitRecruitCenter();
-              return;
-            }
-            const r = this.engine.equipUnitTrait(uid, tr.id);
-            if (!r.ok) {
-              this.showToast(`⚠️ ${r.error}`);
+          const eqBar = row.querySelector('.flag-equipped-bar');
+          for (let s = 0; s < maxSlots; s++) {
+            const fid = equipped[s];
+            const def = fid ? dict[fid] : null;
+            const pill = document.createElement('button');
+            if (def) {
+              pill.className = 'flag-slot-pill';
+              pill.style.borderColor = def.color;
+              pill.title = `點擊卸下「${def.name}」`;
+              pill.innerHTML = `<span>${def.icon} ${def.name}</span><span>×</span>`;
+              pill.addEventListener('click', () => {
+                this.engine.removeUnitFlag(uid, kind, s);
+                this.renderBarracks();
+                this.renderTraitRecruitCenter();
+              });
             } else {
-              this.renderBarracks();
-              this.renderTraitRecruitCenter();
-              this.showToast(`${tr.icon} 已為「${uDef.name}」裝配「${tr.name}」！`);
+              pill.className = 'flag-slot-pill empty';
+              pill.disabled = true;
+              pill.textContent = `+ 空槽位 ${s + 1}`;
             }
-          });
-          this.el.barracksTraitGrid.appendChild(btn);
-        }
-        if (!anyOwned) {
-          this.el.barracksTraitGrid.innerHTML =
-            '<span style="font-size:12px;color:var(--text-dim);">尚無行動偏好庫存，請前往「🎫 盟軍徵兵處 → 🧠 行動偏好招募」抽取！</span>';
-        }
+            eqBar.appendChild(pill);
+          }
+
+          const grid = row.querySelector('.trait-equip-grid');
+          let anyOwned = false;
+          for (const def of Object.values(dict)) {
+            const owned = this.engine.getFlagOwned(kind, def.id);
+            if (owned <= 0) continue;
+            anyOwned = true;
+            const avail = this.engine.getFlagAvailable(kind, def.id);
+            const btn = document.createElement('button');
+            btn.className = 'trait-equip-chip';
+            btn.disabled = avail <= 0 || equipped.length >= maxSlots;
+            btn.title = `＋${def.pros} | －${def.cons}`;
+            btn.innerHTML = `<span>${def.icon} ${def.name}</span><small style="color:${def.color};">剩 ${avail}/${owned}</small>`;
+            btn.addEventListener('click', () => {
+              const r = this.engine.addUnitFlag(uid, kind, def.id);
+              if (!r.ok) {
+                this.showToast(`⚠️ ${r.error}`);
+              } else {
+                this.renderBarracks();
+                this.renderTraitRecruitCenter();
+                this.showToast(`${def.icon} 已裝配「${def.name}」至 ${uDef.name}！`);
+              }
+            });
+            grid.appendChild(btn);
+          }
+          if (!anyOwned) {
+            grid.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">尚無庫存，請至「🎫 盟軍徵兵處 → 🛒 身心特質商店」刷新購買！</span>`;
+          }
+          this.el.barracksFlagDesk.appendChild(row);
+        };
+
+        buildRow('phys', '🧬 身理特質槽（最多 2 個）', 2);
+        buildRow('psych', '🧠 心理特質槽（最多 3 個）', 3);
       }
     }
 

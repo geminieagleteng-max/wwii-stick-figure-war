@@ -1530,10 +1530,21 @@ class BattlefieldRenderer {
 
     // Ground shadow
     if (unit.yOffset >= -6) {
+      const shW = unit.physDef && unit.physDef.scaleX ? 12 * unit.physDef.scaleX : 12;
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 2, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, shW, 3.5, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Apply Physiological Flag visual body deformation (tall / short / fat / thin / limp)
+    if (unit.physDef) {
+      const sx = unit.physDef.scaleX || 1;
+      const sy = unit.physDef.scaleY || 1;
+      if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+      if (unit.physDef.hasLimp && unit.isMoving) {
+        ctx.rotate(Math.sin(runPhase) * 0.14);
+      }
     }
 
     ctx.strokeStyle = blackCol;
@@ -1788,6 +1799,22 @@ class BattlefieldRenderer {
     ctx.beginPath();
     ctx.arc(headX, headY, 6.2, 0, Math.PI * 2);
     ctx.fill();
+
+    // Blind / One-Eyed physiological eyepatch visual signifier
+    if (unit.physDef && unit.physDef.hasEyepatch) {
+      ctx.save();
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(headX - 6, headY - 1);
+      ctx.lineTo(headX + 6, headY + 1);
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(headX + dir * 2.5, headY, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // WWII Helmet / Officer Cap / Medic Helmet + Specialization Headgear
     ctx.save();

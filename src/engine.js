@@ -200,13 +200,13 @@ class GameEngine {
       let rarityKey = 'R';
 
       if (hitPity) {
+        // 50-pull Hard Pity: Guaranteed SSR!
         this.saveData.pityCounter = 0;
-        if (lockedPool.length > 0) {
-          // Prioritize unowned unit on 10-pull pity!
-          chosenId = lockedPool[Math.floor(Math.random() * lockedPool.length)];
-          rarityKey = findRarityOf(chosenId);
+        rarityKey = 'SSR';
+        const unownedSsr = rarities.SSR.units.filter((uid) => !this.isUnitUnlocked(uid));
+        if (unownedSsr.length > 0) {
+          chosenId = unownedSsr[Math.floor(Math.random() * unownedSsr.length)];
         } else {
-          rarityKey = 'SSR';
           chosenId = rarities.SSR.units[Math.floor(Math.random() * rarities.SSR.units.length)];
         }
       } else {
@@ -1764,10 +1764,11 @@ class GameEngine {
           !u.requiresTrench &&
           u.type !== 'engineer' &&
           u.type !== 'medic' &&
-          u.type !== 'officer'
+          u.type !== 'officer' &&
+          u.type !== 'bugler'
       );
       if (combat.length === 0) {
-        combat = s.units.filter((u) => u.faction === faction && u.type !== 'medic' && u.type !== 'officer');
+        combat = s.units.filter((u) => u.faction === faction && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler');
       }
       if (combat.length === 0) {
         return faction === 'ally' ? cfg.ALLY_BUNKER_X + 220 : cfg.ENEMY_BUNKER_X - 220;
@@ -1777,7 +1778,7 @@ class GameEngine {
     };
     const allyFrontX = getFrontX('ally');
     const enemyFrontX = getFrontX('enemy');
-    const officers = s.units.filter((u) => u.type === 'officer' && u.yOffset >= -5);
+    const officers = s.units.filter((u) => (u.type === 'officer' || u.type === 'bugler') && u.yOffset >= -5);
     s.fortressBoostTimer = Math.max(0, (s.fortressBoostTimer || 0) - dt);
 
     for (const u of s.units) {
@@ -1788,13 +1789,23 @@ class GameEngine {
       u.bayonetAnim = Math.max(0, u.bayonetAnim - dt * 3.8);
       u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
 
-      // Officer morale / iron_command / field_triage / grand_rally aura
+      // Officer & Bugler morale aura
       let moralePower = 0;
       let moraleDmgMult = 1;
       let hasTriage = false;
       for (const o of officers) {
         if (o.faction === u.faction && Math.abs(o.x - u.x) <= o.auraRadius) {
-          moralePower = Math.max(moralePower, o.vetSpec === 'iron_command' ? 0.22 : 0.15);
+          const pwr =
+            o.type === 'bugler'
+              ? o.vetSpec2 === 't2_golden_bugle'
+                ? 0.16
+                : o.vetSpec === 'charge_horn'
+                ? 0.12
+                : 0.08
+              : o.vetSpec === 'iron_command'
+              ? 0.22
+              : 0.15;
+          moralePower = Math.max(moralePower, pwr);
           if (o.vetSpec === 'field_triage') hasTriage = true;
           if (o.vetSpec2 === 't2_grand_rally') moraleDmgMult = 1.15;
         }

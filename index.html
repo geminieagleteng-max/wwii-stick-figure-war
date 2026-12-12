@@ -228,7 +228,7 @@
             <div class="title-sub-row">
               <button id="btn-go-recruit" class="hq-btn hq-btn-recruit">
                 <span class="hq-btn-icon">🎫</span>
-                <span class="hq-btn-text"><strong>盟軍徵兵處</strong><small>已解鎖 <span id="unlocked-units-badge">2</span>/11 兵種</small></span>
+                <span class="hq-btn-text"><strong>盟軍徵兵處</strong><small>已解鎖 <span id="unlocked-units-badge">2</span>/16 兵種</small></span>
               </button>
               <button id="btn-go-barracks" class="hq-btn hq-btn-secondary">
                 <span class="hq-btn-icon">🎖️</span>
@@ -395,13 +395,13 @@
         <div class="hq-content-box recruit-box">
           <div class="recruit-banner">
             <div class="recruit-banner-info">
-              <h2>📦 戰地精銳徵召空投箱</h2>
-              <p>初始僅開放「戰地工兵」與「步兵」，消耗 <strong>🎖️ 戰功勳章</strong> 招募其餘 9 大二戰王牌兵種！重複抽到會自動轉化為大量老兵 XP。</p>
+              <h2>✈️ 盟軍空投徵兵處（C-47 傘降招募）</h2>
+              <p>初始僅開放「戰地工兵」與「步兵」，消耗 <strong>🎖️ 戰功勳章</strong> 招募其餘 14 種二戰兵種！從低階過渡兵一路強化至傳說 SSR 王牌，重複抽到將轉化為老兵 XP。</p>
               <div class="recruit-rates">
-                <span style="color:#4ade80;">● 精銳 R (52%)</span>
-                <span style="color:#60a5fa;">● 稀有 SR (34%)</span>
-                <span style="color:#facc15;">● 傳說 SSR (14%)</span>
-                <span id="recruit-pity-label" class="brass-text">距離 10 抽必出新兵/SSR：還差 10 抽</span>
+                <span style="color:#4ade80;">● 制式 R (78%)</span>
+                <span style="color:#60a5fa;">● 精銳 SR (19.5%)</span>
+                <span style="color:#facc15;">● 傳說 SSR (2.5%)</span>
+                <span id="recruit-pity-label" class="brass-text">距離 50 抽保底必出 SSR：還差 50 抽</span>
               </div>
             </div>
             <div class="recruit-actions">
@@ -419,7 +419,7 @@
           <div id="recruit-results" class="recruit-results-stage hidden"></div>
 
           <div class="loadout-section-hdr" style="margin-top:14px;">
-            🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / 11）
+            🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / 16）
           </div>
           <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
         </div>
@@ -634,7 +634,7 @@
               <button id="btn-tester-disable" class="danger-link">關閉權限</button>
             </div>
             <div class="tester-actions-grid">
-              <button id="btn-test-units" class="secondary-btn">🔓 解鎖全部 11 兵種</button>
+              <button id="btn-test-units" class="secondary-btn">🔓 解鎖全部 16 兵種</button>
               <button id="btn-test-stages" class="secondary-btn">🗺️ 解鎖全部 21 關卡</button>
               <button id="btn-test-res" class="secondary-btn">🎖️ +50 勳章 & +30 軍備點</button>
               <button id="btn-test-maxvet" class="secondary-btn">✦ 全部兵種滿階 Lv.5</button>
@@ -683,15 +683,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=phase2v1"></script>
-  <script defer src="src/audio.js?v=phase2v1"></script>
-  <script defer src="src/menu_bg.js?v=phase2v1"></script>
-  <script defer src="src/cutscene.js?v=phase2v1"></script>
-  <script defer src="src/renderer.js?v=phase2v1"></script>
-  <script defer src="src/engine.js?v=phase2v2"></script>
-  <script defer src="src/cloud.js?v=phase2v1"></script>
-  <script defer src="src/gacha_anim.js?v=phase2v1"></script>
-  <script defer src="src/ui.js?v=phase2v1"></script>
-  <script defer src="src/main.js?v=phase2v1"></script>
+  <script defer src="src/config.js?v=gacha50"></script>
+  <script defer src="src/audio.js?v=gacha50"></script>
+  <script defer src="src/menu_bg.js?v=gacha50"></script>
+  <script defer src="src/cutscene.js?v=gacha50"></script>
+  <script defer src="src/renderer.js?v=gacha50"></script>
+  <script defer src="src/engine.js?v=gacha50"></script>
+  <script defer src="src/cloud.js?v=gacha50"></script>
+  <script defer src="src/gacha_anim.js?v=gacha50"></script>
+  <script defer src="src/ui.js?v=gacha50"></script>
+  <script defer src="src/main.js?v=gacha50"></script>
 </body>
 </html>

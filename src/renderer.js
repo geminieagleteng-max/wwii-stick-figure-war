@@ -2446,6 +2446,88 @@ class BattlefieldRenderer {
         ctx.fillRect(6, 1.5, 3.2, 5);
       }
       muzzleX = 18;
+    } else if (unit.type === 'conscript') {
+      // Old-style wooden bolt-action rifle (compact, no bayonet)
+      ctx.beginPath();
+      ctx.moveTo(-4, 2.5);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(5, 3.2);
+      ctx.lineTo(-4, 5.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(5, -0.5, 16, 2.1);
+      muzzleX = 22;
+    } else if (unit.type === 'scout') {
+      // Compact M1 Carbine with sling & short barrel
+      ctx.beginPath();
+      ctx.moveTo(-3, 2);
+      ctx.lineTo(4, -0.5);
+      ctx.lineTo(4, 3);
+      ctx.lineTo(-3, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(4, -0.8, 13, 2.4);
+      ctx.fillRect(9, 1.6, 2.5, spec === 'carbine_rapid' ? 7 : 4.5);
+      muzzleX = 18;
+    } else if (unit.type === 'grenadier') {
+      // WWII fragmentation / stick grenade raised during throw animation
+      const swing = Math.sin(shootAnim * Math.PI);
+      ctx.save();
+      ctx.translate(10, -2 - swing * 10);
+      ctx.rotate(-0.4 + swing * 1.4);
+      ctx.fillStyle = '#3f4a3c';
+      ctx.fillRect(-1.5, 0, 3, 7);
+      ctx.fillStyle = spec2 === 't2_incendiary_nade' ? '#ef4444' : '#1f2937';
+      ctx.beginPath();
+      ctx.ellipse(0, -3.5, 3.6, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      muzzleX = 14;
+    } else if (unit.type === 'at_rifle') {
+      // Heavy WWII Anti-Tank Rifle (extra long barrel + heavy muzzle brake + bipod)
+      ctx.beginPath();
+      ctx.moveTo(-6, 3);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(4, 3.8);
+      ctx.lineTo(-6, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(4, -1.2, 29, 2.8);
+      ctx.fillStyle = spec2 === 't2_armor_cracker' ? '#d4a64a' : blackCol;
+      ctx.fillRect(32, -2.6, 4.2, 5.6);
+      ctx.strokeStyle = blackCol;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(22, 1.4);
+      ctx.lineTo(25, 7);
+      ctx.moveTo(22, 1.4);
+      ctx.lineTo(19, 7);
+      ctx.stroke();
+      muzzleX = 37;
+    } else if (unit.type === 'bugler') {
+      // Gleaming WWII Brass Military Bugle Horn
+      const hornCol = spec2 === 't2_golden_bugle' ? '#fde047' : '#d4a64a';
+      ctx.fillStyle = hornCol;
+      ctx.strokeStyle = hornCol;
+      ctx.beginPath();
+      ctx.moveTo(5, -1);
+      ctx.lineTo(17, -2.2);
+      ctx.lineTo(24, -6.5);
+      ctx.lineTo(24, 3.5);
+      ctx.lineTo(17, 0.5);
+      ctx.lineTo(5, 1.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(13, 2.5, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (spec === 'charge_horn') {
+        // Red ceremonial tassel hanging from bugle
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(16, 2, 2.2, 5.5);
+      }
+      muzzleX = 24;
     }
 
     if (unit.fireFlash > 0) {

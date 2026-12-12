@@ -977,7 +977,7 @@ class GameUI {
     if (this.el.recruitMedalsBadge) this.el.recruitMedalsBadge.textContent = save.medals || 0;
     if (this.el.recruitCollectionCount) this.el.recruitCollectionCount.textContent = unlockedCount;
     if (this.el.recruitPityLabel) {
-      this.el.recruitPityLabel.textContent = `距離 10 抽必出新兵/SSR：還差 ${pityLeft} 抽`;
+      this.el.recruitPityLabel.textContent = `距離 ${cfg.pityThreshold} 抽保底必出 SSR：還差 ${pityLeft} 抽`;
     }
 
     this.el.recruitCollectionGrid.innerHTML = '';

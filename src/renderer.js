@@ -2920,10 +2920,34 @@ class BattlefieldRenderer {
     ctx.save();
     ctx.textAlign = 'center';
     for (const ft of texts) {
-      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.font = ft.big ? 'bold 16px sans-serif' : 'bold 12px sans-serif';
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.4));
+      if (ft.isBubble) {
+        ctx.font = 'bold 11px sans-serif';
+        const tw = ctx.measureText(ft.text).width + 14;
+        const bh = 20;
+        const bx = ft.x - tw / 2;
+        const by = ft.y - bh;
+        ctx.fillStyle = 'rgba(15, 20, 18, 0.9)';
+        ctx.strokeStyle = ft.color || '#facc15';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, bh, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Speech bubble pointer tail
+        ctx.beginPath();
+        ctx.moveTo(ft.x - 4, by + bh);
+        ctx.lineTo(ft.x, by + bh + 5);
+        ctx.lineTo(ft.x + 4, by + bh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(ft.text, ft.x, by + 14);
+      } else {
+        ctx.font = ft.big ? 'bold 16px sans-serif' : 'bold 12px sans-serif';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
     }
     ctx.restore();
   }

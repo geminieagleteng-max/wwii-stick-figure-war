@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=phase2v1" />
+  <link rel="stylesheet" href="styles.css?v=traits1" />
 </head>
 <body>
   <div id="game-shell">
@@ -393,35 +393,76 @@
           </div>
         </div>
         <div class="hq-content-box recruit-box">
-          <div class="recruit-banner">
-            <div class="recruit-banner-info">
-              <h2>✈️ 盟軍空投徵兵處（C-47 傘降招募）</h2>
-              <p>初始僅開放「戰地工兵」與「步兵」，消耗 <strong>🎖️ 戰功勳章</strong> 招募其餘 14 種二戰兵種！從低階過渡兵一路強化至傳說 SSR 王牌，重複抽到將轉化為老兵 XP。</p>
-              <div class="recruit-rates">
-                <span style="color:#4ade80;">● 制式 R (78%)</span>
-                <span style="color:#60a5fa;">● 精銳 SR (19.5%)</span>
-                <span style="color:#facc15;">● 傳說 SSR (2.5%)</span>
-                <span id="recruit-pity-label" class="brass-text">距離 50 抽保底必出 SSR：還差 50 抽</span>
+          <div class="recruit-tabs">
+            <button id="btn-tab-units" class="recruit-tab-btn active">✈️ 兵種空投招募</button>
+            <button id="btn-tab-traits" class="recruit-tab-btn">🧠 行動偏好招募（步兵通用）</button>
+          </div>
+
+          <!-- Tab 1: Unit Airdrop Gacha -->
+          <div id="recruit-pane-units">
+            <div class="recruit-banner">
+              <div class="recruit-banner-info">
+                <h2>✈️ 盟軍空投徵兵處（C-47 傘降招募）</h2>
+                <p>初始僅開放「戰地工兵」與「步兵」，消耗 <strong>🎖️ 戰功勳章</strong> 招募其餘 14 種二戰兵種！從低階過渡兵一路強化至傳說 SSR 王牌，重複抽到將轉化為老兵 XP。</p>
+                <div class="recruit-rates">
+                  <span style="color:#4ade80;">● 制式 R (78%)</span>
+                  <span style="color:#60a5fa;">● 精銳 SR (19.5%)</span>
+                  <span style="color:#facc15;">● 傳說 SSR (2.5%)</span>
+                  <span id="recruit-pity-label" class="brass-text">距離 50 抽保底必出 SSR：還差 50 抽</span>
+                </div>
+              </div>
+              <div class="recruit-actions">
+                <button id="btn-recruit-1" class="hq-btn hq-btn-secondary recruit-draw-btn">
+                  <span class="hq-btn-icon">🎫</span>
+                  <span class="hq-btn-text"><strong>單次招募</strong><small>消耗 🎖️2 勳章</small></span>
+                </button>
+                <button id="btn-recruit-5" class="hq-btn hq-btn-primary recruit-draw-btn">
+                  <span class="hq-btn-icon">📦</span>
+                  <span class="hq-btn-text"><strong>五連招募（保底 SR+）</strong><small>消耗 🎖️9 勳章</small></span>
+                </button>
               </div>
             </div>
-            <div class="recruit-actions">
-              <button id="btn-recruit-1" class="hq-btn hq-btn-secondary recruit-draw-btn">
-                <span class="hq-btn-icon">🎫</span>
-                <span class="hq-btn-text"><strong>單次招募</strong><small>消耗 🎖️2 勳章</small></span>
-              </button>
-              <button id="btn-recruit-5" class="hq-btn hq-btn-primary recruit-draw-btn">
-                <span class="hq-btn-icon">📦</span>
-                <span class="hq-btn-text"><strong>五連招募（保底 SR+）</strong><small>消耗 🎖️9 勳章</small></span>
-              </button>
+
+            <div id="recruit-results" class="recruit-results-stage hidden"></div>
+
+            <div class="loadout-section-hdr" style="margin-top:14px;">
+              🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / 16）
             </div>
+            <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
           </div>
 
-          <div id="recruit-results" class="recruit-results-stage hidden"></div>
+          <!-- Tab 2: Infantry Behavior Trait (Doctrine) Gacha -->
+          <div id="recruit-pane-traits" class="hidden">
+            <div class="recruit-banner trait-banner">
+              <div class="recruit-banner-info">
+                <h2>🧠 戰術性格與行動偏好（全步兵通用）</h2>
+                <p>抽取具備<strong>一體兩面</strong>特性的二戰實戰性格！採<strong>庫存數量制</strong>，抽到幾個就能同時裝配給幾個步兵兵種，並於戰場直接改變 AI 行為與觸發對話氣泡。</p>
+                <div class="recruit-rates">
+                  <span style="color:#4ade80;">● 制式性格 R (75%)</span>
+                  <span style="color:#60a5fa;">● 精銳性格 SR (21%)</span>
+                  <span style="color:#facc15;">● 傳說性格 SSR (4%)</span>
+                  <span id="trait-pity-label" class="brass-text">距離 30 抽保底必出 SSR 性格：還差 30 抽</span>
+                </div>
+              </div>
+              <div class="recruit-actions">
+                <button id="btn-trait-1" class="hq-btn hq-btn-secondary recruit-draw-btn">
+                  <span class="hq-btn-icon">🧠</span>
+                  <span class="hq-btn-text"><strong>單抽性格</strong><small>消耗 🎖️1 勳章</small></span>
+                </button>
+                <button id="btn-trait-5" class="hq-btn hq-btn-primary recruit-draw-btn">
+                  <span class="hq-btn-icon">⚡</span>
+                  <span class="hq-btn-text"><strong>五連性格（保底 SR+）</strong><small>消耗 🎖️4 勳章</small></span>
+                </button>
+              </div>
+            </div>
 
-          <div class="loadout-section-hdr" style="margin-top:14px;">
-            🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / 16）
+            <div id="trait-results" class="recruit-results-stage hidden"></div>
+
+            <div class="loadout-section-hdr" style="margin-top:14px;">
+              📋 行動偏好庫存一覽（請至「🎖️ 老兵晉升營」裝配給步兵）
+            </div>
+            <div id="trait-inventory-grid" class="trait-inventory-grid"></div>
           </div>
-          <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
         </div>
       </section>
 
@@ -480,6 +521,16 @@
 
               <!-- Visual Stat Comparison Bars -->
               <div id="barracks-stat-bars" class="stat-bars-grid"></div>
+
+              <!-- Infantry Behavior Trait (Doctrine) Equip Desk -->
+              <div id="barracks-trait-section" class="vet-spec-section barracks-trait-section">
+                <div class="barracks-trait-hdr">
+                  <span id="barracks-trait-label" class="vet-spec-label">🧠 行動偏好裝配（僅限步兵 • 庫存數量制）</span>
+                  <button id="btn-barracks-unequip-trait" class="danger-link hidden">卸下性格</button>
+                </div>
+                <div id="barracks-trait-current" class="barracks-trait-current">尚未裝配行動偏好</div>
+                <div id="barracks-trait-grid" class="trait-equip-grid"></div>
+              </div>
 
               <!-- Lv.3 Specialization Visual Comparison Cards -->
               <div class="vet-spec-section">
@@ -683,15 +734,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=gacha50"></script>
-  <script defer src="src/audio.js?v=gacha50"></script>
-  <script defer src="src/menu_bg.js?v=gacha50"></script>
-  <script defer src="src/cutscene.js?v=gacha50"></script>
-  <script defer src="src/renderer.js?v=gacha50"></script>
-  <script defer src="src/engine.js?v=gacha50"></script>
-  <script defer src="src/cloud.js?v=gacha50"></script>
-  <script defer src="src/gacha_anim.js?v=gacha50"></script>
-  <script defer src="src/ui.js?v=gacha50"></script>
-  <script defer src="src/main.js?v=gacha50"></script>
+  <script defer src="src/config.js?v=traits1"></script>
+  <script defer src="src/audio.js?v=traits1"></script>
+  <script defer src="src/menu_bg.js?v=traits1"></script>
+  <script defer src="src/cutscene.js?v=traits1"></script>
+  <script defer src="src/renderer.js?v=traits1"></script>
+  <script defer src="src/engine.js?v=traits1"></script>
+  <script defer src="src/cloud.js?v=traits1"></script>
+  <script defer src="src/gacha_anim.js?v=traits1"></script>
+  <script defer src="src/ui.js?v=traits1"></script>
+  <script defer src="src/main.js?v=traits1"></script>
 </body>
 </html>

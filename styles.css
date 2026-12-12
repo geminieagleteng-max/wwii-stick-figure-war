@@ -3098,6 +3098,139 @@ body {
   border-color: rgba(156, 163, 175, 0.6);
 }
 
+/* === Infantry Behavior Trait (Doctrine) Tabs, Inventory & Barracks Equip === */
+.recruit-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.recruit-tab-btn {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #414e42;
+  background: rgba(20, 26, 21, 0.85);
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.recruit-tab-btn:hover {
+  border-color: #9ca3af;
+  color: #f3f4f6;
+}
+
+.recruit-tab-btn.active {
+  background: linear-gradient(180deg, #3c341e 0%, #242014 100%);
+  border-color: var(--brass);
+  color: #fde047;
+  box-shadow: 0 4px 16px rgba(212, 166, 74, 0.25);
+}
+
+.trait-banner {
+  border-color: #60a5fa;
+  background: linear-gradient(135deg, #1b2430 0%, #13181f 100%);
+}
+
+.trait-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.trait-inv-card {
+  background: #141a16;
+  border: 1.5px solid #354137;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trait-inv-card.locked {
+  opacity: 0.45;
+  filter: grayscale(0.75);
+}
+
+.trait-inv-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.trait-pros {
+  font-size: 11px;
+  color: #86efac;
+  line-height: 1.4;
+}
+
+.trait-cons {
+  font-size: 11px;
+  color: #fca5a5;
+  line-height: 1.4;
+}
+
+.barracks-trait-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.barracks-trait-current {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(15, 20, 17, 0.85);
+  border: 1px solid #3c483e;
+  margin-bottom: 8px;
+  color: var(--text-dim);
+}
+
+.trait-equip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.trait-equip-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #414e43;
+  background: #182019;
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.14s ease;
+}
+
+.trait-equip-chip:hover:not(:disabled) {
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+
+.trait-equip-chip.equipped {
+  border-color: #fde047;
+  background: #302914;
+  color: #fef08a;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.28);
+}
+
+.trait-equip-chip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

@@ -101,6 +101,17 @@ class GameUI {
       recruitResults: document.getElementById('recruit-results'),
       recruitCollectionCount: document.getElementById('recruit-collection-count'),
       recruitCollectionGrid: document.getElementById('recruit-collection-grid'),
+      btnTabUnits: document.getElementById('btn-tab-units'),
+      btnTabTraits: document.getElementById('btn-tab-traits'),
+      recruitPaneUnits: document.getElementById('recruit-pane-units'),
+      recruitPaneTraits: document.getElementById('recruit-pane-traits'),
+      traitPityLabel: document.getElementById('trait-pity-label'),
+      traitResults: document.getElementById('trait-results'),
+      traitInventoryGrid: document.getElementById('trait-inventory-grid'),
+      barracksTraitSection: document.getElementById('barracks-trait-section'),
+      barracksTraitCurrent: document.getElementById('barracks-trait-current'),
+      barracksTraitGrid: document.getElementById('barracks-trait-grid'),
+      btnBarracksUnequipTrait: document.getElementById('btn-barracks-unequip-trait'),
       barracksAlertDot: document.getElementById('barracks-alert-dot'),
       mapBarracksDot: document.getElementById('map-barracks-dot'),
       barracksRoster: document.getElementById('barracks-roster'),
@@ -432,7 +443,20 @@ class GameUI {
         this.showToast(msg);
       });
     };
-    bindTesterBtn('btn-test-units', () => this.engine.testerUnlockAllUnits(), '🔓 [測試] 已解鎖全部 11 種兵種！');
+    bindTesterBtn(
+      'btn-test-units',
+      () => {
+        this.engine.testerUnlockAllUnits();
+        if (window.WWIIStick.BEHAVIOR_TRAITS) {
+          if (!this.engine.saveData.traitInventory) this.engine.saveData.traitInventory = {};
+          for (const tid of Object.keys(window.WWIIStick.BEHAVIOR_TRAITS)) {
+            this.engine.saveData.traitInventory[tid] = Math.max(2, this.engine.saveData.traitInventory[tid] || 0);
+          }
+          this.engine.persistSave();
+        }
+      },
+      '🔓 [測試] 已解鎖全部 16 兵種與全套行動偏好 x2！'
+    );
     bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 21 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
     bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
@@ -470,6 +494,35 @@ class GameUI {
           this.renderCampaignAndUpgrades();
           this.showToast(`🎖️ ${uDef ? uDef.name : uid} 晉升為 Lv.${this.engine.getUnitVet(uid).rank}！`);
         }
+      });
+    }
+
+    // Recruit Center Tab Switcher (Units vs Behavior Traits)
+    if (this.el.btnTabUnits && this.el.btnTabTraits) {
+      const switchRecruitTab = (tab) => {
+        const isUnits = tab === 'units';
+        this.el.btnTabUnits.classList.toggle('active', isUnits);
+        this.el.btnTabTraits.classList.toggle('active', !isUnits);
+        if (this.el.recruitPaneUnits) this.el.recruitPaneUnits.classList.toggle('hidden', !isUnits);
+        if (this.el.recruitPaneTraits) this.el.recruitPaneTraits.classList.toggle('hidden', isUnits);
+        this.engine.sound.playClick();
+      };
+      this.el.btnTabUnits.addEventListener('click', () => switchRecruitTab('units'));
+      this.el.btnTabTraits.addEventListener('click', () => switchRecruitTab('traits'));
+    }
+
+    const btnTrait1 = document.getElementById('btn-trait-1');
+    const btnTrait5 = document.getElementById('btn-trait-5');
+    if (btnTrait1) btnTrait1.addEventListener('click', () => this.performTraitDraw(1));
+    if (btnTrait5) btnTrait5.addEventListener('click', () => this.performTraitDraw(5));
+
+    if (this.el.btnBarracksUnequipTrait) {
+      this.el.btnBarracksUnequipTrait.addEventListener('click', () => {
+        const uid = this.selectedBarracksUnitId;
+        this.engine.equipUnitTrait(uid, null);
+        this.renderBarracks();
+        this.renderTraitRecruitCenter();
+        this.showToast('已卸下行動偏好（已歸還庫存）');
       });
     }
 
@@ -1003,6 +1056,79 @@ class GameUI {
       `;
       this.el.recruitCollectionGrid.appendChild(chip);
     }
+
+    this.renderTraitRecruitCenter();
+  }
+
+  renderTraitRecruitCenter() {
+    if (!this.el.traitInventoryGrid || !window.WWIIStick.BEHAVIOR_TRAITS) return;
+    const cfg = window.WWIIStick.TRAIT_GACHA_CONFIG;
+    const save = this.engine.saveData;
+    const pityLeft = Math.max(1, cfg.pityThreshold - (save.traitPityCounter || 0));
+    if (this.el.traitPityLabel) {
+      this.el.traitPityLabel.textContent = `距離 ${cfg.pityThreshold} 抽保底必出 SSR 性格：還差 ${pityLeft} 抽`;
+    }
+
+    this.el.traitInventoryGrid.innerHTML = '';
+    for (const tr of Object.values(window.WWIIStick.BEHAVIOR_TRAITS)) {
+      const owned = this.engine.getTraitOwned(tr.id);
+      const avail = this.engine.getTraitAvailable(tr.id);
+      const card = document.createElement('div');
+      card.className = `trait-inv-card ${owned > 0 ? '' : 'locked'}`;
+      card.style.borderColor = owned > 0 ? tr.color : '';
+      card.innerHTML = `
+        <div class="trait-inv-hdr">
+          <span>${tr.icon} ${tr.name} <small style="color:${tr.color};">[${tr.rarity}]</small></span>
+          <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">庫存 ${avail} / ${owned}</span>
+        </div>
+        <div class="trait-pros">＋ ${tr.pros}</div>
+        <div class="trait-cons">－ ${tr.cons}</div>
+      `;
+      this.el.traitInventoryGrid.appendChild(card);
+    }
+  }
+
+  performTraitDraw(count) {
+    const res = this.engine.rollTraitGacha(count);
+    if (!res.ok) {
+      this.showToast(`⚠️ ${res.error}`);
+      return;
+    }
+
+    const best = res.results.some((r) => r.rarity === 'SSR')
+      ? 'SSR'
+      : res.results.some((r) => r.rarity === 'SR')
+      ? 'SR'
+      : 'R';
+    if (typeof this.engine.sound.playGachaReveal === 'function') {
+      this.engine.sound.playGachaReveal(best);
+    } else {
+      this.engine.sound.playFlagCapture(true);
+    }
+
+    if (this.el.traitResults) {
+      this.el.traitResults.classList.remove('hidden');
+      this.el.traitResults.innerHTML = '';
+      res.results.forEach((item, idx) => {
+        const tr = item.trait;
+        const card = document.createElement('div');
+        card.className = `gacha-card rarity-${item.rarity}`;
+        card.style.animationDelay = `${idx * 80}ms`;
+        card.innerHTML = `
+          <span class="gacha-rarity-tag" style="color:${item.color};">${item.rarityLabel}</span>
+          <div style="font-size:34px;line-height:1.15;margin:4px 0;">${tr.icon}</div>
+          <strong style="font-size:14px;">${tr.name}</strong>
+          <div style="font-size:10px;color:#86efac;line-height:1.3;">＋${tr.pros}</div>
+          <div style="font-size:10px;color:#fca5a5;line-height:1.3;">－${tr.cons}</div>
+          <span class="${item.isNew ? 'gacha-new-badge' : 'gacha-dup-badge'}">
+            ${item.isNew ? '🆕 NEW! 加入庫存' : `庫存 +1（共 ${item.ownedCount} 個）`}
+          </span>
+        `;
+        this.el.traitResults.appendChild(card);
+      });
+    }
+
+    this.renderCampaignAndUpgrades();
   }
 
   performRecruitDraw(count) {
@@ -1939,6 +2065,68 @@ class GameUI {
 
         const miniCanvas = card.querySelector('.spec-mini-canvas');
         this.drawUnitThumbnail(miniCanvas, uid, 5, specUnlocked ? vet.spec : null, 1.12, 0, sp2.id);
+      }
+    }
+
+    // Infantry Behavior Trait Equip Section (Infantry ONLY, Inventory Quantity)
+    if (this.el.barracksTraitSection && this.el.barracksTraitGrid && window.WWIIStick.BEHAVIOR_TRAITS) {
+      const isTank = uid === 'tank';
+      const equippedId = isTank ? null : this.engine.getUnitTraitId(uid);
+      const equippedTr = equippedId ? window.WWIIStick.BEHAVIOR_TRAITS[equippedId] : null;
+      if (this.el.btnBarracksUnequipTrait) {
+        this.el.btnBarracksUnequipTrait.classList.toggle('hidden', !equippedTr);
+      }
+      if (this.el.barracksTraitCurrent) {
+        if (isTank) {
+          this.el.barracksTraitCurrent.innerHTML = '🛡️ 戰車為重型裝甲載具，無法裝配步兵行動偏好。';
+        } else if (equippedTr) {
+          this.el.barracksTraitCurrent.innerHTML = `
+            <strong style="color:${equippedTr.color};">${equippedTr.icon} ${equippedTr.name} [${equippedTr.rarity}]</strong>
+            <span style="color:#86efac;margin-left:6px;">＋${equippedTr.pros}</span>
+            <span style="color:#fca5a5;margin-left:6px;">－${equippedTr.cons}</span>
+          `;
+        } else {
+          this.el.barracksTraitCurrent.textContent = '尚未裝配行動偏好（點擊下方庫存性格即可裝配）';
+        }
+      }
+
+      this.el.barracksTraitGrid.innerHTML = '';
+      if (!isTank) {
+        const allTraits = Object.values(window.WWIIStick.BEHAVIOR_TRAITS);
+        let anyOwned = false;
+        for (const tr of allTraits) {
+          const owned = this.engine.getTraitOwned(tr.id);
+          if (owned <= 0) continue;
+          anyOwned = true;
+          const avail = this.engine.getTraitAvailable(tr.id);
+          const isEq = equippedId === tr.id;
+          const btn = document.createElement('button');
+          btn.className = `trait-equip-chip ${isEq ? 'equipped' : ''}`;
+          btn.disabled = !isEq && avail <= 0;
+          btn.title = `＋${tr.pros} | －${tr.cons}`;
+          btn.innerHTML = `<span>${tr.icon} ${tr.name}</span><small style="color:${tr.color};">剩 ${avail}/${owned}</small>`;
+          btn.addEventListener('click', () => {
+            if (isEq) {
+              this.engine.equipUnitTrait(uid, null);
+              this.renderBarracks();
+              this.renderTraitRecruitCenter();
+              return;
+            }
+            const r = this.engine.equipUnitTrait(uid, tr.id);
+            if (!r.ok) {
+              this.showToast(`⚠️ ${r.error}`);
+            } else {
+              this.renderBarracks();
+              this.renderTraitRecruitCenter();
+              this.showToast(`${tr.icon} 已為「${uDef.name}」裝配「${tr.name}」！`);
+            }
+          });
+          this.el.barracksTraitGrid.appendChild(btn);
+        }
+        if (!anyOwned) {
+          this.el.barracksTraitGrid.innerHTML =
+            '<span style="font-size:12px;color:var(--text-dim);">尚無行動偏好庫存，請前往「🎫 盟軍徵兵處 → 🧠 行動偏好招募」抽取！</span>';
+        }
       }
     }
 

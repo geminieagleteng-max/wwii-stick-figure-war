@@ -62,6 +62,9 @@ class GameEngine {
       stageStars: p.stageStars || {},
       bestEndlessWave: p.bestEndlessWave || 0,
       tutorialDone: !!p.tutorialDone,
+      traitInventory: p.traitInventory && typeof p.traitInventory === 'object' ? Object.assign({}, p.traitInventory) : {},
+      unitTraits: p.unitTraits && typeof p.unitTraits === 'object' ? Object.assign({}, p.unitTraits) : {},
+      traitPityCounter: p.traitPityCounter || 0,
     };
   }
 
@@ -255,6 +258,120 @@ class GameEngine {
 
     this.persistSave();
     return { ok: true, results };
+  }
+
+  // === Infantry Behavior Trait (Combat Doctrine) Inventory & Gacha ===
+  getTraitOwned(traitId) {
+    return (this.saveData.traitInventory && this.saveData.traitInventory[traitId]) || 0;
+  }
+
+  getTraitUsedCount(traitId) {
+    const map = this.saveData.unitTraits || {};
+    let cnt = 0;
+    for (const tid of Object.values(map)) {
+      if (tid === traitId) cnt++;
+    }
+    return cnt;
+  }
+
+  getTraitAvailable(traitId) {
+    return Math.max(0, this.getTraitOwned(traitId) - this.getTraitUsedCount(traitId));
+  }
+
+  getUnitTraitId(unitId) {
+    return (this.saveData.unitTraits && this.saveData.unitTraits[unitId]) || null;
+  }
+
+  equipUnitTrait(unitId, traitId) {
+    if (unitId === 'tank') return { ok: false, error: '戰車無法裝配步兵行動偏好！' };
+    if (!this.saveData.unitTraits) this.saveData.unitTraits = {};
+    if (!traitId) {
+      delete this.saveData.unitTraits[unitId];
+      this.persistSave();
+      this.sound.playClick();
+      return { ok: true };
+    }
+    if (!window.WWIIStick.BEHAVIOR_TRAITS || !window.WWIIStick.BEHAVIOR_TRAITS[traitId]) {
+      return { ok: false, error: '無效的行動偏好' };
+    }
+    if (this.saveData.unitTraits[unitId] === traitId) {
+      return { ok: true };
+    }
+    if (this.getTraitAvailable(traitId) <= 0) {
+      return { ok: false, error: '庫存不足！請先卸下其他兵種的相同性格或前往抽卡。' };
+    }
+    this.saveData.unitTraits[unitId] = traitId;
+    this.persistSave();
+    this.sound.playClick();
+    return { ok: true };
+  }
+
+  rollTraitGacha(count = 1) {
+    const cfg = window.WWIIStick.TRAIT_GACHA_CONFIG;
+    if (!cfg) return { ok: false, error: '性格招募尚未開放' };
+    const isMulti = count > 1;
+    const cost = isMulti ? cfg.multiCost : cfg.singleCost;
+    const drawCount = isMulti ? cfg.multiCount : 1;
+
+    if ((this.saveData.medals || 0) < cost) {
+      return { ok: false, error: `戰功勳章不足（需要 🎖️${cost}）` };
+    }
+    this.saveData.medals -= cost;
+    if (!this.saveData.traitInventory) this.saveData.traitInventory = {};
+
+    const results = [];
+    const rarities = cfg.rarities;
+
+    for (let i = 0; i < drawCount; i++) {
+      this.saveData.traitPityCounter = (this.saveData.traitPityCounter || 0) + 1;
+      const hitPity = this.saveData.traitPityCounter >= cfg.pityThreshold;
+      const forceSrPlus = isMulti && i === drawCount - 1 && !results.some((r) => r.rarity === 'SR' || r.rarity === 'SSR');
+
+      let rarityKey = 'R';
+      if (hitPity) {
+        rarityKey = 'SSR';
+        this.saveData.traitPityCounter = 0;
+      } else {
+        const roll = Math.random() * 100;
+        if (roll < rarities.SSR.weight) rarityKey = 'SSR';
+        else if (roll < rarities.SSR.weight + rarities.SR.weight || forceSrPlus) rarityKey = 'SR';
+        else rarityKey = 'R';
+        if (rarityKey === 'SSR') this.saveData.traitPityCounter = 0;
+      }
+
+      const pool = rarities[rarityKey].traits;
+      const chosenId = pool[Math.floor(Math.random() * pool.length)];
+      const prevOwned = this.saveData.traitInventory[chosenId] || 0;
+      this.saveData.traitInventory[chosenId] = prevOwned + 1;
+
+      const traitDef = window.WWIIStick.BEHAVIOR_TRAITS[chosenId];
+      results.push({
+        traitId: chosenId,
+        trait: traitDef,
+        rarity: rarityKey,
+        rarityLabel: rarities[rarityKey].label,
+        color: rarities[rarityKey].color,
+        isNew: prevOwned === 0,
+        ownedCount: prevOwned + 1,
+      });
+    }
+
+    this.persistSave();
+    return { ok: true, results };
+  }
+
+  popTraitBubble(u, text, color) {
+    if (!u || (u.bubbleCd || 0) > 0) return;
+    u.bubbleCd = 5.5 + Math.random() * 2.5;
+    this.state.floatingTexts.push({
+      x: u.x,
+      y: this.state.groundY + (u.zOffset || 24) - 62,
+      text,
+      color: color || '#facc15',
+      isBubble: true,
+      life: 1.55,
+      maxLife: 1.55,
+    });
   }
 
   getGlobalStageIndex(levelId, subStage = 1) {
@@ -935,7 +1052,31 @@ class GameEngine {
       aimAngle: 0,
       vxKnock: 0,
       animSeed: Math.random() * 10,
+      spawnTime: this.state.time || 0,
+      bubbleCd: 1.5 + Math.random() * 2.5,
+      traitId: faction === 'ally' && typeId !== 'tank' ? this.getUnitTraitId(typeId) : null,
+      traitDef: null,
     };
+
+    // Apply Infantry Behavior Trait stat modifiers
+    if (unit.traitId && window.WWIIStick.BEHAVIOR_TRAITS && window.WWIIStick.BEHAVIOR_TRAITS[unit.traitId]) {
+      const tr = window.WWIIStick.BEHAVIOR_TRAITS[unit.traitId];
+      unit.traitDef = tr;
+      if (tr.hpMult) {
+        unit.hp = Math.round(unit.hp * tr.hpMult);
+        unit.maxHp = unit.hp;
+      }
+      if (tr.speedMult) unit.speed *= tr.speedMult;
+      if (tr.dmgMult) unit.damage *= tr.dmgMult;
+      if (tr.fireRateMult) unit.attackCooldown /= tr.fireRateMult;
+      if (tr.spreadMult) unit.spread *= tr.spreadMult;
+      if (tr.reloadMult && unit.reloadTime > 0) unit.reloadTime *= tr.reloadMult;
+      if (tr.captureMult) unit.captureMult *= tr.captureMult;
+      if (tr.rangeAdd) unit.range += tr.rangeAdd;
+      if (tr.armorAdd) unit.armor = Math.min(0.65, (unit.armor || 0) + tr.armorAdd);
+      if (tr.immuneSuppress) unit.immuneSuppress = true;
+      if (tr.immuneKnockback) unit.immuneKnockback = true;
+    }
 
     // Apply Lv.3+ Specialization stat overrides
     if (vetSpec) {
@@ -1788,6 +1929,7 @@ class GameEngine {
       u.hitAnim = Math.max(0, u.hitAnim - dt * 3.2);
       u.bayonetAnim = Math.max(0, u.bayonetAnim - dt * 3.8);
       u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
+      u.bubbleCd = Math.max(0, (u.bubbleCd || 0) - dt);
 
       // Officer & Bugler morale aura
       let moralePower = 0;
@@ -1854,7 +1996,11 @@ class GameEngine {
       }
       const adrenMult = u.adrenalineTimer > 0 ? 1.15 : 1;
       const flareMult = u.faction === 'ally' && s.flareTimer > 0 ? 1.25 : 1;
-      const fireRateMult = (u.suppressedTimer > 0 ? 0.68 : 1) * (1 + moralePower) * adrenMult * flareMult;
+      const berserkMult =
+        u.traitDef && u.traitDef.aiMode === 'berserker'
+          ? 1 + Math.max(0, 1 - u.hp / u.maxHp) * 0.35
+          : 1;
+      const fireRateMult = (u.suppressedTimer > 0 ? 0.68 : 1) * (1 + moralePower) * adrenMult * flareMult * berserkMult;
       u.attackTimer = Math.max(0, u.attackTimer - dt * fireRateMult);
 
       // Terrain speed modifiers (soft sand, rubble, snow, Rhine riverbank mud, desert sandstorm)
@@ -2206,11 +2352,76 @@ class GameEngine {
       if (s.sandstormActive && u.range > 100) effectiveRange *= 0.75;
       const isBayonetReady = u.type === 'rifleman' && target && target.kind === 'unit' && targetDist <= 58;
       const meetsMinRange = !u.minRange || targetDist >= u.minRange;
+      // === Infantry Behavior Trait AI Overrides ===
+      const traitMode = u.traitDef ? u.traitDef.aiMode : null;
+      if (traitMode && u.faction === 'ally' && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler') {
+        // 1. Timid: flee backward when HP < 40% or enemy closes within 95px; otherwise seek nearest trench!
+        if (traitMode === 'timid') {
+          const hpLow = u.hp / u.maxHp < 0.4;
+          const tooClose = target && target.kind === 'unit' && targetDist < 95;
+          if ((hpLow || tooClose) && u.x > cfg.ALLY_BUNKER_X + 90) {
+            u.facing = -1;
+            u.x -= moveSpeed * 1.18 * dt;
+            u.isMoving = true;
+            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            continue;
+          }
+          if (!u.inTrench && s.trenches.length > 0) {
+            const nearT = [...s.trenches].sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
+            if (nearT && Math.abs(nearT.x - u.x) < 210 && Math.abs(nearT.x - u.x) > 14) {
+              u.facing = nearT.x > u.x ? 1 : -1;
+              u.x += u.facing * moveSpeed * dt;
+              u.isMoving = true;
+              continue;
+            }
+          }
+        }
+        // 2. Skirmisher: kite backward when enemy enters 60% of weapon range while still firing!
+        if (traitMode === 'skirmisher' && target && target.kind === 'unit' && targetDist < Math.min(130, effectiveRange * 0.62)) {
+          if (u.x > cfg.ALLY_BUNKER_X + 100) {
+            u.facing = 1;
+            u.x -= moveSpeed * 0.92 * dt;
+            u.isMoving = true;
+            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            if (canFireNow && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+              this.fireUnitWeapon(u, target, false);
+            }
+            continue;
+          }
+        }
+        // 3. Aggressive / Blitzkrieg: keep pushing forward even when firing at far targets!
+        if ((traitMode === 'aggressive' || traitMode === 'blitzkrieg') && target && targetDist > 85 && targetDist <= effectiveRange) {
+          u.facing = target.x >= u.x ? 1 : -1;
+          u.x += u.facing * moveSpeed * 0.65 * dt;
+          u.isMoving = true;
+          this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+          if (canFireNow && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
+            this.fireUnitWeapon(u, target, false);
+          }
+          continue;
+        }
+        // 4. Entrenched: once inside a trench, hold position firmly!
+        if (traitMode === 'entrenched' && u.inTrench && s.stance !== 'retreat') {
+          u.facing = 1;
+          u.isMoving = false;
+          if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {
+            if (u.attackTimer <= 0 && u.reloadTimer <= 0) {
+              this.fireUnitWeapon(u, target, false);
+              if (Math.random() < 0.25) this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            }
+          }
+          continue;
+        }
+      }
+
       if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {
         u.facing = target.x >= u.x ? 1 : -1;
         u.isMoving = false;
         if (u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
           this.fireUnitWeapon(u, target, false);
+          if (u.traitDef && Math.random() < 0.18) {
+            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+          }
         }
         continue;
       }
@@ -2220,6 +2431,13 @@ class GameEngine {
       if (u.requiresTrench && targetTrench) {
         // Follow troops to the target trench and walk well inside it
         destX = targetTrench.x + Math.max(-22, Math.min(22, u.laneJitter * 0.45));
+      } else if (u.traitDef && u.traitDef.aiMode === 'flag_zealot') {
+        const unowned = s.flags.filter((f) => f.owner !== u.faction);
+        if (unowned.length > 0) {
+          unowned.sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x));
+          destX = unowned[0].x;
+          if (Math.abs(destX - u.x) < 160) this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+        }
       } else if (u.faction === 'ally' && s.stance === 'defend') {
         if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp) {
           destX = cfg.ALLY_BUNKER_X + 75;
@@ -2976,12 +3194,15 @@ class GameEngine {
       dmg *= 0.45; // 55% small-arms damage reduction inside tactical smoke screen!
     }
     if ((unit.inTrench || unit.inLowWall) && !isExplosive) {
-      const reduction =
+      let reduction =
         unit.vetSpec2 === 't2_ghost_step'
           ? 0.65
           : unit.inTrench
           ? window.WWIIStick.CONFIG.TRENCH_COVER_REDUCTION
           : 0.3;
+      if (unit.traitDef && unit.traitDef.coverBonus) {
+        reduction = Math.max(0.05, Math.min(0.75, reduction + unit.traitDef.coverBonus));
+      }
       dmg *= 1 - reduction;
       // Sandbag / stone wall dust burst when cover absorbs small-arms fire
       for (let k = 0; k < 3; k++) {
@@ -3000,6 +3221,9 @@ class GameEngine {
     if (suppression > 0 && !unit.isArmored && !unit.immuneSuppress) {
       unit.suppressedTimer = Math.max(unit.suppressedTimer || 0, suppression);
     }
+    if (unit.traitDef && unit.traitDef.dmgTakenMult) {
+      dmg *= unit.traitDef.dmgTakenMult;
+    }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
     unit.hitFlash = 0.08;
@@ -3007,7 +3231,7 @@ class GameEngine {
     unit.lastHitType = isExplosive ? 'blast' : isCrit ? 'crit' : 'bullet';
     if (attackerType) unit.lastAttackerType = attackerType;
     if (attackerId) unit.lastAttackerId = attackerId;
-    if (!unit.isArmored && knockVx) {
+    if (!unit.isArmored && !unit.immuneKnockback && knockVx) {
       unit.vxKnock += knockVx;
     }
 

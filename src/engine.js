@@ -1300,17 +1300,7 @@ class GameEngine {
     const lvl = s.level;
 
     // Endless Survival wave progression
-    if (s.isTutorial) {
-      if (win) {
-        stars = 3;
-        if (!this.saveData.tutorialDone) {
-          this.saveData.tutorialDone = true;
-          earnedPoints = 2;
-          earnedMedals = 3;
-          this.saveData.upgradePoints += earnedPoints;
-        }
-      }
-    } else if (s.isEndless) {
+    if (s.isEndless) {
       s.waveTimer -= dt;
       if (s.waveTimer <= 0) {
         s.endlessWave++;

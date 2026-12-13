@@ -70,7 +70,7 @@
     else if (e.code === 'Digit4' && loadout[3]) engine.recruitUnit(loadout[3]);
     else if (e.code === 'Digit5' && loadout[4]) engine.recruitUnit(loadout[4]);
     else if (e.code === 'KeyQ' && skillLoadout[0]) engine.useSupportSkill(skillLoadout[0]);
-    else if (e.code === 'KeyW' && skillLoadout[1]) engine.useSupportSkill(skillLoadout[1]);
+    else if (e.code === 'KeyW' && skillLoadout[1] && !engine.state.controlledUnitId) engine.useSupportSkill(skillLoadout[1]);
     else if (e.code === 'KeyZ') ui.setStanceUI('defend');
     else if (e.code === 'KeyX') ui.setStanceUI('attack');
     else if (e.code === 'KeyC') ui.setStanceUI('retreat');

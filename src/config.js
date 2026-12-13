@@ -205,9 +205,9 @@ window.WWIIStick.UNIT_TYPES = {
     hp: 105,
     speed: 74,
     range: 120,
-    attackCooldown: 1.15,
+    attackCooldown: 1.65,
     damage: 0,
-    healAmount: 24,
+    healAmount: 20,
     captureMult: 0.8,
     armor: 0,
     isSupport: true,
@@ -1243,7 +1243,7 @@ window.WWIIStick.UNIT_SPECS_T2 = {
     { id: 't2_juggernaut', name: '焦土巨像', desc: '護甲升至 42%、完全免疫壓制', visual: '重型暗金胸甲護板' },
   ],
   medic: [
-    { id: 't2_miracle_med', name: '戰地奇蹟', desc: '治療量 +40%、治療冷卻 -22%', visual: '頭盔雙層金輝醫療環' },
+    { id: 't2_miracle_med', name: '戰地奇蹟', desc: '治療量 +22%、治療冷卻 -12%', visual: '頭盔雙層金輝醫療環' },
     { id: 't2_combat_doc', name: '護衛醫官', desc: '血量 +35%、護甲 25%，治療時同步自療 40%', visual: '強化防彈鋼盔包邊' },
   ],
   mortar: [

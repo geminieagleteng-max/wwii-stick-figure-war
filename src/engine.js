@@ -1292,7 +1292,10 @@ class GameEngine {
       speed: def.speed,
       range: def.range,
       minRange: def.minRange || 0,
-      healAmount: Math.round((def.healAmount || 0) * (faction === 'ally' ? dmgMult : 1)),
+      healAmount:
+        faction === 'ally' && def.healAmount
+          ? Math.round(def.healAmount * (1 + (up.infantry || 0) * 0.08) * (1 + (vetRank - 1) * 0.06))
+          : def.healAmount || 0,
       auraRadius: def.auraRadius || 0,
       ignoresCover: !!def.ignoresCover,
       isSupport: !!def.isSupport,
@@ -1574,8 +1577,8 @@ class GameEngine {
           unit.immuneSuppress = true;
           break;
         case 't2_miracle_med':
-          unit.healAmount = Math.round(unit.healAmount * 1.4);
-          unit.attackCooldown *= 0.78;
+          unit.healAmount = Math.round(unit.healAmount * 1.22);
+          unit.attackCooldown *= 0.88;
           break;
         case 't2_combat_doc':
           unit.hp = Math.round(unit.hp * 1.35);
@@ -3305,13 +3308,23 @@ class GameEngine {
   }
 
   updateControlledUnit(u, dt) {
-    let move = 0;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) move -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) move += 1;
+    let moveX = 0;
+    let moveZ = 0;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) moveZ -= 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) moveZ += 1;
 
-    if (move !== 0) {
-      u.facing = move;
-      u.x += move * u.speed * 1.12 * dt;
+    if (moveX !== 0 || moveZ !== 0) {
+      if (moveX !== 0) {
+        u.facing = moveX;
+        u.x += moveX * u.speed * 1.12 * dt;
+      }
+      if (moveZ !== 0) {
+        const minZ = u.type === 'tank' ? 18 : 12;
+        const maxZ = u.type === 'tank' ? 66 : 76;
+        u.zOffset = Math.max(minZ, Math.min(maxZ, (u.zOffset || 24) + moveZ * u.speed * 0.72 * dt));
+      }
       u.isMoving = true;
     } else {
       u.isMoving = false;
@@ -3321,7 +3334,7 @@ class GameEngine {
     if (this.state.mouseScreenX !== null && this.state.mouseScreenY !== null) {
       const wx = this.state.mouseScreenX + this.state.cameraX;
       const wy = this.state.mouseScreenY;
-      if (move === 0 && Math.abs(wx - u.x) > 8) {
+      if (moveX === 0 && Math.abs(wx - u.x) > 8) {
         u.facing = wx >= u.x ? 1 : -1;
       }
       const shoulderY = this.state.groundY + u.zOffset - (u.inTrench ? 22 : 34);
@@ -3349,17 +3362,17 @@ class GameEngine {
 
   performMedicHeal(u, patient, isManual) {
     const s = this.state;
-    u.attackTimer = u.attackCooldown * (isManual ? 0.78 : 1);
+    u.attackTimer = u.attackCooldown * (isManual ? 0.82 : 1);
     u.shootAnim = 0.9;
-    const healVal = Math.round(u.healAmount * (isManual ? 1.25 : 1));
-    const applyOne = (targetUnit, amount) => {
+    const healVal = Math.round(u.healAmount * (isManual ? 1.2 : 1));
+    const applyOne = (targetUnit, amount, isSplash = false) => {
       targetUnit.hp = Math.min(targetUnit.maxHp, targetUnit.hp + amount);
       targetUnit.suppressedTimer = 0;
       targetUnit.burnTimer = 0;
-      // WWII PIES Frontline Psychiatric Intervention: medic calms stress & snaps soldiers out of freeze/panic!
+      // Balanced WWII PIES Frontline Intervention: moderate stress relief (-12 primary / -6 splash)
       if (targetUnit.type !== 'tank') {
-        targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - 28);
-        if (targetUnit.breakdownState === 'freeze' || targetUnit.breakdownState === 'panic') {
+        targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - (isSplash ? 6 : 12));
+        if (!isSplash && (targetUnit.breakdownState === 'freeze' || targetUnit.breakdownState === 'panic')) {
           targetUnit.breakdownState = null;
           targetUnit.breakdownTimer = 0;
         }
@@ -3386,11 +3399,11 @@ class GameEngine {
     }
 
     if (u.vetSpec === 'group_heal') {
-      const splashHeal = Math.max(1, Math.round(healVal * 0.6));
+      const splashHeal = Math.max(1, Math.round(healVal * 0.5));
       for (const ally of s.units) {
         if (ally.faction !== u.faction || ally.type === 'tank' || ally.id === patient.id) continue;
         if (Math.abs(ally.x - patient.x) <= 75 && ally.hp < ally.maxHp) {
-          applyOne(ally, splashHeal);
+          applyOne(ally, splashHeal, true);
         }
       }
     }

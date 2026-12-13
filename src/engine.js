@@ -3659,40 +3659,81 @@ class GameEngine {
       // === Infantry Behavior Trait AI Overrides ===
       const traitMode = u.traitDef ? u.traitDef.aiMode : null;
       if (traitMode && u.faction === 'ally' && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler') {
-        // 1. Timid: flee smoothly with hysteresis when HP < 45% or enemy closes within 95px;
-        //    seek & hold nearest trench ONLY when enemy is in combat proximity (never pull back on empty advance!)
+        // 1. Timid (Acute Panic): uses a human reaction/commitment timer (0.9s~1.4s) + HP hysteresis
+        //    so soldiers NEVER jitter left-right at distance, trench, HP, or bunker boundaries!
         if (traitMode === 'timid') {
-          u.fleeTimer = Math.max(0, (u.fleeTimer || 0) - dt);
-          const hpLow = u.hp / u.maxHp < 0.45;
+          u.timidLockTimer = Math.max(0, (u.timidLockTimer || 0) - dt);
+          const hpRatio = u.hp / Math.max(1, u.maxHp);
           const tooClose = target && target.kind === 'unit' && targetDist < 95;
-          if (tooClose) u.fleeTimer = 1.15;
+          const enemyInCombatRange = target && targetDist <= effectiveRange + 120;
 
-          if ((hpLow || u.fleeTimer > 0) && u.x > cfg.ALLY_BUNKER_X + 90) {
-            u.facing = -1;
-            u.x -= moveSpeed * 1.18 * dt;
-            u.isMoving = true;
-            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+          // Only re-evaluate tactical decision when reaction timer expires (or sudden close-range threat interrupts non-flee)
+          if (u.timidLockTimer <= 0 || (tooClose && u.timidAction !== 'flee')) {
+            const wantFlee =
+              tooClose ||
+              (u.timidAction === 'flee' ? hpRatio < 0.56 : hpRatio < 0.42);
+
+            if (wantFlee) {
+              u.timidAction = 'flee';
+              u.timidLockTimer = 1.25;
+              this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            } else if (enemyInCombatRange && settledTrench) {
+              u.timidAction = 'hold_trench';
+              u.timidLockTimer = 1.05;
+            } else if (enemyInCombatRange && s.trenches.length > 0) {
+              const nearT = [...s.trenches].sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
+              if (nearT && Math.abs(nearT.x - u.x) < 175 && Math.abs(nearT.x - u.x) > 14) {
+                u.timidAction = 'seek_trench';
+                u.timidTrenchX = nearT.x;
+                u.timidLockTimer = 1.2;
+              } else {
+                u.timidAction = 'advance';
+                u.timidLockTimer = 0.85;
+              }
+            } else {
+              u.timidAction = 'advance';
+              u.timidLockTimer = 0.85;
+            }
+          }
+
+          if (u.timidAction === 'flee') {
+            if (u.x > cfg.ALLY_BUNKER_X + 95) {
+              u.facing = -1;
+              u.x -= moveSpeed * 1.15 * dt;
+              u.isMoving = true;
+            } else {
+              // Reached rear bunker safety: crouch & hold instead of bouncing back and forth!
+              u.facing = 1;
+              u.isMoving = false;
+              if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+                this.fireUnitWeapon(u, target, false);
+              }
+            }
             continue;
           }
 
-          const enemyInCombatRange = target && targetDist <= effectiveRange + 130;
-          if (enemyInCombatRange && s.trenches.length > 0) {
-            if (settledTrench) {
-              // Hold cover firmly inside trench and fire at enemy!
-              u.facing = target.x >= u.x ? 1 : -1;
-              u.isMoving = false;
-              if (canFireNow && targetDist <= effectiveRange && meetsMinRange && u.attackTimer <= 0 && u.reloadTimer <= 0) {
-                this.fireUnitWeapon(u, target, false);
-              }
-              continue;
+          if (u.timidAction === 'hold_trench' && settledTrench) {
+            u.facing = target && target.x >= u.x ? 1 : 1;
+            u.isMoving = false;
+            if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+              this.fireUnitWeapon(u, target, false);
             }
-            const nearT = [...s.trenches].sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
-            if (nearT && Math.abs(nearT.x - u.x) < 190 && Math.abs(nearT.x - u.x) > 10) {
-              u.facing = nearT.x > u.x ? 1 : -1;
+            continue;
+          }
+
+          if (u.timidAction === 'seek_trench' && u.timidTrenchX !== undefined) {
+            const dxT = u.timidTrenchX - u.x;
+            if (Math.abs(dxT) <= 12) {
+              u.timidAction = 'hold_trench';
+              u.timidLockTimer = 1.0;
+              u.isMoving = false;
+              u.facing = 1;
+            } else {
+              u.facing = dxT > 0 ? 1 : -1;
               u.x += u.facing * moveSpeed * dt;
               u.isMoving = true;
-              continue;
             }
+            continue;
           }
         }
         // 2. Skirmisher: kite backward when enemy enters 60% of weapon range while still firing!

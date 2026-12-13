@@ -2691,8 +2691,9 @@ class GameUI {
       reloadTimer,
       reloadTime,
       crouchAmount:
-        skinId === 'ger_panzerschreck' && (pose === 'shoot' || pose === 'melee')
-          ? 0.92
+        (skinId === 'ger_panzerschreck' && (pose === 'shoot' || pose === 'melee')) ||
+        (skinId === 'ija_knee_mortar' && !isMoving)
+          ? 0.94
           : unitId === 'sniper' && !isMoving
           ? skinId === 'white_death'
             ? 1.0

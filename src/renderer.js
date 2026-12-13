@@ -3088,8 +3088,8 @@ class BattlefieldRenderer {
     }
     ctx.restore();
 
-    // Deployed mortar tube in front when mortar unit is stationary
-    if (unit.type === 'mortar' && !unit.isMoving && !isParachuting) {
+    // Deployed mortar tube in front when mortar unit is stationary (skipped for Type 89 Knee Mortar skin!)
+    if (unit.type === 'mortar' && unit.skinId !== 'ija_knee_mortar' && !unit.isMoving && !isParachuting) {
       ctx.save();
       ctx.fillStyle = blackCol;
       ctx.strokeStyle = blackCol;

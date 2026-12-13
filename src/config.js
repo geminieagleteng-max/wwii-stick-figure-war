@@ -2284,6 +2284,40 @@ window.WWIIStick.UNIT_SKINS = {
     desc: '【珍藏・全獨立動畫】沙色金翼貝雷帽、黑色高領特戰毛衣與夜戰迷彩臉塗，移動拖出暗青殘影。遠程持布條纏繞消音司登 Mk.IIS 放出冷青氣流微焰，近戰雙手反握費爾貝恩匕首交叉連刺綻放銀青十字寒芒！',
     tags: ['移動暗影殘影', '消音司登氣流焰', '雙匕首十字連刺'],
   },
+  // === Batch 4: Support, Medical & Highland Legend (Finale) ===
+  us_hacksaw_medic: {
+    id: 'us_hacksaw_medic',
+    unitId: 'medic',
+    name: '美軍「鋼鋸嶺」無武裝醫護兵',
+    subtitle: '沖繩戰役傳奇 • 頭盔紅十字 × 捲袖帆布醫療掛袋',
+    icon: '⛑️',
+    rarity: 'R',
+    color: '#60a5fa',
+    desc: '【常規・細緻歷史外觀】致敬不配槍衝鋒救人的鋼鋸嶺醫護兵：做舊橄欖綠 M1 鋼盔白底紅十字徽、捲袖野戰襯衫、雙側對稱帆布醫療掛袋與止血帶卷。',
+    tags: ['做舊鋼盔紅十字', '無武裝帆布雙掛袋', '戰地捲袖軍服'],
+  },
+  ija_knee_mortar: {
+    id: 'ija_knee_mortar',
+    unitId: 'mortar',
+    name: '太平洋「八九式擲彈筒」砲手',
+    subtitle: '叢林快打火力 • 熱帶略帽 × 八九式重擲彈筒',
+    icon: '💣',
+    rarity: 'SR',
+    color: '#a855f7',
+    desc: '【稀有・招牌動作改動】熱帶短簷軍帽、淺土黃夏季短袖軍服與成排帆布砲彈袋；裝備輕巧單管「八九式重擲彈筒」，發射演出單膝撐地快速裝彈並瞬間壓低摀耳防震！',
+    tags: ['八九式重擲彈筒', '單膝快裝投彈', '發射摀耳防震'],
+  },
+  scottish_piper: {
+    id: 'scottish_piper',
+    unitId: 'bugler',
+    name: '蘇格蘭「高地風笛手」',
+    subtitle: '諾曼第劍灘傳奇 • 格紋蘇格蘭裙 × 三管大風笛',
+    icon: '🎶',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【珍藏・全獨立動畫】致敬諾曼第登陸無畏吹奏的蘇格蘭風笛手！插羽高地貝雷帽、物理擺動紅綠格紋蘇格蘭裙、白色長襪與毛皮佩袋；全程昂首正步懷抱三管大風笛吹奏，氣囊起伏並飄出金色音符與波紋光環！',
+    tags: ['紅綠格紋蘇格蘭裙', '三管大風笛氣囊起伏', '金色音符波紋光環'],
+  },
 };
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {

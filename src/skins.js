@@ -21,7 +21,10 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'obsidian_flamer' ||
       skinId === 'fr_legion' ||
       skinId === 'uk_desert_rat' ||
-      skinId === 'sas_phantom'
+      skinId === 'sas_phantom' ||
+      skinId === 'us_hacksaw_medic' ||
+      skinId === 'ija_knee_mortar' ||
+      skinId === 'scottish_piper'
     );
   },
 
@@ -61,6 +64,12 @@ window.WWIIStick.SkinRenderer = {
       this.drawUkDesertRatUniform(ctx, unit, pose);
     } else if (skinId === 'sas_phantom') {
       this.drawSasPhantomUniform(ctx, unit, pose);
+    } else if (skinId === 'us_hacksaw_medic') {
+      this.drawUsHacksawMedicUniform(ctx, unit, pose);
+    } else if (skinId === 'ija_knee_mortar') {
+      this.drawIjaKneeMortarUniform(ctx, unit, pose);
+    } else if (skinId === 'scottish_piper') {
+      this.drawScottishPiperUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -451,7 +460,408 @@ window.WWIIStick.SkinRenderer = {
       this.drawSasPhantomWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'us_hacksaw_medic') {
+      this.drawUsHacksawMedicWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'ija_knee_mortar') {
+      this.drawIjaKneeMortarWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'scottish_piper') {
+      this.drawScottishPiperWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 4: HACKSAW MEDIC (R), KNEE MORTAR (SR), SCOTTISH PIPER (SSR)
+  // =========================================================================
+
+  /**
+   * 10. [Common R] US "Hacksaw Ridge" Unarmed Medic (Medic)
+   * STRICT ART INVARIANT: Red Cross emblem appears ONLY on the M1 helmet!
+   * Washed olive rolled-sleeve shirt, symmetric twin canvas medical satchels (NO cross on bags!), bandages.
+   */
+  drawUsHacksawMedicUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Washed Olive-Drab Rolled-Sleeve Field Shirt (水洗橄欖綠野戰襯衫)
+    ctx.fillStyle = '#626d4f';
+    ctx.strokeStyle = '#2d3323';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Unarmed Canvas Medical Yoke & Twin Symmetric Hip Satchels (無武裝帆布雙側醫療掛袋 — 嚴禁加紅十字)
+    ctx.strokeStyle = '#a39878';
+    ctx.lineWidth = 1.65;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 2.6, shoulderY - 0.5);
+    ctx.lineTo(hipX - 2.4, hipY + 1);
+    ctx.moveTo(shoulderX + 2.6, shoulderY - 0.5);
+    ctx.lineTo(hipX + 2.4, hipY + 1);
+    ctx.stroke();
+    // Canvas hip medical bags (pure olive-tan canvas, NO red cross)
+    ctx.fillStyle = '#8b8163';
+    ctx.strokeStyle = '#3b3627';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.roundRect(hipX - dir * 6.8 - 2.4, hipY - 2.2, 4.8, 5.6, 1.2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(hipX + dir * 2.5 - 2.0, hipY - 2.0, 4.2, 5.0, 1.2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Weathered Olive M1 Steel Helmet with Crisp White Roundel + Red Cross (ONLY red cross on entire unit!)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#4e583e';
+    ctx.strokeStyle = '#202519';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 6.5, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(dir * 7.2, -0.2);
+    ctx.lineTo(-dir * 7.2, -0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // White circular medic roundel + crisp Red Cross ONLY on helmet!
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(dir * 2.4, -3.5, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(dir * 2.4 - 0.65, -5.3, 1.3, 3.6);
+    ctx.fillRect(dir * 2.4 - 1.8, -4.15, 3.6, 1.3);
+    ctx.restore();
+  },
+
+  drawUsHacksawMedicWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, shootAnim } = pose;
+    const lift = Math.sin(shootAnim * Math.PI) * 5;
+    const handX = shoulderX + dir * (9.5 + lift * 0.4);
+    const handY = shoulderY + 3.5 - lift;
+
+    // Rolled-sleeve arms carrying plain olive canvas first-aid pouch & white gauze roll (NO cross!)
+    ctx.strokeStyle = '#b07d56';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, shoulderX, shoulderY, handX, handY, 8.5, 8.5, dir);
+
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.fillStyle = '#6f7352';
+    ctx.strokeStyle = '#2b2e1f';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -1.5, 7.5, 6.0, 1.2);
+    ctx.fill();
+    ctx.stroke();
+    // White bandage roll held on top
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(1.5, -2.5, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  /**
+   * 11. [Rare SR] Pacific Type 89 "Knee Mortar" Gunner (Mortar)
+   * Tropical Short-Visor Field Cap, Light Khaki Summer Tunic, Ammo Pouches,
+   * Sleek Single-Tube Type 89 Grenade Discharger + Kneel Quick-Load & Ear-Cover Recoil Animation!
+   */
+  drawIjaKneeMortarUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Light Khaki Summer Tropical Tunic (淺土黃夏季短袖軍服)
+    ctx.fillStyle = '#b49f68';
+    ctx.strokeStyle = '#5c4f2e';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Row of Canvas Mortar Shell Pouches along Waist Belt (成排帆布砲彈袋)
+    ctx.strokeStyle = '#4a3319';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.8, hipY + 0.5);
+    ctx.lineTo(hipX + 4.8, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#8b7b4b';
+    ctx.strokeStyle = '#3b331c';
+    ctx.lineWidth = 0.8;
+    for (const ox of [-3.5, 0, 3.5]) {
+      ctx.fillRect(hipX + ox - 1.4, hipY - 2.6, 2.8, 3.8);
+      ctx.strokeRect(hipX + ox - 1.4, hipY - 2.6, 2.8, 3.8);
+    }
+
+    // 2. Tropical Short-Visor Field Cap with Gold Star (熱帶短簷略帽)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#9c8954';
+    ctx.strokeStyle = '#4a4024';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.roundRect(-5.8, -6.5, 11.6, 4.8, 1.8);
+    ctx.fill();
+    ctx.stroke();
+    // Short front cloth visor
+    ctx.fillStyle = '#7c6b3f';
+    ctx.fillRect(dir > 0 ? 2.5 : -8.5, -3.2, 6.0, 1.6);
+    // Gold Imperial star on cap front
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(dir * 3.5, -4.4, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawIjaKneeMortarWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, hipX, hipY, headX, headY, dir, shootAnim, isMoving } = pose;
+
+    if (isMoving) {
+      // Carrying compact Type 89 Knee Mortar slung under arm while moving
+      ctx.strokeStyle = '#b49f68';
+      ctx.lineWidth = 2.5;
+      renderer.drawArmIK(ctx, shoulderX, shoulderY, shoulderX + dir * 10, shoulderY + 5, 8.2, 8.2, dir);
+      ctx.strokeStyle = '#272c33';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX - dir * 3, shoulderY + 7);
+      ctx.lineTo(shoulderX + dir * 18, shoulderY + 2);
+      ctx.stroke();
+      return;
+    }
+
+    // SIGNATURE SR ANIMATION: Kneeling Brace + Drop Shell In + Cover Ear on Blast!
+    const baseX = hipX + dir * 15;
+    const baseY = 0;
+    const muzzleX = baseX + dir * 12;
+    const muzzleY = -20;
+
+    // Compact Type 89 Knee Mortar (八九式重擲彈筒：弧形底板＋單管短筒)
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(baseX, baseY - 1, 4.5, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY - 2);
+    ctx.lineTo(muzzleX, muzzleY);
+    ctx.stroke();
+    // Firing knob & lanyard
+    ctx.fillStyle = '#d4a64a';
+    ctx.beginPath();
+    ctx.arc(baseX + dir * 3, baseY - 6, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Left hand steadies the Type 89 tube; Right hand covers ear on blast or drops shell!
+    ctx.strokeStyle = '#b49f68';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, shoulderX, shoulderY, baseX + dir * 6, -11, 8.8, 8.8, dir);
+    if (shootAnim > 0.25) {
+      // Covers ear against blast! (發射瞬間摀耳防震)
+      renderer.drawArmIK(ctx, shoulderX - dir * 1, shoulderY, headX + dir * 2, headY + 1, 8.5, 8.5, dir);
+    } else {
+      // Dropping mortar shell into muzzle!
+      renderer.drawArmIK(ctx, shoulderX - dir * 1, shoulderY, muzzleX - dir * 1, muzzleY - 4, 9.2, 9.2, dir);
+    }
+
+    // Muzzle blast fire & white smoke ring!
+    if ((unit.fireFlash || 0) > 0.01 || shootAnim > 0.65) {
+      const f = Math.max(unit.fireFlash ? 1 : 0, (shootAnim - 0.65) / 0.35);
+      ctx.fillStyle = `rgba(251, 146, 60, ${(f * 0.92).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(muzzleX + dir * 3, muzzleY - 5, 6.5 * f, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(226, 232, 240, ${(f * 0.7).toFixed(2)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(muzzleX + dir * 6, muzzleY - 10, 5 + (1 - f) * 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  },
+
+  /**
+   * 12. [Collector SSR] Scottish Highland Bagpiper (Bugler) — Tribute to Bill Millin at Sword Beach!
+   * Feathered Balmoral Bonnet, Dark Green Highland Jacket, Flowing Red-Green Tartan Kilt,
+   * White Hose, Fur Sporran, Full 3-Drone Great Highland Bagpipe + Pulsing Bag & Floating Golden Notes!
+   */
+  drawScottishPiperUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, isMoving, runPhase } = pose;
+    const kiltSway = Math.sin(time * (isMoving ? 10 : 2.5) + (unit.animSeed || 0)) * (isMoving ? 2.8 : 0.8);
+
+    // 1. Deep Forest-Green Highland Service Jacket (深綠高地軍官夾克)
+    ctx.fillStyle = '#2d4a36';
+    ctx.strokeStyle = '#132218';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.5, shoulderY - 1.2, 9.0, hipY - shoulderY + 3.2, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Flowing Red-Green Scottish Tartan Kilt (紅綠格紋蘇格蘭裙 — 行軍物理擺動!)
+    ctx.fillStyle = '#991b1b';
+    ctx.strokeStyle = '#450a0a';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.6, hipY - 0.5);
+    ctx.lineTo(hipX + 4.6, hipY - 0.5);
+    ctx.lineTo(hipX + 7.2 + kiltSway, hipY + 9.2);
+    ctx.lineTo(hipX - 7.2 + kiltSway, hipY + 9.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Classic Tartan green & gold plaid cross-stripes on kilt!
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 2, hipY);
+    ctx.lineTo(hipX - 3 + kiltSway, hipY + 8.8);
+    ctx.moveTo(hipX + 2.2, hipY);
+    ctx.lineTo(hipX + 3.2 + kiltSway, hipY + 8.8);
+    ctx.stroke();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 5.5 + kiltSway * 0.5, hipY + 4.8);
+    ctx.lineTo(hipX + 5.5 + kiltSway * 0.5, hipY + 4.8);
+    ctx.stroke();
+
+    // White Fur Sporran Pouch hanging at front of kilt (毛皮佩袋)
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(hipX + dir * 1.2 - 2.0, hipY + 1.2, 4.0, 5.2, 1.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tall White Highland Wool Hose & Red Garter Flashes on ankles!
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.35 : -0.35;
+      const fx = hipX + dir * (isMoving ? swing * 10 : ph === 0 ? 5 : -4);
+      const fy = Math.min(-0.5, hipY + 15.5);
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 3.1;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.4, fy - 6.0);
+      ctx.lineTo(fx, fy - 1.2);
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(fx - 1.5, fy - 5.8, 3.0, 1.4);
+    }
+
+    // 3. Dark Wool Balmoral Bonnet with White Highland Feather Hackle (插羽蘇格蘭貝雷帽)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.ellipse(-dir * 1.0, -5.0, 7.4, 3.5, -dir * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Red-white diced headband & upright white feather plume!
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-5.2, -3.4, 10.4, 1.4);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-dir * 3.5, -5.5);
+    ctx.quadraticCurveTo(-dir * 5.2, -10.5, -dir * 2.5, -13.0);
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  drawScottishPiperWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, headX, headY, dir, time } = pose;
+    const t = time || 0;
+    const bagPulse = 1 + Math.sin(t * 6.5) * 0.11;
+
+    // Both arms cradling & playing the Great Highland Bagpipe!
+    ctx.strokeStyle = '#2d4a36';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, shoulderX, shoulderY, shoulderX + dir * 10, shoulderY + 5, 8.2, 8.2, dir);
+    renderer.drawArmIK(ctx, shoulderX - dir * 1, shoulderY + 1, shoulderX + dir * 6, shoulderY + 7, 8.0, 8.0, dir);
+
+    ctx.save();
+    // 1. Tartan-Covered Bagpipe Air Bag (隨節奏起伏收縮的格紋風笛氣囊!)
+    ctx.translate(shoulderX + dir * 3.5, shoulderY + 5.5);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#991b1b';
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7.2 * bagPulse, 4.6 * bagPulse, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Three Iconic Vertical Wooden Bass & Tenor Drones with Gold Tassel Cords! (三根高音低音木管＋金流蘇!)
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 2.0;
+    const drones = [
+      [-4, -2, -11, -24],
+      [-1, -3, -5, -27],
+      [2, -3, 1, -22],
+    ];
+    for (const [x1, y1, x2, y2] of drones) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      // Ivory/gold ferrule rings on drone tips
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(x2, y2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Connecting gold silk drone cord
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-9, -18);
+    ctx.quadraticCurveTo(-4, -13, 0, -16);
+    ctx.stroke();
+
+    // Blowpipe to mouth & melody chanter pipe
+    ctx.strokeStyle = '#292524';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(3, -2);
+    ctx.lineTo(1, -11); // blowpipe up to mouth
+    ctx.moveTo(5, 2);
+    ctx.lineTo(12, 9); // chanter pipe
+    ctx.stroke();
+
+    // 3. SIGNATURE SSR VFX: Floating Golden Musical Notes + Expanding Aura Ring! (金色音符與波紋光環!)
+    const ringPhase = (t * 0.9) % 1;
+    ctx.strokeStyle = `rgba(250, 204, 21, ${((1 - ringPhase) * 0.55).toFixed(2)})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-4, -22, 5 + ringPhase * 16, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 10px sans-serif';
+    for (let i = 0; i < 2; i++) {
+      const np = (t * 0.8 + i * 0.5) % 1;
+      ctx.globalAlpha = Math.sin(np * Math.PI);
+      const nx = -6 + i * 10 + Math.sin(t * 4 + i) * 3;
+      const ny = -26 - np * 16;
+      ctx.fillText(i === 0 ? '♪' : '♫', nx, ny);
+    }
+    ctx.restore();
   },
 
   // =========================================================================

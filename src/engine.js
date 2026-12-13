@@ -923,6 +923,19 @@ class GameEngine {
     return base + bonus;
   }
 
+  canUnitRunAndGun(u) {
+    // Realistic WWII rule: among firearm units, ONLY SMGs (assault / commando / scout) can fire while moving!
+    return (
+      u.type === 'assault' ||
+      u.type === 'commando' ||
+      u.type === 'scout' ||
+      u.type === 'tank' ||
+      u.type === 'engineer' ||
+      u.type === 'medic' ||
+      u.type === 'bugler'
+    );
+  }
+
   createDefaultRogueMods() {
     return {
       dmgMult: 1,
@@ -3767,16 +3780,24 @@ class GameEngine {
           continue;
         }
         if (u.breakdownState === 'berserk') {
-          // Combat Berserk State: reckless forward charge while firing!
+          // Combat Berserk State: SMGs fire while charging; non-SMG guns pause briefly to shoot then charge!
           u.facing = 1;
-          if (!target || targetDist > 55) {
-            u.x += moveSpeed * dt;
-            u.isMoving = true;
-          } else {
+          const canRunFire = this.canUnitRunAndGun(u);
+          const readyToShoot =
+            canFireNow && target && targetDist <= effectiveRange && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady);
+          if (readyToShoot && !canRunFire && !isBayonetReady) {
             u.isMoving = false;
-          }
-          if (canFireNow && target && targetDist <= effectiveRange && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
             this.fireUnitWeapon(u, target, false);
+          } else {
+            if (!target || targetDist > 55) {
+              u.x += moveSpeed * dt;
+              u.isMoving = true;
+            } else {
+              u.isMoving = false;
+            }
+            if (readyToShoot && (canRunFire || !u.isMoving || isBayonetReady)) {
+              this.fireUnitWeapon(u, target, false);
+            }
           }
           continue;
         }
@@ -3862,27 +3883,40 @@ class GameEngine {
             continue;
           }
         }
-        // 2. Skirmisher: kite backward when enemy enters 60% of weapon range while still firing!
+        // 2. Skirmisher: SMGs kite while firing; non-SMGs halt briefly to shoot then kite backward!
         if (traitMode === 'skirmisher' && target && target.kind === 'unit' && targetDist < Math.min(130, effectiveRange * 0.62)) {
           if (u.x > cfg.ALLY_BUNKER_X + 100) {
             u.facing = 1;
-            u.x -= moveSpeed * 0.92 * dt;
-            u.isMoving = true;
-            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
-            if (canFireNow && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+            const canRunFire = this.canUnitRunAndGun(u);
+            if (!canRunFire && canFireNow && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+              u.isMoving = false;
               this.fireUnitWeapon(u, target, false);
+            } else {
+              u.x -= moveSpeed * 0.92 * dt;
+              u.isMoving = true;
+              this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+              if (canRunFire && canFireNow && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+                this.fireUnitWeapon(u, target, false);
+              }
             }
             continue;
           }
         }
-        // 3. Aggressive / Berserk: keep pushing forward even when firing at far targets!
+        // 3. Aggressive / Berserk: SMGs spray while advancing; non-SMG guns do realistic WWII fire-and-maneuver (stop to fire, advance between shots)!
         if ((traitMode === 'aggressive' || traitMode === 'berserk') && target && targetDist > 85 && targetDist <= effectiveRange) {
           u.facing = target.x >= u.x ? 1 : -1;
-          u.x += u.facing * moveSpeed * 0.65 * dt;
-          u.isMoving = true;
-          this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
-          if (canFireNow && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
+          const canRunFire = this.canUnitRunAndGun(u);
+          const readyToShoot = canFireNow && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady);
+          if (readyToShoot && !canRunFire && !isBayonetReady) {
+            u.isMoving = false;
             this.fireUnitWeapon(u, target, false);
+          } else {
+            u.x += u.facing * moveSpeed * 0.65 * dt;
+            u.isMoving = true;
+            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            if (readyToShoot && (canRunFire || isBayonetReady)) {
+              this.fireUnitWeapon(u, target, false);
+            }
           }
           continue;
         }
@@ -4170,6 +4204,17 @@ class GameEngine {
   manualFireControlledUnit(u, targetX, targetY) {
     if (u.attackTimer > 0) return;
     u.facing = targetX >= u.x ? 1 : -1;
+    if (u.isMoving && !this.canUnitRunAndGun(u)) {
+      // Allow close-range bayonet/katana for rifleman even while moving; block ranged gun fire while moving!
+      if (u.type !== 'rifleman') {
+        const now = performance.now();
+        if (!this._lastRunGunToast || now - this._lastRunGunToast > 1800) {
+          this._lastRunGunToast = now;
+          this.onStateChange('toast', '⚠️ 除衝鋒槍外，開火必須先停下腳步站穩！');
+        }
+        return;
+      }
+    }
     this.fireUnitWeapon(u, { kind: 'point', x: targetX, y: targetY }, true);
   }
 
@@ -4306,6 +4351,16 @@ class GameEngine {
     }
 
     if (u.reloadTimer > 0) return;
+    if (u.isMoving && !this.canUnitRunAndGun(u)) {
+      if (isManual) {
+        const now = performance.now();
+        if (!this._lastRunGunToast || now - this._lastRunGunToast > 1800) {
+          this._lastRunGunToast = now;
+          this.onStateChange('toast', '⚠️ 除衝鋒槍外，開火必須先停下腳步站穩！');
+        }
+      }
+      return;
+    }
     if (u.requiresTrench && !u.inTrench) {
       if (isManual) {
         u.attackTimer = 0.35;

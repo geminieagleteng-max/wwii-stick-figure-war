@@ -155,6 +155,7 @@ class GameUI {
       mapPointsBadge: document.getElementById('map-points-badge'),
       armoryPointsBadge: document.getElementById('armory-points-badge'),
       resultModal: document.getElementById('result-modal'),
+      resultStamp: document.getElementById('result-stamp'),
       resultTitle: document.getElementById('result-title'),
       resultDesc: document.getElementById('result-desc'),
       resultStats: document.getElementById('result-stats'),
@@ -217,6 +218,13 @@ class GameUI {
       const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
       const btn = document.createElement('button');
       btn.className = 'unit-btn';
+      const rCfg = window.WWIIStick.RECRUIT_CONFIG && window.WWIIStick.RECRUIT_CONFIG.rarities;
+      let rarityKey = 'R';
+      if (rCfg) {
+        if (rCfg.SSR && rCfg.SSR.units.includes(unitId)) rarityKey = 'SSR';
+        else if (rCfg.SR && rCfg.SR.units.includes(unitId)) rarityKey = 'SR';
+      }
+      btn.dataset.rarity = rarityKey;
       btn.title = unit.desc;
       btn.innerHTML = `
         <span class="hotkey">${idx + 1}</span>
@@ -225,6 +233,7 @@ class GameUI {
         <span class="btn-name">${unit.name}</span>
         <span class="btn-cost">★${unit.cost}</span>
         <div class="cd-overlay"></div>
+        <span class="cd-sec"></span>
       `;
       btn.addEventListener('click', () => this.engine.recruitUnit(unit.id));
       this.el.unitButtons.appendChild(btn);
@@ -234,6 +243,7 @@ class GameUI {
         popCost: unit.popCost || 1,
         cooldown: unit.cooldown * (rankInfo.recruitCdMult || 1) * (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1),
         overlay: btn.querySelector('.cd-overlay'),
+        cdSec: btn.querySelector('.cd-sec'),
       };
     });
   }
@@ -2563,16 +2573,21 @@ class GameUI {
       }
     }
 
+    const allyRatio = s.allyBunker.hp / Math.max(1, s.allyBunker.maxHp);
+    const enemyRatio = s.enemyBunker.hp / Math.max(1, s.enemyBunker.maxHp);
     this.el.allyHpText.textContent = `${Math.ceil(s.allyBunker.hp)}`;
-    this.el.allyHpFill.style.width = `${(s.allyBunker.hp / s.allyBunker.maxHp) * 100}%`;
+    this.el.allyHpFill.style.width = `${allyRatio * 100}%`;
+    if (this.el.allyHpFill.parentElement) this.el.allyHpFill.parentElement.classList.toggle('hp-critical', allyRatio < 0.35);
     this.el.enemyHpText.textContent = `${Math.ceil(s.enemyBunker.hp)}`;
-    this.el.enemyHpFill.style.width = `${(s.enemyBunker.hp / s.enemyBunker.maxHp) * 100}%`;
+    this.el.enemyHpFill.style.width = `${enemyRatio * 100}%`;
+    if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.toggle('hp-critical', enemyRatio < 0.35);
 
     for (const [id, ref] of Object.entries(this.unitBtnRefs)) {
       const cd = s.unitCooldowns[id] || 0;
       const popBlocked = allyPop + ref.popCost > popCap;
       ref.btn.disabled = s.gold < ref.cost || cd > 0 || popBlocked;
       ref.overlay.style.height = `${(cd / ref.cooldown) * 100}%`;
+      if (ref.cdSec) ref.cdSec.textContent = cd > 0.05 ? `${cd.toFixed(1)}s` : '';
     }
 
     const supCdScale = Math.max(0.5, 1 - (this.engine.saveData.upgrades.support || 0) * 0.08);
@@ -2750,6 +2765,17 @@ class GameUI {
       this.showTelegram(payload.sender, payload.text, payload.urgent);
     } else if (event === 'battle_end') {
       const { win, earnedPoints, earnedMedals, battleXp, stars, state } = payload;
+      if (this.el.resultStamp) {
+        this.el.resultStamp.classList.remove('hidden', 'is-win', 'is-loss');
+        void this.el.resultStamp.offsetWidth; // retrigger stampSlam animation
+        if (state.isEndless) {
+          this.el.resultStamp.textContent = `WAVE ${state.endlessWave}`;
+          this.el.resultStamp.classList.add('is-win');
+        } else {
+          this.el.resultStamp.textContent = win ? 'MISSION ACCOMPLISHED' : 'LINE BREACHED';
+          this.el.resultStamp.classList.add(win ? 'is-win' : 'is-loss');
+        }
+      }
       if (state.isEndless) {
         this.el.resultTitle.textContent = `♾️ 堅守至第 ${state.endlessWave} 波`;
         this.el.resultDesc.textContent = `最高紀錄：第 ${this.engine.saveData.bestEndlessWave} 波！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} 🎖️ 勳章。`;

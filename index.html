@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=cut2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=uiB1" />
 </head>
 <body>
   <div id="game-shell">
@@ -808,6 +811,7 @@
     <!-- Victory / Defeat Modal -->
     <div id="result-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card">
+        <div id="result-stamp" class="result-stamp hidden">VICTORY</div>
         <h2 id="result-title">戰役勝利！</h2>
         <p id="result-desc">敵軍指揮碉堡已被摧毀。</p>
         <div id="result-stats" class="result-stats"></div>
@@ -832,7 +836,7 @@
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=u19fix"></script>
+  <script defer src="src/ui.js?v=uiB1"></script>
   <script defer src="src/main.js?v=lvl15"></script>
 </body>
 </html>

@@ -2896,7 +2896,7 @@ class GameUI {
     const loc = this.cloud.summarizeSave(conflict.localSave);
     const cld = this.cloud.summarizeSave(conflict.cloudSave);
     const fmt = (s) =>
-      `解鎖關卡：第 ${s.stage} / 21 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
+      `解鎖關卡：第 ${s.stage} / ${(window.WWIIStick.CAMPAIGN_LEVELS || []).length * 3 || 45} 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
     this.el.syncLocalSummary.innerHTML = fmt(loc);
     this.el.syncCloudSummary.innerHTML = fmt(cld);
     this.el.syncModal.classList.remove('hidden');

@@ -107,12 +107,48 @@ class CloudManager {
     return sum.stage <= 1 && sum.stars === 0 && sum.medals === 0 && sum.points === 0 && sum.bestWave === 0 && sum.vetXp === 0 && upTotal === 0;
   }
 
+  stableStringify(val) {
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map((v) => this.stableStringify(v)).join(',') + ']';
+    const keys = Object.keys(val).sort();
+    return '{' + keys.map((k) => JSON.stringify(k) + ':' + this.stableStringify(val[k])).join(',') + '}';
+  }
+
+  areSavesEquivalent(a, b) {
+    // 1. Canonical key-order-independent check (ignoring volatile daily shop offers)
+    const stripVolatile = (obj) => {
+      const c = { ...obj };
+      delete c.flagShop;
+      return c;
+    };
+    if (this.stableStringify(stripVolatile(a)) === this.stableStringify(stripVolatile(b))) {
+      return true;
+    }
+    // 2. Same core progress summary & unlocked counts (prevents false popups after game updates add new default keys)
+    const sa = this.summarizeSave(a);
+    const sb = this.summarizeSave(b);
+    const ua = (a.unlockedUnits || []).length;
+    const ub = (b.unlockedUnits || []).length;
+    const upA = Object.values(a.upgrades || {}).reduce((x, y) => x + (y || 0), 0);
+    const upB = Object.values(b.upgrades || {}).reduce((x, y) => x + (y || 0), 0);
+    return (
+      sa.stage === sb.stage &&
+      sa.stars === sb.stars &&
+      sa.medals === sb.medals &&
+      sa.points === sb.points &&
+      sa.bestWave === sb.bestWave &&
+      sa.vetXp === sb.vetXp &&
+      ua === ub &&
+      upA === upB
+    );
+  }
+
   async syncOnSignIn(user) {
     if (!this.db || !user) return;
     try {
       const docRef = this.db.collection('users').doc(user.uid);
       const snap = await docRef.get();
-      const localSave = this.engine.saveData;
+      const localSave = this.engine.normalizeSaveObject(this.engine.saveData);
 
       if (!snap.exists || !snap.data() || !snap.data().saveData) {
         await this.uploadSaveNow(localSave);
@@ -121,11 +157,10 @@ class CloudManager {
       }
 
       const cloudSave = snap.data().saveData;
-      const localStr = JSON.stringify(localSave);
       const cloudNormalized = this.engine.normalizeSaveObject(cloudSave);
-      const cloudStr = JSON.stringify(cloudNormalized);
 
-      if (localStr === cloudStr) {
+      // Silently mark synced whenever local & cloud represent the same progress!
+      if (this.areSavesEquivalent(localSave, cloudNormalized)) {
         this.status = 'synced';
         this.onAuthChange(this.user, this.status);
         return;
@@ -141,7 +176,39 @@ class CloudManager {
         return;
       }
 
-      // Both local & cloud have distinct progress -> let user choose safely!
+      // Auto-resolve without popup if one side is strictly ahead on all key progress metrics
+      const sl = this.summarizeSave(localSave);
+      const sc = this.summarizeSave(cloudNormalized);
+      const localAheadOrEq =
+        sl.stage >= sc.stage &&
+        sl.stars >= sc.stars &&
+        sl.medals >= sc.medals &&
+        sl.points >= sc.points &&
+        sl.bestWave >= sc.bestWave &&
+        sl.vetXp >= sc.vetXp;
+      const cloudAheadOrEq =
+        sc.stage >= sl.stage &&
+        sc.stars >= sl.stars &&
+        sc.medals >= sl.medals &&
+        sc.points >= sl.points &&
+        sc.bestWave >= sl.bestWave &&
+        sc.vetXp >= sl.vetXp;
+
+      if (localAheadOrEq && !cloudAheadOrEq) {
+        await this.uploadSaveNow(this.engine.saveData);
+        return;
+      }
+      if (cloudAheadOrEq && !localAheadOrEq) {
+        this.suppressNextUpload = true;
+        this.engine.applySaveData(cloudNormalized);
+        this.suppressNextUpload = false;
+        this.status = 'synced';
+        this.onAuthChange(this.user, this.status);
+        this.onToast('☁️ 已自動同步較新的雲端存檔！');
+        return;
+      }
+
+      // Genuine cross-device divergence -> let user choose safely!
       this.onSyncConflict({
         localSave,
         cloudSave: cloudNormalized,

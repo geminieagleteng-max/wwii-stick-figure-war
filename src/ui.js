@@ -230,7 +230,7 @@ class GameUI {
         btn,
         cost: unit.cost,
         popCost: unit.popCost || 1,
-        cooldown: unit.cooldown * (rankInfo.recruitCdMult || 1),
+        cooldown: unit.cooldown * (rankInfo.recruitCdMult || 1) * (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1),
         overlay: btn.querySelector('.cd-overlay'),
       };
     });

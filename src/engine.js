@@ -1122,7 +1122,8 @@ class GameEngine {
     s.gold -= def.cost;
     const vet = this.getUnitVet(typeId);
     const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
-    s.unitCooldowns[typeId] = def.cooldown * (rankInfo.recruitCdMult || 1);
+    s.unitCooldowns[typeId] =
+      def.cooldown * (rankInfo.recruitCdMult || 1) * (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1);
     const x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
     this.spawnUnit(typeId, 'ally', x);
     s.stats.spawned++;
@@ -1254,7 +1255,7 @@ class GameEngine {
       vetSpec = vet.rank >= 3 ? vet.spec : null;
       vetSpec2 = vet.rank >= 5 ? vet.spec2 : null;
       fireCdMult = rankInfo.fireCdMult || 1;
-      hpMult = (1 + lvl * 0.12) * (rankInfo.statMult || 1);
+      hpMult = (1 + lvl * 0.12) * (rankInfo.statMult || 1) * (window.WWIIStick.CONFIG.ALLY_ELITE_HP_MULT || 1);
       dmgMult = (1 + lvl * 0.12) * (rankInfo.statMult || 1);
     } else {
       const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
@@ -2077,15 +2078,16 @@ class GameEngine {
       }
     }
 
-    // 2. Coordinated Enemy Assault Wave Formations every ~26-34s
-    s.aiWaveTimer = (s.aiWaveTimer || 24) - dt;
-    if (s.aiWaveTimer <= 0 && enemyPop <= cfg.POP_CAP - 3) {
-      s.aiWaveTimer = (26 + Math.random() * 8) * diff.aiIntervalMult;
+    // 2. Coordinated Enemy Assault Wave Formations (Asymmetric Numerical Tide vs Elite Allied Squad)
+    const enemyCap = cfg.ENEMY_POP_CAP || 30;
+    s.aiWaveTimer = (s.aiWaveTimer || 16) - dt;
+    if (s.aiWaveTimer <= 0 && enemyPop <= enemyCap - 4) {
+      s.aiWaveTimer = (17 + Math.random() * 6) * diff.aiIntervalMult;
       const templates = [
-        { name: '步兵突擊班', units: ['rifleman', 'rifleman', 'assault', 'medic'] },
-        { name: '塹壕壓制小組', units: ['mg', 'sniper', 'flamethrower', 'rifleman'] },
-        { name: '砲火協同波', units: ['mortar', 'bazooka', 'assault', 'officer'] },
-        { name: '裝甲步坦協同波', units: ['tank', 'rifleman', 'rifleman', 'engineer'] },
+        { name: '步兵人海突擊營', units: ['rifleman', 'rifleman', 'rifleman', 'assault', 'assault', 'medic'] },
+        { name: '塹壕壓制聯隊', units: ['mg', 'sniper', 'flamethrower', 'rifleman', 'rifleman'] },
+        { name: '砲火協同大隊', units: ['mortar', 'bazooka', 'assault', 'rifleman', 'rifleman', 'officer'] },
+        { name: '裝甲步坦協同波', units: ['tank', 'rifleman', 'rifleman', 'rifleman', 'engineer'] },
       ];
       const validWaves = templates.filter((w) => w.units.some((id) => allowed.includes(id)));
       const chosen = validWaves[Math.floor(Math.random() * validWaves.length)];
@@ -2097,25 +2099,25 @@ class GameEngine {
           const def = window.WWIIStick.UNIT_TYPES[uid];
           if (!def) return;
           const pCost = def.popCost || 1;
-          if (curPop + pCost > cfg.POP_CAP) return;
-          if (s.enemyGold >= def.cost * 0.65) {
-            s.enemyGold = Math.max(0, s.enemyGold - def.cost * 0.75);
-            this.spawnUnit(uid, 'enemy', cfg.ENEMY_BUNKER_X - 65 - idx * 14);
+          if (curPop + pCost > enemyCap) return;
+          if (s.enemyGold >= def.cost * 0.4) {
+            s.enemyGold = Math.max(0, s.enemyGold - def.cost * 0.45);
+            this.spawnUnit(uid, 'enemy', cfg.ENEMY_BUNKER_X - 62 - idx * 18);
             curPop += pCost;
             spawnedCount++;
           }
         });
         if (spawnedCount >= 2) {
-          this.onStateChange('toast', `⚠️ 偵測到敵軍「${chosen.name}」正在集結進攻！`);
+          this.onStateChange('toast', `⚠️ 偵測到敵軍「${chosen.name}」（${spawnedCount} 人）大舉壓境！`);
           return;
         }
       }
     }
 
-    // 3. Regular Tactical Counter-Pick Spawning
+    // 3. Regular Tactical Counter-Pick Spawning (High numerical density, unmodified base stats!)
     s.aiTimer -= dt;
-    if (s.aiTimer > 0 || enemyPop >= cfg.POP_CAP) return;
-    s.aiTimer = s.level.aiInterval * diff.aiIntervalMult * (0.8 + Math.random() * 0.45);
+    if (s.aiTimer > 0 || enemyPop >= enemyCap) return;
+    s.aiTimer = s.level.aiInterval * diff.aiIntervalMult * (0.55 + Math.random() * 0.3);
 
     const enemyUnits = s.units.filter((u) => u.faction === 'enemy');
     const allyTanks = s.units.filter((u) => u.faction === 'ally' && u.type === 'tank').length;
@@ -2127,14 +2129,19 @@ class GameEngine {
       pick = 'engineer';
     } else if (allyTanks > 0 && allowed.includes('bazooka') && Math.random() < 0.58) {
       pick = 'bazooka';
-    } else if (s.enemyGold > 460 && allowed.includes('tank') && Math.random() < 0.65) {
+    } else if (s.enemyGold > 460 && allowed.includes('tank') && Math.random() < 0.55) {
       pick = 'tank';
     }
 
     const def = window.WWIIStick.UNIT_TYPES[pick];
-    if (def && s.enemyGold >= def.cost && enemyPop + (def.popCost || 1) <= cfg.POP_CAP) {
-      s.enemyGold -= def.cost;
+    if (def && s.enemyGold >= def.cost * 0.7 && enemyPop + (def.popCost || 1) <= enemyCap) {
+      s.enemyGold = Math.max(0, s.enemyGold - def.cost * 0.7);
       this.spawnUnit(pick, 'enemy', cfg.ENEMY_BUNKER_X - 68);
+      // Spawn an extra infantry wingman so enemy numbers stay 2x-3x Allied elite squad!
+      if (pick !== 'tank' && enemyPop + 2 <= enemyCap && Math.random() < 0.65) {
+        const wingId = allowed.includes('rifleman') ? 'rifleman' : pick;
+        this.spawnUnit(wingId, 'enemy', cfg.ENEMY_BUNKER_X - 92);
+      }
     }
   }
 
@@ -3263,6 +3270,31 @@ class GameEngine {
           }
         }
         s.units.splice(i, 1);
+      }
+    }
+
+    // Skirmish-Line Soft Unit Spacing: prevent same-faction infantry from stacking into an unreadable black blob
+    const minX = 24;
+    const minZ = 14;
+    const len = s.units.length;
+    for (let i = 0; i < len; i++) {
+      const a = s.units[i];
+      if (a.type === 'tank' || a.yOffset < -2 || a.id === s.controlledUnitId) continue;
+      for (let j = i + 1; j < len; j++) {
+        const b = s.units[j];
+        if (b.faction !== a.faction || b.type === 'tank' || b.yOffset < -2 || b.id === s.controlledUnitId) continue;
+        const dx = b.x - a.x;
+        const dz = (b.zOffset || 24) - (a.zOffset || 24);
+        if (Math.abs(dx) < minX && Math.abs(dz) < minZ) {
+          const pushDirX = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
+          const pushX = ((minX - Math.abs(dx)) * 1.65) * dt;
+          if (!a.inTrench) a.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, a.x - pushDirX * pushX));
+          if (!b.inTrench) b.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, b.x + pushDirX * pushX));
+          const pushDirZ = dz === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dz);
+          const pushZ = ((minZ - Math.abs(dz)) * 1.4) * dt;
+          a.zOffset = Math.max(12, Math.min(76, (a.zOffset || 24) - pushDirZ * pushZ));
+          b.zOffset = Math.max(12, Math.min(76, (b.zOffset || 24) + pushDirZ * pushZ));
+        }
       }
     }
   }

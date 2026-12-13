@@ -80,6 +80,18 @@ class GameUI {
       dossierUnits: document.getElementById('dossier-units'),
       dossierLoadoutPreview: document.getElementById('dossier-loadout-preview'),
       dossierSkillPreview: document.getElementById('dossier-skill-preview'),
+      newspaperSheet: document.getElementById('newspaper-sheet'),
+      newspaperIssueNo: document.getElementById('newspaper-issue-no'),
+      newspaperDate: document.getElementById('newspaper-date'),
+      newspaperStarsSummary: document.getElementById('newspaper-stars-summary'),
+      newspaperClearedStamp: document.getElementById('newspaper-cleared-stamp'),
+      newspaperPhotoCanvas: document.getElementById('newspaper-photo-canvas'),
+      newspaperPhotoCaption: document.getElementById('newspaper-photo-caption'),
+      btnPaperPrev: document.getElementById('btn-paper-prev'),
+      btnPaperNext: document.getElementById('btn-paper-next'),
+      newspaperDrawer: document.getElementById('newspaper-drawer'),
+      btnTogglePaperDrawer: document.getElementById('btn-toggle-paper-drawer'),
+      newspaperIssueStrip: document.getElementById('newspaper-issue-strip'),
       mapLoadoutCount: document.getElementById('map-loadout-count'),
       loadoutCountBadge: document.getElementById('loadout-count-badge'),
       skillLoadoutCountBadge: document.getElementById('skill-loadout-count-badge'),
@@ -539,7 +551,7 @@ class GameUI {
       },
       '🔓 [測試] 已解鎖全部 19 兵種與全套 16 身理＋12 心理特質 x2！'
     );
-    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 45 關卡！');
+    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 15 戰役（75 小關）！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
     bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
     bindTesterBtn(
@@ -838,11 +850,12 @@ class GameUI {
           return;
         }
       }
+      const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
       const curLvl = this.engine.state.level.id;
       const curSub = this.engine.state.subStage || 1;
       let nextLvl = curLvl;
       let nextSub = curSub + 1;
-      if (nextSub > 3) {
+      if (nextSub > perCamp) {
         nextLvl = Math.min(window.WWIIStick.CAMPAIGN_LEVELS.length, curLvl + 1);
         nextSub = 1;
       }
@@ -850,6 +863,30 @@ class GameUI {
       this.selectedSubStage = nextSub;
       this.launchLevelWithStory(nextLvl, nextSub);
     });
+
+    // Frontline Newspaper Navigation (Put-Down -> Pick-Up Animation)
+    if (this.el.btnPaperPrev) {
+      this.el.btnPaperPrev.addEventListener('click', () => {
+        if (this.selectedLevelId > 1) {
+          this.switchNewspaperIssue(this.selectedLevelId - 1, -1);
+        }
+      });
+    }
+    if (this.el.btnPaperNext) {
+      this.el.btnPaperNext.addEventListener('click', () => {
+        const nextId = this.selectedLevelId + 1;
+        if (nextId <= window.WWIIStick.CAMPAIGN_LEVELS.length && this.engine.isStageUnlocked(nextId, 1)) {
+          this.switchNewspaperIssue(nextId, 1);
+        }
+      });
+    }
+    if (this.el.btnTogglePaperDrawer && this.el.newspaperDrawer) {
+      this.el.btnTogglePaperDrawer.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        const isOpen = this.el.newspaperDrawer.classList.toggle('is-open');
+        this.el.btnTogglePaperDrawer.textContent = isOpen ? '📰 期號速選 01–15 ▼' : '📰 期號速選 01–15 ▲';
+      });
+    }
   }
 
   showHQView(viewName) {
@@ -916,19 +953,312 @@ class GameUI {
     this.engine.setPaused(true);
     if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
     if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
+    const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
     const maxUnlockedLvl = Math.min(
       window.WWIIStick.CAMPAIGN_LEVELS.length,
-      Math.floor(((this.engine.saveData.unlockedStage || 1) - 1) / 3) + 1
+      Math.floor(((this.engine.saveData.unlockedStage || 1) - 1) / perCamp) + 1
     );
-    this.selectedLevelId = Math.min(this.selectedLevelId || maxUnlockedLvl, maxUnlockedLvl);
-    if (!this.engine.isStageUnlocked(this.selectedLevelId, this.selectedSubStage)) {
-      this.selectedSubStage = 1;
+    const pendingAdv = !canResume ? this.engine.pendingNewspaperAdvance : null;
+    if (pendingAdv && pendingAdv.toLevel <= window.WWIIStick.CAMPAIGN_LEVELS.length) {
+      // Show the just-cleared newspaper first, then physically put it down and pick up the next issue!
+      this.engine.pendingNewspaperAdvance = null;
+      this.selectedLevelId = pendingAdv.fromLevel;
+      this.selectedSubStage = perCamp;
+    } else {
+      this.selectedLevelId = Math.min(this.selectedLevelId || maxUnlockedLvl, maxUnlockedLvl);
+      if (!this.engine.isStageUnlocked(this.selectedLevelId, this.selectedSubStage)) {
+        this.selectedSubStage = 1;
+      }
     }
     this.renderCampaignAndUpgrades();
     this.el.btnResume.classList.toggle('hidden', !canResume || !this.engine.state.running || !!this.engine.state.result);
     this.showHQView(canResume ? 'title' : 'map');
     this.el.menuModal.classList.remove('hidden');
     if (this.menuBg) this.menuBg.start();
+
+    if (pendingAdv && pendingAdv.toLevel <= window.WWIIStick.CAMPAIGN_LEVELS.length) {
+      setTimeout(() => {
+        if (!this.el.menuModal.classList.contains('hidden')) {
+          this.switchNewspaperIssue(pendingAdv.toLevel, 1);
+          this.showToast(`📰 新戰報送達！展開第 ${String(pendingAdv.toLevel).padStart(2, '0')} 期號外`);
+        }
+      }, 900);
+    }
+  }
+
+  switchNewspaperIssue(targetLevelId, dir = 1) {
+    if (this._isFlippingNewspaper) return;
+    if (targetLevelId < 1 || targetLevelId > window.WWIIStick.CAMPAIGN_LEVELS.length) return;
+    if (!this.engine.isStageUnlocked(targetLevelId, 1)) return;
+    if (targetLevelId === this.selectedLevelId) return;
+
+    const sheet = this.el.newspaperSheet;
+    const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    if (this.engine.sound && typeof this.engine.sound.playPaperTurn === 'function') {
+      this.engine.sound.playPaperTurn();
+    } else {
+      this.engine.sound.playClick();
+    }
+
+    const applyTarget = () => {
+      this.selectedLevelId = targetLevelId;
+      let bestSub = 1;
+      for (let s = 1; s <= perCamp; s++) {
+        if (this.engine.isStageUnlocked(targetLevelId, s)) bestSub = s;
+      }
+      this.selectedSubStage = bestSub;
+      this.renderCampaignAndUpgrades();
+    };
+
+    if (!sheet) {
+      applyTarget();
+      return;
+    }
+
+    this._isFlippingNewspaper = true;
+    sheet.classList.remove('is-pickup', 'is-putdown');
+    void sheet.offsetWidth;
+    sheet.classList.add('is-putdown');
+
+    setTimeout(() => {
+      applyTarget();
+      sheet.classList.remove('is-putdown');
+      void sheet.offsetWidth;
+      sheet.classList.add('is-pickup');
+      setTimeout(() => {
+        sheet.classList.remove('is-pickup');
+        this._isFlippingNewspaper = false;
+      }, 420);
+    }, 310);
+  }
+
+  renderNewspaperPhoto(level) {
+    const canvas = this.el.newspaperPhotoCanvas;
+    if (!canvas || !level) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Vintage sepia newsprint base sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#cfc2a5');
+    sky.addColorStop(0.58, '#a6987c');
+    sky.addColorStop(1, '#5d5342');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    const theme = level.theme || 'normandy';
+    const groundY = h * 0.72;
+
+    // Distant horizon silhouette & clouds
+    ctx.fillStyle = 'rgba(42, 35, 26, 0.22)';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(40 + i * 82, 34 + (i % 2) * 14, 48, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Theme-specific historical halftone illustration
+    ctx.save();
+    ctx.fillStyle = '#2d261c';
+    ctx.strokeStyle = '#1f1a13';
+
+    if (theme === 'normandy' || theme === 'iwojima' || theme === 'dunkirk') {
+      // Sea & landing craft / destroyer + beach hedgehogs + cliffs
+      ctx.fillStyle = '#4a4134';
+      ctx.fillRect(0, groundY - 26, w, 28);
+      ctx.fillStyle = '#251f16';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY - 20);
+      ctx.lineTo(w * 0.35, groundY - 58);
+      ctx.lineTo(w * 0.6, groundY - 34);
+      ctx.lineTo(w, groundY - 68);
+      ctx.lineTo(w, groundY);
+      ctx.lineTo(0, groundY);
+      ctx.closePath();
+      ctx.fill();
+      // Landing craft silhouettes
+      for (const lx of [78, 178, 285]) {
+        ctx.fillStyle = '#1a150f';
+        ctx.fillRect(lx, groundY - 14, 42, 12);
+        ctx.fillRect(lx + 4, groundY - 22, 10, 8);
+        ctx.beginPath();
+        ctx.moveTo(lx + 42, groundY - 14);
+        ctx.lineTo(lx + 52, groundY - 2);
+        ctx.lineTo(lx + 42, groundY - 2);
+        ctx.fill();
+      }
+      // Anti-tank hedgehogs
+      ctx.lineWidth = 2.5;
+      for (const hx of [130, 240, 355, 412]) {
+        ctx.beginPath();
+        ctx.moveTo(hx - 10, groundY + 18);
+        ctx.lineTo(hx + 10, groundY - 2);
+        ctx.moveTo(hx + 10, groundY + 18);
+        ctx.lineTo(hx - 10, groundY - 2);
+        ctx.moveTo(hx, groundY - 4);
+        ctx.lineTo(hx, groundY + 20);
+        ctx.stroke();
+      }
+    } else if (theme === 'ardennes' || theme === 'winter' || theme === 'stalingrad') {
+      // Jagged ruins / winter pines & falling snow
+      for (let i = 0; i < 12; i++) {
+        const px = 18 + i * 39;
+        const ph = 42 + ((i * 23) % 38);
+        ctx.fillStyle = i % 2 === 0 ? '#2b241b' : '#3d3428';
+        ctx.beginPath();
+        ctx.moveTo(px, groundY - ph);
+        ctx.lineTo(px - 16, groundY);
+        ctx.lineTo(px + 16, groundY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Ruined factory smokestack
+      ctx.fillStyle = '#1d1711';
+      ctx.fillRect(w * 0.62, groundY - 76, 18, 76);
+      ctx.fillRect(w * 0.67, groundY - 52, 48, 52);
+      // Snowflakes
+      ctx.fillStyle = 'rgba(246, 239, 222, 0.72)';
+      for (let i = 0; i < 42; i++) {
+        const sx = (i * 73 + level.id * 19) % w;
+        const sy = (i * 37 + level.id * 11) % h;
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+    } else if (theme === 'elalamein' || theme === 'kursk') {
+      // Desert dunes / steppe & tank silhouettes advancing
+      ctx.fillStyle = '#3d3326';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.quadraticCurveTo(w * 0.25, groundY - 32, w * 0.52, groundY - 8);
+      ctx.quadraticCurveTo(w * 0.8, groundY - 38, w, groundY - 12);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+      // Tanks
+      for (const [tx, sc] of [[95, 0.9], [225, 1.15], [348, 0.85]]) {
+        ctx.save();
+        ctx.translate(tx, groundY + 4);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#18140e';
+        ctx.fillRect(-26, -12, 52, 14);
+        ctx.fillRect(-14, -22, 26, 11);
+        ctx.fillRect(10, -19, 28, 3);
+        ctx.restore();
+      }
+    } else if (theme === 'britain' || theme === 'berlin' || theme === 'warsaw') {
+      // Searchlights + gothic skyline + bombers
+      ctx.fillStyle = 'rgba(245, 236, 210, 0.28)';
+      for (const [bx, tx] of [[80, 190], [230, 140], [360, 270]]) {
+        ctx.beginPath();
+        ctx.moveTo(bx, groundY);
+        ctx.lineTo(tx - 24, 0);
+        ctx.lineTo(tx + 24, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Ruined city skyline & dome
+      ctx.fillStyle = '#1b1610';
+      ctx.fillRect(28, groundY - 54, 44, 54);
+      ctx.fillRect(92, groundY - 82, 34, 82);
+      ctx.beginPath();
+      ctx.arc(230, groundY - 46, 32, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(184, groundY - 46, 92, 46);
+      ctx.fillRect(306, groundY - 68, 50, 68);
+      ctx.fillRect(374, groundY - 48, 56, 48);
+    } else if (theme === 'rhine' || theme === 'marketgarden') {
+      // Arched steel bridge + paratroopers descending
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1c1711';
+      ctx.beginPath();
+      ctx.moveTo(10, groundY - 8);
+      ctx.lineTo(w - 10, groundY - 8);
+      ctx.stroke();
+      for (const ax of [95, 230, 365]) {
+        ctx.beginPath();
+        ctx.arc(ax, groundY - 8, 54, Math.PI, 0);
+        ctx.stroke();
+      }
+      // Parachutes in sky
+      for (const [px, py] of [[110, 44], [205, 28], [320, 52]]) {
+        ctx.fillStyle = '#241e16';
+        ctx.beginPath();
+        ctx.arc(px, py, 12, Math.PI, 0);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px - 11, py);
+        ctx.lineTo(px, py + 18);
+        ctx.moveTo(px + 11, py);
+        ctx.lineTo(px, py + 18);
+        ctx.stroke();
+      }
+    } else {
+      // Caen / Monte Cassino / Plague Front — ruined abbey, hills, smoke plumes
+      ctx.fillStyle = '#2b241a';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(w * 0.28, groundY - 48);
+      ctx.lineTo(w * 0.55, groundY - 68);
+      ctx.lineTo(w * 0.82, groundY - 36);
+      ctx.lineTo(w, groundY - 12);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+      ctx.fillStyle = '#19140e';
+      ctx.fillRect(w * 0.44, groundY - 88, 70, 34);
+      ctx.fillRect(w * 0.47, groundY - 102, 16, 16);
+    }
+
+    // Foreground ground strip + advancing Allied stick-figure squad silhouettes
+    ctx.fillStyle = '#211b14';
+    ctx.fillRect(0, groundY, w, h - groundY);
+
+    // Smoke plumes & artillery burst
+    ctx.fillStyle = 'rgba(248, 240, 220, 0.45)';
+    ctx.beginPath();
+    ctx.arc(w * 0.78, groundY - 22, 18, 0, Math.PI * 2);
+    ctx.arc(w * 0.82, groundY - 36, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silhouetted stickman soldiers charging right
+    ctx.strokeStyle = '#efe5ce';
+    ctx.fillStyle = '#efe5ce';
+    ctx.lineWidth = 2.4;
+    for (const [sx, sy] of [[56, groundY + 34], [98, groundY + 40], [148, groundY + 32], [198, groundY + 38]]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy - 22, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 18);
+      ctx.lineTo(sx - 2, sy - 5);
+      ctx.lineTo(sx - 8, sy + 6);
+      ctx.moveTo(sx - 2, sy - 5);
+      ctx.lineTo(sx + 7, sy + 5);
+      ctx.moveTo(sx, sy - 14);
+      ctx.lineTo(sx + 13, sy - 16); // rifle
+      ctx.stroke();
+    }
+
+    // Vintage halftone dot grain & vignette overlay
+    ctx.fillStyle = 'rgba(20, 15, 10, 0.14)';
+    for (let y = 0; y < h; y += 6) {
+      for (let x = (y % 12 === 0 ? 0 : 3); x < w; x += 6) {
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+    const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(18,14,9,0.52)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // Press stamp badge in photo corner
+    ctx.fillStyle = 'rgba(235, 224, 198, 0.82)';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(`WIRE PHOTO #${String(level.id).padStart(2, '0')}-44`, 10, 16);
+    ctx.restore();
   }
 
   closeMenu() {
@@ -965,62 +1295,11 @@ class GameUI {
       b.classList.toggle('active', b.dataset.diff === (save.difficulty || 'normal'));
     });
 
-    // Interactive European / North Africa / Eastern Front Map Nodes
-    const nodeCoords = [
-      { left: '17.4%', top: '46.5%', short: '諾曼第' },
-      { left: '35.2%', top: '58.0%', short: '卡昂' },
-      { left: '53.3%', top: '50.0%', short: '阿登森林' },
-      { left: '70.0%', top: '44.3%', short: '萊茵河' },
-      { left: '86.5%', top: '30.0%', short: '柏林' },
-      { left: '59.2%', top: '82.5%', short: '阿拉曼' },
-      { left: '89.5%', top: '65.5%', short: '史達林格勒' },
-      { left: '75.5%', top: '20.0%', short: '華沙' },
-      { left: '42.0%', top: '30.5%', short: '市場花園' },
-      { left: '30.5%', top: '82.0%', short: '瘟疫防線' },
-      { left: '88.0%', top: '86.0%', short: '硫磺島' },
-      { left: '14.5%', top: '16.5%', short: '不列顛' },
-      { left: '88.5%', top: '48.0%', short: '庫爾斯克' },
-      { left: '54.0%', top: '67.5%', short: '卡西諾' },
-      { left: '28.5%', top: '22.5%', short: '敦克爾克' },
-    ];
-
-    this.el.mapNodes.innerHTML = '';
-    for (let i = 0; i < window.WWIIStick.CAMPAIGN_LEVELS.length; i++) {
-      const lvl = window.WWIIStick.CAMPAIGN_LEVELS[i];
-      const pos = nodeCoords[i] || { left: '50%', top: '50%', short: lvl.name };
-      const selected = lvl.id === this.selectedLevelId;
-
-      const btn = document.createElement('button');
-      const campStars = this.engine.getCampaignStars(lvl.id);
-      const clearedAll = this.engine.isStageUnlocked(lvl.id + 1, 1);
-      const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
-      const isCurrent = unlocked && !clearedAll;
-      btn.className = `map-node ${clearedAll ? 'cleared' : isCurrent ? 'current' : 'locked'} ${selected ? 'selected' : ''}`;
-      btn.style.left = pos.left;
-      btn.style.top = pos.top;
-      const starsHtml = unlocked ? `<span class="map-node-stars">★ ${campStars}/9</span>` : '';
-      btn.innerHTML = `
-        <span class="map-node-pin">${clearedAll ? '★' : isCurrent ? '◎' : '🔒'}</span>
-        <span class="map-node-label">${lvl.id}. ${pos.short}</span>
-        ${starsHtml}
-      `;
-      if (unlocked) {
-        btn.addEventListener('click', () => {
-          this.selectedLevelId = lvl.id;
-          let bestSub = 1;
-          for (let s = 1; s <= 3; s++) {
-            if (this.engine.isStageUnlocked(lvl.id, s)) bestSub = s;
-          }
-          this.selectedSubStage = bestSub;
-          this.engine.sound.playClick();
-          this.renderCampaignAndUpgrades();
-        });
-      }
-      this.el.mapNodes.appendChild(btn);
-    }
-
-    // Update Mission Dossier Panel + 3-Sub-Stage Selector
-    const sel = window.WWIIStick.CAMPAIGN_LEVELS.find((l) => l.id === this.selectedLevelId) || window.WWIIStick.CAMPAIGN_LEVELS[0];
+    // 1944 Frontline Newspaper Campaign Selector (1 Issue = 1 Campaign = 5 Sub-Stages)
+    const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    const totalLevels = window.WWIIStick.CAMPAIGN_LEVELS.length;
+    const sel =
+      window.WWIIStick.CAMPAIGN_LEVELS.find((l) => l.id === this.selectedLevelId) || window.WWIIStick.CAMPAIGN_LEVELS[0];
     if (!this.engine.isStageUnlocked(sel.id, this.selectedSubStage)) {
       this.selectedSubStage = 1;
     }
@@ -1028,7 +1307,82 @@ class GameUI {
       (window.WWIIStick.SUBSTAGE_TEMPLATES || []).find((s) => s.sub === this.selectedSubStage) ||
       window.WWIIStick.SUBSTAGE_TEMPLATES[0];
 
-    this.el.dossierTag.textContent = `OPERATION 0${sel.id} • 階段 ${sel.id}-${subTpl.sub}`;
+    const issueDates = [
+      '1944年6月6日 • 諾曼第特刊',
+      '1944年7月9日 • 卡昂戰報',
+      '1944年12月18日 • 阿登急電',
+      '1945年3月7日 • 萊茵河號外',
+      '1945年4月22日 • 柏林總攻',
+      '1942年10月23日 • 北非戰線',
+      '1942年11月19日 • 伏爾加河號外',
+      '1944年8月1日 • 維斯瓦河特刊',
+      '1944年9月17日 • 空降突擊報',
+      '1944年10月12日 • 疫區封鎖令',
+      '1945年2月19日 • 太平洋特派',
+      '1940年9月15日 • 倫敦防空號外',
+      '1943年7月12日 • 裝甲大會戰',
+      '1944年5月18日 • 義大利山岳報',
+      '1940年5月29日 • 敦克爾克急電',
+    ];
+    const shortNames = [
+      '諾曼第', '卡昂', '阿登', '萊茵河', '柏林',
+      '阿拉曼', '史達林格勒', '華沙', '市場花園', '瘟疫防線',
+      '硫磺島', '不列顛', '庫爾斯克', '卡西諾', '敦克爾克',
+    ];
+
+    const campStars = this.engine.getCampaignStars(sel.id);
+    const maxCampStars = perCamp * 3;
+    const clearedCampaign = this.engine.isStageUnlocked(sel.id + 1, 1) || (save.stageStars && save.stageStars[`${sel.id}-${perCamp}`] > 0);
+    const issuePad = String(sel.id).padStart(2, '0');
+
+    if (this.el.newspaperIssueNo) {
+      this.el.newspaperIssueNo.textContent = `VOL. ${issuePad} • EXTRA EDITION`;
+    }
+    if (this.el.newspaperDate) {
+      this.el.newspaperDate.textContent = issueDates[sel.id - 1] || `1944年 • 第 ${issuePad} 期`;
+    }
+    if (this.el.newspaperStarsSummary) {
+      this.el.newspaperStarsSummary.textContent = `戰星 ${campStars} / ${maxCampStars} ★`;
+    }
+    if (this.el.newspaperClearedStamp) {
+      this.el.newspaperClearedStamp.classList.toggle('hidden', !clearedCampaign);
+    }
+    if (this.el.newspaperPhotoCaption) {
+      this.el.newspaperPhotoCaption.textContent = `▲ 前線戰地記者實拍：${sel.name} — ${sel.terrainLabel || '核心戰區'}`;
+    }
+    this.renderNewspaperPhoto(sel);
+
+    // Update Prev / Next Newspaper Buttons
+    if (this.el.btnPaperPrev) {
+      this.el.btnPaperPrev.disabled = sel.id <= 1;
+    }
+    if (this.el.btnPaperNext) {
+      const nextUnlocked = sel.id < totalLevels && this.engine.isStageUnlocked(sel.id + 1, 1);
+      this.el.btnPaperNext.disabled = !nextUnlocked;
+    }
+
+    // Populate Normally-Hidden 01-15 Quick-Jump Issue Strip
+    if (this.el.newspaperIssueStrip) {
+      this.el.newspaperIssueStrip.innerHTML = '';
+      for (let i = 0; i < totalLevels; i++) {
+        const lvl = window.WWIIStick.CAMPAIGN_LEVELS[i];
+        const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
+        const done = this.engine.isStageUnlocked(lvl.id + 1, 1) || (save.stageStars && save.stageStars[`${lvl.id}-${perCamp}`] > 0);
+        const chip = document.createElement('button');
+        chip.className = `issue-chip ${lvl.id === sel.id ? 'active' : ''} ${done ? 'is-done' : ''}`;
+        chip.disabled = !unlocked;
+        chip.title = `${lvl.name}`;
+        chip.textContent = `${String(lvl.id).padStart(2, '0')} ${shortNames[i] || ''}${done ? ' ✓' : unlocked ? '' : ' 🔒'}`;
+        if (unlocked) {
+          chip.addEventListener('click', () => {
+            this.switchNewspaperIssue(lvl.id, lvl.id > this.selectedLevelId ? 1 : -1);
+          });
+        }
+        this.el.newspaperIssueStrip.appendChild(chip);
+      }
+    }
+
+    this.el.dossierTag.textContent = `OPERATION ${issuePad} • 階段 ${sel.id}-${subTpl.sub}`;
     this.el.dossierTitle.textContent = `${sel.name}：${subTpl.titleSuffix}`;
     this.el.dossierDesc.textContent = subTpl.brief || sel.desc;
 
@@ -1038,11 +1392,18 @@ class GameUI {
         const subUnlocked = this.engine.isStageUnlocked(sel.id, tpl.sub);
         const stCount = (save.stageStars && save.stageStars[`${sel.id}-${tpl.sub}`]) || 0;
         const sBtn = document.createElement('button');
-        sBtn.className = `substage-btn ${tpl.sub === this.selectedSubStage ? 'active' : ''}`;
+        sBtn.className = `news-substage-btn ${tpl.sub === this.selectedSubStage ? 'active' : ''}`;
         sBtn.disabled = !subUnlocked;
+        const stampHtml = stCount > 0 ? `<em class="ns-stamp">已攻克</em>` : '';
         sBtn.innerHTML = `
-          <strong>${sel.id}-${tpl.sub} ${tpl.titleSuffix}</strong>
-          <span class="substage-stars">${subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒'}</span>
+          <div class="ns-left">
+            <strong>${sel.id}-${tpl.sub} ${tpl.titleSuffix}</strong>
+            <small>${tpl.brief}</small>
+          </div>
+          <div class="ns-right">
+            ${stampHtml}
+            <span class="substage-stars">${subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒'}</span>
+          </div>
         `;
         if (subUnlocked) {
           sBtn.addEventListener('click', () => {
@@ -1059,7 +1420,7 @@ class GameUI {
       this.el.dossierTerrain.textContent = sel.terrainDesc || sel.terrainLabel || '標準地形';
     }
     const scaledBunkerHp = Math.round(sel.enemyBunkerHp * subTpl.bunkerMult);
-    const scaledPts = Math.max(1, Math.round(subTpl.rewardPoints + (sel.id >= 5 && subTpl.sub === 3 ? 2 : 0)));
+    const scaledPts = Math.max(1, Math.round(subTpl.rewardPoints + (sel.id >= 5 && subTpl.sub === perCamp ? 2 : 0)));
     this.el.dossierBunker.textContent = `${scaledBunkerHp} HP${subTpl.allowBoss && sel.boss ? ' + ☠️頭目' : ''}`;
     this.el.dossierReward.textContent = `+${scaledPts} 軍備點 / +${subTpl.rewardMedals} 勳章`;
     this.el.dossierUnits.textContent = sel.allowedUnits
@@ -3012,7 +3373,8 @@ class GameUI {
         (!state.isEndless &&
           !state.isTutorial &&
           win &&
-          this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) < window.WWIIStick.CAMPAIGN_LEVELS.length * 3);
+          this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) <
+            window.WWIIStick.CAMPAIGN_LEVELS.length * (window.WWIIStick.STAGES_PER_CAMPAIGN || 5));
       this.el.btnResultNext.textContent = hasNextTut ? `前往第 ${(state.tutorialChapter || 1) + 1} 課 ▸` : '下一關卡';
       this.el.btnResultNext.classList.toggle('hidden', !hasNext);
       if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
@@ -3139,7 +3501,7 @@ class GameUI {
     const loc = this.cloud.summarizeSave(conflict.localSave);
     const cld = this.cloud.summarizeSave(conflict.cloudSave);
     const fmt = (s) =>
-      `解鎖關卡：第 ${s.stage} / ${(window.WWIIStick.CAMPAIGN_LEVELS || []).length * 3 || 45} 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
+      `解鎖關卡：第 ${s.stage} / ${(window.WWIIStick.CAMPAIGN_LEVELS || []).length * (window.WWIIStick.STAGES_PER_CAMPAIGN || 5) || 75} 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
     this.el.syncLocalSummary.innerHTML = fmt(loc);
     this.el.syncCloudSummary.innerHTML = fmt(cld);
     this.el.syncModal.classList.remove('hidden');

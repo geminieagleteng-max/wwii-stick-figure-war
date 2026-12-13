@@ -42,10 +42,27 @@ class GameEngine {
       ? p.skillLoadout.filter((id) => !!window.WWIIStick.SUPPORT_SKILLS[id]).slice(0, 2)
       : defaultSkillLoadout;
     const unlockedLevel = p.unlockedLevel || 1;
-    const unlockedStage = p.unlockedStage || Math.max(1, (unlockedLevel - 1) * 3 + 1);
+    const spc = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    const totalStages = (window.WWIIStick.CAMPAIGN_LEVELS || []).length * spc || 75;
+    let unlockedStage = p.unlockedStage || Math.max(1, (unlockedLevel - 1) * spc + 1);
+    let migrated5Sub = !!p.migrated5Sub;
+    if (!migrated5Sub) {
+      // Automatically convert legacy 3-substage progress into 5-substage progress!
+      const oldMax = (window.WWIIStick.CAMPAIGN_LEVELS || []).length * 3 || 45;
+      if (unlockedStage >= oldMax) {
+        unlockedStage = totalStages;
+      } else if (unlockedStage > 1) {
+        const oldCamp = Math.floor((unlockedStage - 1) / 3) + 1;
+        const oldSub = ((unlockedStage - 1) % 3) + 1;
+        const subMap = { 1: 1, 2: 3, 3: 5 };
+        unlockedStage = Math.min(totalStages, (oldCamp - 1) * spc + (subMap[oldSub] || 1));
+      }
+      migrated5Sub = true;
+    }
     return {
       unlockedLevel,
       unlockedStage,
+      migrated5Sub,
       upgradePoints: p.upgradePoints || 0,
       medals: p.medals !== undefined ? p.medals : 2,
       pityCounter: p.pityCounter || 0,
@@ -142,9 +159,11 @@ class GameEngine {
   }
 
   testerUnlockAllStages() {
-    const total = window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+    const spc = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    const total = window.WWIIStick.CAMPAIGN_LEVELS.length * spc;
     this.saveData.unlockedStage = total;
     this.saveData.unlockedLevel = window.WWIIStick.CAMPAIGN_LEVELS.length;
+    this.saveData.migrated5Sub = true;
     this.persistSave();
   }
 
@@ -654,7 +673,8 @@ class GameEngine {
   }
 
   getGlobalStageIndex(levelId, subStage = 1) {
-    return (levelId - 1) * 3 + subStage;
+    const spc = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    return (levelId - 1) * spc + subStage;
   }
 
   isStageUnlocked(levelId, subStage = 1) {
@@ -664,7 +684,8 @@ class GameEngine {
   getCampaignStars(levelId) {
     let total = 0;
     const map = this.saveData.stageStars || {};
-    for (let s = 1; s <= 3; s++) {
+    const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    for (let s = 1; s <= perCamp; s++) {
       total += map[`${levelId}-${s}`] || 0;
     }
     return total;
@@ -4658,16 +4679,21 @@ class GameEngine {
       earnedMedals = (s.level.rewardMedals || 2) + (stars === 3 && prevStars < 3 ? 1 : 0);
       this.saveData.upgradePoints += earnedPoints;
 
+      const spc = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
       const curGlobal = this.getGlobalStageIndex(s.level.id, s.subStage || 1);
-      const maxGlobal = window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+      const maxGlobal = window.WWIIStick.CAMPAIGN_LEVELS.length * spc;
       if (curGlobal >= (this.saveData.unlockedStage || 1) && curGlobal < maxGlobal) {
         this.saveData.unlockedStage = curGlobal + 1;
       }
       const maxUnlockedLvl = Math.min(
         window.WWIIStick.CAMPAIGN_LEVELS.length,
-        Math.floor(((this.saveData.unlockedStage || 1) - 1) / 3) + 1
+        Math.floor(((this.saveData.unlockedStage || 1) - 1) / spc) + 1
       );
       this.saveData.unlockedLevel = Math.max(this.saveData.unlockedLevel || 1, maxUnlockedLvl);
+      // Flag campaign completion so newspaper map plays Put-Down -> Pick-Up animation!
+      if ((s.subStage || 1) >= spc && s.level.id < window.WWIIStick.CAMPAIGN_LEVELS.length) {
+        this.pendingNewspaperAdvance = { fromLevel: s.level.id, toLevel: s.level.id + 1 };
+      }
     } else {
       earnedMedals = Math.floor(s.stats.kills / 15);
     }

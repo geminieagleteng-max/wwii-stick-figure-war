@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=mob1" />
+  <link rel="stylesheet" href="styles.css?v=news1" />
 </head>
 <body>
   <div id="game-shell">
@@ -238,7 +238,7 @@
             <!-- Hero Primary CTA -->
             <button id="btn-go-map" class="hq-btn hq-btn-primary hq-btn-hero">
               <span class="hq-btn-icon">🗺️</span>
-              <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇 15 大二戰戰役・45 關卡出擊</small></span>
+              <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇 15 大二戰戰役・75 關卡出擊</small></span>
             </button>
 
             <!-- Core 3-Column HQ Cards -->
@@ -299,78 +299,79 @@
           </div>
         </div>
 
-        <div class="war-room-layout">
-          <!-- Interactive Parchment Map -->
-          <div class="parchment-map-frame">
-            <svg viewBox="0 0 760 440" class="europe-map-svg" preserveAspectRatio="xMidYMid slice">
-              <!-- Sea / English Channel -->
-              <rect width="760" height="440" fill="#b7ad93" />
-              <!-- Subtle map grid lines -->
-              <g stroke="rgba(82,66,44,0.14)" stroke-width="1">
-                <line x1="0" y1="110" x2="760" y2="110"/><line x1="0" y1="220" x2="760" y2="220"/><line x1="0" y1="330" x2="760" y2="330"/>
-                <line x1="152" y1="0" x2="152" y2="440"/><line x1="304" y1="0" x2="304" y2="440"/><line x1="456" y1="0" x2="456" y2="440"/><line x1="608" y1="0" x2="608" y2="440"/>
-              </g>
-              <!-- Southern UK Coastline -->
-              <path d="M0,0 L240,0 L215,58 L140,72 L55,62 L0,85 Z" fill="#d9cca8" stroke="#6f5d42" stroke-width="2"/>
-              <!-- Western Europe Landmass (France, Belgium, Germany) -->
-              <path d="M0,195 L85,182 L150,148 L225,152 L295,126 L385,102 L475,84 L575,62 L760,48 L760,440 L0,440 Z" fill="#dfd2af" stroke="#6f5d42" stroke-width="2.5"/>
-              <!-- Ardennes Forest Shading -->
-              <ellipse cx="405" cy="235" rx="68" ry="42" fill="rgba(96, 114, 72, 0.25)" stroke="rgba(76,94,58,0.35)" stroke-dasharray="4 3"/>
-              <!-- Rhine River -->
-              <path d="M475,84 Q505,175 495,260 T535,440" fill="none" stroke="#6f8791" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
-              <!-- Map Labels -->
-              <text x="68" y="42" class="map-region-lbl">ENGLAND</text>
-              <text x="95" y="128" class="map-sea-lbl">ENGLISH CHANNEL</text>
-              <text x="155" y="340" class="map-region-lbl">FRANCE</text>
-              <text x="380" y="290" class="map-region-lbl">ARDENNES</text>
-              <text x="580" y="325" class="map-region-lbl">GERMANY</text>
-              <!-- Tactical Advance Route Arrows (Western Front + North Africa + Eastern Front) -->
-              <path d="M132,205 Q205,235 268,255 T405,220 T532,195 T658,132" fill="none" stroke="#9e2a2b" stroke-width="3.5" stroke-dasharray="9 6" opacity="0.8"/>
-              <path d="M532,195 Q490,295 450,365" fill="none" stroke="#b5762a" stroke-width="2.8" stroke-dasharray="7 5" opacity="0.78"/>
-              <path d="M658,132 Q690,205 685,290" fill="none" stroke="#8b2635" stroke-width="2.8" stroke-dasharray="7 5" opacity="0.78"/>
-              <text x="412" y="405" class="map-region-lbl">N. AFRICA</text>
-              <text x="618" y="330" class="map-region-lbl">EASTERN</text>
-              <!-- Compass Rose -->
-              <g transform="translate(685, 375)" opacity="0.55" stroke="#4f402c" fill="#4f402c">
-                <circle cx="0" cy="0" r="24" fill="none" stroke-width="1.5"/>
-                <polygon points="0,-22 5,0 0,6 -5,0"/>
-                <text x="0" y="-28" text-anchor="middle" font-size="10" font-weight="bold">N</text>
-              </g>
-            </svg>
-            <!-- Interactive Campaign Nodes Overlay -->
-            <div id="campaign-map-nodes" class="map-nodes-layer"></div>
-          </div>
+        <div class="newspaper-desk-stage">
+          <button id="btn-paper-prev" class="paper-nav-btn paper-nav-prev" title="放下這份報紙，拿起上一期">◀<small>上一期</small></button>
 
-          <!-- Right-Side Mission Dossier Card -->
-          <aside class="dossier-panel">
-            <div class="dossier-stamp">TOP SECRET • 軍情簡報</div>
-            <div id="dossier-level-tag" class="dossier-tag">OPERATION 01</div>
-            <h2 id="dossier-title">第一關：諾曼第搶灘</h2>
-            <p id="dossier-desc">敵軍剛建立灘頭防線，主要以步兵與少量工兵應戰。</p>
-            <div class="dossier-substage-box">
-              <div class="dossier-loadout-hdr"><span>選擇作戰階段（3 小關）</span></div>
-              <div id="dossier-substage-list" class="substage-grid"></div>
-            </div>
-            <div class="dossier-intel-box">
-              <div class="intel-row"><span>地形與氣候影響</span><strong id="dossier-terrain" class="brass-text">軟沙灘頭</strong></div>
-              <div class="intel-row"><span>敵方碉堡耐久</span><strong id="dossier-bunker">900 HP</strong></div>
-              <div class="intel-row"><span>過關軍備獎勵</span><strong id="dossier-reward" class="brass-text">+2 點數</strong></div>
-              <div class="intel-row"><span>偵測敵方兵種</span><strong id="dossier-units">步兵 / 工兵</strong></div>
-            </div>
-            <div class="dossier-loadout-box">
-              <div class="dossier-loadout-hdr">
-                <span>目前出戰編隊（5 兵種 ＋ 2 支援）</span>
-                <button class="mini-edit-btn" data-nav="loadout">調整編隊</button>
+          <!-- Authentic 1944 WWII Frontline Newspaper Sheet -->
+          <article id="newspaper-sheet" class="newspaper-sheet">
+            <div id="newspaper-cleared-stamp" class="newspaper-cleared-stamp hidden">★ 戰役凱旋</div>
+            <header class="newspaper-masthead">
+              <div class="masthead-meta-row">
+                <span id="newspaper-issue-no">VOL. 01 • EXTRA EDITION</span>
+                <span class="masthead-motto">ALLIED EXPEDITIONARY FORCE DISPATCH</span>
+                <span id="newspaper-date">1944年6月6日</span>
               </div>
-              <div id="dossier-loadout-preview" class="dossier-loadout-preview"></div>
-              <div id="dossier-skill-preview" class="dossier-skill-preview"></div>
+              <div class="masthead-brand">盟軍前線日報 • ALLIED FRONT DAILY</div>
+              <div class="masthead-subbar">
+                <span id="dossier-level-tag">OPERATION 01 • 階段 1-1</span>
+                <span>戰地特派員急電 • 機密作戰號外</span>
+                <span id="newspaper-stars-summary">戰星 0 / 15 ★</span>
+              </div>
+            </header>
+
+            <div class="newspaper-headline-block">
+              <h2 id="dossier-title" class="newspaper-headline">第一關：諾曼第搶灘</h2>
+              <p id="dossier-desc" class="newspaper-deck">敵軍剛建立灘頭防線，主要以步兵與少量工兵應戰。</p>
             </div>
-            <button id="btn-deploy-selected" class="hq-btn hq-btn-primary deploy-btn">
-              <span class="hq-btn-icon">⚔️</span>
-              <span class="hq-btn-text"><strong>下達出擊命令</strong><small>觀看戰前簡報並開戰</small></span>
-            </button>
-          </aside>
+
+            <div class="newspaper-body-grid">
+              <!-- Left Column: Vintage Halftone War Photo + Enemy Intel Column -->
+              <div class="newspaper-col-left">
+                <figure class="newspaper-photo-frame">
+                  <canvas id="newspaper-photo-canvas" width="460" height="200"></canvas>
+                  <figcaption id="newspaper-photo-caption">▲ 前線戰地記者實拍：諾曼第奧馬哈灘頭登陸實況</figcaption>
+                </figure>
+
+                <div class="newspaper-intel-column">
+                  <div class="news-col-hdr">【戰地氣象與敵情專欄】</div>
+                  <div class="news-intel-row"><span>地形與氣候</span><strong id="dossier-terrain">軟沙灘頭</strong></div>
+                  <div class="news-intel-row"><span>敵碉堡耐久</span><strong id="dossier-bunker">900 HP</strong></div>
+                  <div class="news-intel-row"><span>戰役過關賞</span><strong id="dossier-reward">+2 點數</strong></div>
+                  <div class="news-intel-row"><span>敵軍配置</span><strong id="dossier-units">步兵 / 工兵</strong></div>
+                </div>
+              </div>
+
+              <!-- Right Column: 5 Sub-Stages Column + Squad Dispatch + Deploy Button -->
+              <div class="newspaper-col-right">
+                <div class="news-col-hdr">【本戰役五階段作戰行動（點選小關出擊）】</div>
+                <div id="dossier-substage-list" class="newspaper-substage-list"></div>
+
+                <div class="newspaper-loadout-box">
+                  <div class="news-loadout-hdr">
+                    <span>【已編列特遣小隊（5 兵種＋2 支援）】</span>
+                    <button class="news-edit-btn" data-nav="loadout">✎ 調整編隊</button>
+                  </div>
+                  <div id="dossier-loadout-preview" class="dossier-loadout-preview"></div>
+                  <div id="dossier-skill-preview" class="dossier-skill-preview"></div>
+                </div>
+
+                <button id="btn-deploy-selected" class="newspaper-deploy-btn">
+                  ⚔️ 下達出擊命令（投入前線）
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <button id="btn-paper-next" class="paper-nav-btn paper-nav-next" title="放下這份報紙，拿起下一期">▶<small>下一期</small></button>
         </div>
+
+        <!-- Normally-Hidden Bottom Desk Drawer for Quick Issue Jump (01-15) -->
+        <div id="newspaper-drawer" class="newspaper-drawer">
+          <button id="btn-toggle-paper-drawer" class="paper-drawer-handle">📰 期號速選 01–15 ▲</button>
+          <div id="newspaper-issue-strip" class="paper-issue-strip"></div>
+        </div>
+        <!-- Legacy compatibility hidden container -->
+        <div id="campaign-map-nodes" class="hidden"></div>
       </section>
 
       <!-- View 3: Drag-and-Drop Animated Squad & Support Loadout -->
@@ -785,7 +786,7 @@
             </div>
             <div class="tester-actions-grid">
               <button id="btn-test-units" class="secondary-btn">🔓 解鎖全部 19 兵種</button>
-              <button id="btn-test-stages" class="secondary-btn">🗺️ 解鎖全部 45 關卡</button>
+              <button id="btn-test-stages" class="secondary-btn">🗺️ 解鎖全部 75 關卡</button>
               <button id="btn-test-res" class="secondary-btn">🎖️ +50 勳章 & +30 軍備點</button>
               <button id="btn-test-maxvet" class="secondary-btn">✦ 全部兵種滿階 Lv.5</button>
               <button id="btn-test-battle" class="secondary-btn">💰 戰場 +5000 軍費 / 清冷卻</button>
@@ -917,16 +918,16 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=ws1"></script>
-  <script defer src="src/audio.js?v=bgm2"></script>
+  <script defer src="src/config.js?v=news1"></script>
+  <script defer src="src/audio.js?v=news1"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
-  <script defer src="src/cutscene.js?v=cut2"></script>
+  <script defer src="src/cutscene.js?v=news1"></script>
   <script defer src="src/renderer.js?v=tut4"></script>
-  <script defer src="src/engine.js?v=bgm2"></script>
+  <script defer src="src/engine.js?v=news1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=bgm2"></script>
+  <script defer src="src/ui.js?v=news1"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

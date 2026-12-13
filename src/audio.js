@@ -239,6 +239,13 @@ class SoundManager {
     setTimeout(() => this.playTone(920, 1280, 0.04, 'triangle', 0.045), 65);
   }
 
+  playPaperTurn() {
+    if (this.muted) return;
+    // Crisp vintage newspaper put-down & pick-up paper rustle
+    this.playNoise(0.16, 1750, 0.09, 'bandpass');
+    setTimeout(() => this.playNoise(0.18, 2200, 0.075, 'bandpass'), 190);
+  }
+
   initRealSfx() {
     const manifest = {
       rifle: { src: 'assets/sfx/rifle.mp3', voices: 6, volume: 0.34, minInterval: 55, pitchJitter: 0.08 },

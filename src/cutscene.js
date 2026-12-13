@@ -319,7 +319,7 @@ class CutscenePlayer {
   playStageAdvance(levelId, subStage, onDone) {
     const story = window.WWIIStick.STORY_SCENES[levelId] || window.WWIIStick.STORY_SCENES[1];
     const lvl = (window.WWIIStick.CAMPAIGN_LEVELS || []).find((l) => l.id === levelId);
-    const stageTitles = ['前哨突破', '防線推進', '頭目總攻'];
+    const stageTitles = ['先鋒偵察', '前哨交火', '主力拉鋸', '縱深突破', '決戰總攻'];
     const stageTitle = stageTitles[subStage - 1] || `第 ${subStage} 階段`;
 
     this.mode = 'advance';
@@ -330,9 +330,9 @@ class CutscenePlayer {
       stageTitle,
       campaignName: lvl ? lvl.name : story.location,
       advanceLine:
-        subStage === 3
+        subStage === 5
           ? `「最終決戰！敵軍主力與王牌頭目正死守 ${story.location} 核心，全軍總攻！」`
-          : `「前哨已克！我軍戰線正推進至 ${story.location} 中段陣地，準備迎擊敵軍反撲！」`,
+          : `「第 ${subStage - 1} 階段告捷！我軍戰線正推進至 ${story.location}・${stageTitle}！」`,
     };
     this.onDone = onDone;
     this.active = true;
@@ -619,12 +619,14 @@ class CutscenePlayer {
       ctx.stroke();
     }
 
-    // 3 Sub-stage strategic nodes along the frontline path
-    const cy = h * 0.5;
+    // 5 Sub-stage strategic nodes along the frontline path
+    const cy = h * 0.52;
     const nodes = [
-      { x: w * 0.24, y: cy + 20, label: '1. 前哨突破' },
-      { x: w * 0.5, y: cy - 16, label: '2. 防線推進' },
-      { x: w * 0.76, y: cy + 8, label: '3. 頭目總攻' },
+      { x: w * 0.14, y: cy + 16, label: '1. 先鋒' },
+      { x: w * 0.32, y: cy - 14, label: '2. 前哨' },
+      { x: w * 0.5, y: cy + 10, label: '3. 拉鋸' },
+      { x: w * 0.68, y: cy - 16, label: '4. 突破' },
+      { x: w * 0.86, y: cy + 6, label: '5. 總攻☠️' },
     ];
 
     // Dashed frontline connector
@@ -633,25 +635,25 @@ class CutscenePlayer {
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
-    ctx.moveTo(nodes[0].x, nodes[0].y);
-    ctx.lineTo(nodes[1].x, nodes[1].y);
-    ctx.lineTo(nodes[2].x, nodes[2].y);
+    nodes.forEach((n, idx) => (idx === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y)));
     ctx.stroke();
     ctx.restore();
 
-    // Animated blue Allied offensive arrow surging from (subStage-2) to (subStage-1)
-    const fromIdx = Math.max(0, this.subStage - 2);
-    const toIdx = Math.min(2, this.subStage - 1);
+    // Animated Allied offensive arrow surging from (subStage-2) to (subStage-1)
+    const fromIdx = Math.max(0, Math.min(3, this.subStage - 2));
+    const toIdx = Math.max(1, Math.min(4, this.subStage - 1));
     const arrowP = Math.min(1, p / 0.55);
     const ease = 1 - Math.pow(1 - arrowP, 3);
 
-    // Draw already-captured leg solid blue if moving to stage 3
+    // Draw already-captured legs solid blue
     if (fromIdx > 0) {
       ctx.strokeStyle = '#3b82f6';
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(nodes[0].x, nodes[0].y);
-      ctx.lineTo(nodes[1].x, nodes[1].y);
+      for (let i = 0; i <= fromIdx; i++) {
+        if (i === 0) ctx.moveTo(nodes[i].x, nodes[i].y);
+        else ctx.lineTo(nodes[i].x, nodes[i].y);
+      }
       ctx.stroke();
     }
 
@@ -660,8 +662,8 @@ class CutscenePlayer {
     const ang = Math.atan2(nodes[toIdx].y - nodes[fromIdx].y, nodes[toIdx].x - nodes[fromIdx].x);
 
     ctx.save();
-    ctx.strokeStyle = this.subStage === 3 ? '#ef4444' : '#3b82f6';
-    ctx.fillStyle = this.subStage === 3 ? '#ef4444' : '#3b82f6';
+    ctx.strokeStyle = this.subStage === 5 ? '#ef4444' : '#3b82f6';
+    ctx.fillStyle = this.subStage === 5 ? '#ef4444' : '#3b82f6';
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(nodes[fromIdx].x, nodes[fromIdx].y);
@@ -730,7 +732,7 @@ class CutscenePlayer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        this.subStage === 3 ? `☠️ STAGE ${this.levelId}-3 • 終局決戰` : `⚔️ STAGE ${this.levelId}-${this.subStage} • 戰線推進`,
+        this.subStage === 5 ? `☠️ STAGE ${this.levelId}-5 • 終局決戰` : `⚔️ STAGE ${this.levelId}-${this.subStage} • 戰線推進`,
         0,
         1
       );

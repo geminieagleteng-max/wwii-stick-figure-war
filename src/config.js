@@ -505,7 +505,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 900,
     enemyIncomeMult: 0.85,
     aiInterval: 3.4,
-    allowedUnits: ['engineer', 'rifleman', 'assault'],
+    allowedUnits: ['conscript', 'engineer', 'rifleman', 'mg'],
     rewardPoints: 2,
   },
   {
@@ -530,7 +530,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 1200,
     enemyIncomeMult: 1.0,
     aiInterval: 2.9,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'flamethrower', 'medic'],
+    allowedUnits: ['rifleman', 'assault', 'sniper', 'mg', 'grenadier'],
     rewardPoints: 2,
   },
   {
@@ -553,7 +553,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 1500,
     enemyIncomeMult: 1.15,
     aiInterval: 2.5,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'flamethrower', 'mortar'],
+    allowedUnits: ['rifleman', 'mg', 'bazooka', 'flamethrower', 'medic'],
     rewardPoints: 3,
   },
   {
@@ -575,7 +575,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 1850,
     enemyIncomeMult: 1.25,
     aiInterval: 2.2,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['engineer', 'rifleman', 'at_rifle', 'bazooka', 'tank'],
     rewardPoints: 3,
   },
   {
@@ -598,7 +598,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 2400,
     enemyIncomeMult: 1.4,
     aiInterval: 1.9,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['assault', 'mg', 'flamethrower', 'bazooka', 'tank', 'officer'],
     rewardPoints: 4,
   },
   {
@@ -618,7 +618,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 2650,
     enemyIncomeMult: 1.45,
     aiInterval: 1.85,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['scout', 'rifleman', 'bazooka', 'tank', 'mortar'],
     rewardPoints: 4,
   },
   {
@@ -648,7 +648,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 3000,
     enemyIncomeMult: 1.55,
     aiInterval: 1.75,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['conscript', 'sniper', 'flamethrower', 'mg', 'grenadier', 'officer'],
     rewardPoints: 5,
   },
   {
@@ -674,7 +674,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 3250,
     enemyIncomeMult: 1.62,
     aiInterval: 1.7,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['rifleman', 'assault', 'grenadier', 'mg', 'officer'],
     rewardPoints: 5,
   },
   {
@@ -697,7 +697,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 3500,
     enemyIncomeMult: 1.68,
     aiInterval: 1.65,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['scout', 'assault', 'sniper', 'bazooka', 'mortar'],
     rewardPoints: 5,
   },
   {
@@ -721,7 +721,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 3800,
     enemyIncomeMult: 1.72,
     aiInterval: 1.6,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['conscript', 'rifleman', 'flamethrower', 'medic', 'mg'],
     rewardPoints: 6,
   },
   {
@@ -746,7 +746,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 4100,
     enemyIncomeMult: 1.78,
     aiInterval: 1.55,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['rifleman', 'flamethrower', 'grenadier', 'mg', 'mortar'],
     rewardPoints: 6,
   },
   {
@@ -774,7 +774,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 4400,
     enemyIncomeMult: 1.82,
     aiInterval: 1.5,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['scout', 'assault', 'shotgunner', 'sniper', 'medic'],
     rewardPoints: 6,
   },
   {
@@ -796,7 +796,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 4700,
     enemyIncomeMult: 1.88,
     aiInterval: 1.45,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['engineer', 'at_rifle', 'bazooka', 'tank', 'officer'],
     rewardPoints: 7,
   },
   {
@@ -824,7 +824,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 5000,
     enemyIncomeMult: 1.94,
     aiInterval: 1.42,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['rifleman', 'sniper', 'mg', 'mortar', 'medic'],
     rewardPoints: 7,
   },
   {
@@ -847,7 +847,7 @@ window.WWIIStick.CAMPAIGN_LEVELS = [
     enemyBunkerHp: 5400,
     enemyIncomeMult: 2.0,
     aiInterval: 1.38,
-    allowedUnits: ['engineer', 'rifleman', 'assault', 'sniper', 'mg', 'bazooka', 'tank', 'flamethrower', 'medic', 'mortar', 'officer'],
+    allowedUnits: ['rifleman', 'assault', 'mortar', 'tank', 'officer', 'medic'],
     rewardPoints: 8,
   },
 ];
@@ -906,22 +906,36 @@ window.WWIIStick.BOSS_TYPES = {
   },
 };
 
+window.WWIIStick.STAGES_PER_CAMPAIGN = 5;
+
 window.WWIIStick.SUBSTAGE_TEMPLATES = [
   {
     sub: 1,
     tag: '第一階段',
-    titleSuffix: '先遣突破',
-    bunkerMult: 0.72,
-    incomeMult: 0.86,
-    aiIntervalMult: 1.18,
+    titleSuffix: '先鋒偵察',
+    bunkerMult: 0.65,
+    incomeMult: 0.82,
+    aiIntervalMult: 1.24,
     allowBoss: false,
     rewardPoints: 1,
     rewardMedals: 1,
-    brief: '敵軍前哨防線尚未穩固，搶佔據點並打開突破口。',
+    brief: '敵軍前哨剛建立警戒，先鋒搶點打開戰線缺口。',
   },
   {
     sub: 2,
     tag: '第二階段',
+    titleSuffix: '前哨交火',
+    bunkerMult: 0.82,
+    incomeMult: 0.92,
+    aiIntervalMult: 1.12,
+    allowBoss: false,
+    rewardPoints: 1,
+    rewardMedals: 1,
+    brief: '敵軍增援抵達前哨防線，穩住塹壕與側翼推進。',
+  },
+  {
+    sub: 3,
+    tag: '第三階段',
     titleSuffix: '主力拉鋸',
     bunkerMult: 1.0,
     incomeMult: 1.0,
@@ -929,15 +943,27 @@ window.WWIIStick.SUBSTAGE_TEMPLATES = [
     allowBoss: false,
     rewardPoints: 2,
     rewardMedals: 2,
-    brief: '敵軍主力與協同波次投入戰場，穩住塹壕防線逐步推進。',
+    brief: '雙方主力在中線展開正面拉鋸，善用克制兵種與控溫。',
   },
   {
-    sub: 3,
+    sub: 4,
+    tag: '第四階段',
+    titleSuffix: '縱深突破',
+    bunkerMult: 1.15,
+    incomeMult: 1.08,
+    aiIntervalMult: 0.94,
+    allowBoss: false,
+    rewardPoints: 2,
+    rewardMedals: 2,
+    brief: '突破敵軍第二道防線，壓縮敵方陣地準備總攻。',
+  },
+  {
+    sub: 5,
     tag: '最終階段',
     titleSuffix: '決戰總攻',
-    bunkerMult: 1.28,
-    incomeMult: 1.14,
-    aiIntervalMult: 0.88,
+    bunkerMult: 1.32,
+    incomeMult: 1.16,
+    aiIntervalMult: 0.86,
     allowBoss: true,
     rewardPoints: 3,
     rewardMedals: 3,

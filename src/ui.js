@@ -120,8 +120,20 @@ class GameUI {
       clinicResultStrip: document.getElementById('clinic-result-strip'),
       barracksTraitSection: document.getElementById('barracks-trait-section'),
       barracksFlagDesk: document.getElementById('barracks-flag-desk'),
+      btnOpenTraitPicker: document.getElementById('btn-open-trait-picker'),
       btnBarracksAutoFlags: document.getElementById('btn-barracks-auto-flags'),
       barracksRecHint: document.getElementById('barracks-rec-hint'),
+      traitPickerModal: document.getElementById('trait-picker-modal'),
+      traitPickerTitle: document.getElementById('trait-picker-title'),
+      traitPickerRec: document.getElementById('trait-picker-rec'),
+      btnPickerAutoFlags: document.getElementById('btn-picker-auto-flags'),
+      btnCloseTraitPicker: document.getElementById('btn-close-trait-picker'),
+      btnPickerTabPhys: document.getElementById('btn-picker-tab-phys'),
+      btnPickerTabPsych: document.getElementById('btn-picker-tab-psych'),
+      pickerPhysCnt: document.getElementById('picker-phys-cnt'),
+      pickerPsychCnt: document.getElementById('picker-psych-cnt'),
+      traitPickerEquipped: document.getElementById('trait-picker-equipped'),
+      traitPickerGrid: document.getElementById('trait-picker-grid'),
       psychEncGrid: document.getElementById('psych-enc-grid'),
       btnGuideTabEnc: document.getElementById('btn-guide-tab-enc'),
       btnGuideTabManual: document.getElementById('btn-guide-tab-manual'),
@@ -659,6 +671,38 @@ class GameUI {
         this.renderPsychEncyclopedia();
       });
     });
+
+    // Scheme 1: Trait Picker Dossier Modal Events
+    this.traitPickerKind = 'phys';
+    if (this.el.btnOpenTraitPicker) {
+      this.el.btnOpenTraitPicker.addEventListener('click', () => this.openTraitPickerModal('phys'));
+    }
+    if (this.el.btnCloseTraitPicker && this.el.traitPickerModal) {
+      this.el.btnCloseTraitPicker.addEventListener('click', () => {
+        this.el.traitPickerModal.classList.add('hidden');
+        this.engine.sound.playClick();
+      });
+      this.el.traitPickerModal.addEventListener('click', (e) => {
+        if (e.target === this.el.traitPickerModal) this.el.traitPickerModal.classList.add('hidden');
+      });
+    }
+    if (this.el.btnPickerTabPhys) {
+      this.el.btnPickerTabPhys.addEventListener('click', () => {
+        this.traitPickerKind = 'phys';
+        this.renderTraitPickerModal();
+      });
+    }
+    if (this.el.btnPickerTabPsych) {
+      this.el.btnPickerTabPsych.addEventListener('click', () => {
+        this.traitPickerKind = 'psych';
+        this.renderTraitPickerModal();
+      });
+    }
+    if (this.el.btnPickerAutoFlags) {
+      this.el.btnPickerAutoFlags.addEventListener('click', () => {
+        if (this.el.btnBarracksAutoFlags) this.el.btnBarracksAutoFlags.click();
+      });
+    }
 
     if (this.el.btnCloseEncModal && this.el.encDetailModal) {
       this.el.btnCloseEncModal.addEventListener('click', () => {
@@ -2426,24 +2470,19 @@ class GameUI {
       }
     }
 
-    // Infantry Physiological (2 slots) + Psychological (3 slots) Pool Equip Desk
+    // Scheme 1: Compact 5-Slot RPG Equipment Strip (2 Phys | 3 Psych) — click any slot to open Dossier Picker!
     if (this.el.barracksFlagDesk) {
       const isTank = uid === 'tank';
-      if (this.el.btnBarracksAutoFlags) {
-        this.el.btnBarracksAutoFlags.classList.toggle('hidden', isTank);
-      }
+      if (this.el.btnBarracksAutoFlags) this.el.btnBarracksAutoFlags.classList.toggle('hidden', isTank);
+      if (this.el.btnOpenTraitPicker) this.el.btnOpenTraitPicker.classList.toggle('hidden', isTank);
       if (this.el.barracksRecHint) {
         if (isTank) {
           this.el.barracksRecHint.classList.add('hidden');
         } else {
           const rec = this.engine.getRecommendedFlags(uid);
           if (rec) {
-            const pDict = this.engine.getFlagDict('phys');
-            const psyDict = this.engine.getFlagDict('psych');
-            const pNames = rec.phys.slice(0, 2).map((id) => (pDict[id] ? `${pDict[id].icon}${pDict[id].name}` : id)).join(' + ');
-            const psyNames = rec.psych.slice(0, 3).map((id) => (psyDict[id] ? `${psyDict[id].icon}${psyDict[id].name}` : id)).join(' + ');
             this.el.barracksRecHint.classList.remove('hidden');
-            this.el.barracksRecHint.innerHTML = `<strong style="color:#fde047;">💡 當前推薦（${rec.reason}）：</strong>🧬 ${pNames} ｜ 🧠 ${psyNames}`;
+            this.el.barracksRecHint.textContent = `💡 推薦流派：${rec.reason}（點擊任意槽位或「更換特質」自訂）`;
           } else {
             this.el.barracksRecHint.classList.add('hidden');
           }
@@ -2455,78 +2494,167 @@ class GameUI {
           '<div class="barracks-trait-current">🛡️ 戰車為重型裝甲載具，無法裝配步兵身心特質。</div>';
       } else {
         const unitFlags = this.engine.getUnitFlags(uid);
-        const buildRow = (kind, title, maxSlots) => {
+        const strip = document.createElement('div');
+        strip.className = 'barracks-slot-strip';
+
+        const addSlotGroup = (kind, label, maxSlots) => {
           const dict = this.engine.getFlagDict(kind);
           const equipped = unitFlags[kind] || [];
-          const row = document.createElement('div');
-          row.className = 'flag-slot-row';
-          row.innerHTML = `
-            <div class="flag-slot-title">
-              <span>${title}</span>
-              <span style="color:var(--brass);">${equipped.length} / ${maxSlots}</span>
-            </div>
-            <div class="flag-equipped-bar"></div>
-            <div class="trait-equip-grid"></div>
-          `;
-          const eqBar = row.querySelector('.flag-equipped-bar');
+          const grp = document.createElement('div');
+          grp.className = `slot-group slot-group-${kind}`;
           for (let s = 0; s < maxSlots; s++) {
             const fid = equipped[s];
             const def = fid ? dict[fid] : null;
-            const pill = document.createElement('button');
+            const slot = document.createElement('div');
+            slot.className = def ? 'rpg-trait-slot is-filled' : 'rpg-trait-slot is-empty';
             if (def) {
-              pill.className = 'flag-slot-pill';
-              pill.style.borderColor = def.color;
-              pill.title = `點擊卸下「${def.name}」`;
-              pill.innerHTML = `<span>${def.icon} ${def.name}</span><span>×</span>`;
-              pill.addEventListener('click', () => {
+              slot.style.borderTopColor = def.color;
+              slot.title = `${def.name}：＋${def.pros}｜－${def.cons}（點擊更換）`;
+              slot.innerHTML = `
+                <span class="rpg-slot-kind">${kind === 'phys' ? '身' : '心'}</span>
+                <span class="rpg-slot-icon">${def.icon}</span>
+                <span class="rpg-slot-name">${def.name}</span>
+                <button class="rpg-slot-rm" title="卸下">×</button>
+              `;
+              slot.querySelector('.rpg-slot-rm').addEventListener('click', (e) => {
+                e.stopPropagation();
                 this.engine.removeUnitFlag(uid, kind, s);
                 this.renderBarracks();
                 this.renderTraitRecruitCenter();
               });
+              slot.addEventListener('click', () => this.openTraitPickerModal(kind));
             } else {
-              pill.className = 'flag-slot-pill empty';
-              pill.disabled = true;
-              pill.textContent = `+ 空槽位 ${s + 1}`;
+              slot.title = `點擊裝配${label}`;
+              slot.innerHTML = `
+                <span class="rpg-slot-kind">${kind === 'phys' ? '身' : '心'}</span>
+                <span class="rpg-slot-plus">+</span>
+                <span class="rpg-slot-empty-lbl">${label}</span>
+              `;
+              slot.addEventListener('click', () => this.openTraitPickerModal(kind));
             }
-            eqBar.appendChild(pill);
+            grp.appendChild(slot);
           }
-
-          const grid = row.querySelector('.trait-equip-grid');
-          let anyOwned = false;
-          for (const def of Object.values(dict)) {
-            const owned = this.engine.getFlagOwned(kind, def.id);
-            if (owned <= 0) continue;
-            anyOwned = true;
-            const avail = this.engine.getFlagAvailable(kind, def.id);
-            const btn = document.createElement('button');
-            btn.className = 'trait-equip-chip';
-            btn.disabled = avail <= 0 || equipped.length >= maxSlots;
-            btn.title = `＋${def.pros} | －${def.cons}`;
-            btn.innerHTML = `<span>${def.icon} ${def.name}</span><small style="color:${def.color};">剩 ${avail}/${owned}</small>`;
-            btn.addEventListener('click', () => {
-              const r = this.engine.addUnitFlag(uid, kind, def.id);
-              if (!r.ok) {
-                this.showToast(`⚠️ ${r.error}`);
-              } else {
-                this.renderBarracks();
-                this.renderTraitRecruitCenter();
-                this.showToast(`${def.icon} 已裝配「${def.name}」至 ${uDef.name}！`);
-              }
-            });
-            grid.appendChild(btn);
-          }
-          if (!anyOwned) {
-            grid.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">未裝配時出兵將「原生隨機」基礎 R 特質；可至「🎫 盟軍徵兵處 → 🦋 軍醫精神鑑定所」篩選鎖定！</span>`;
-          }
-          this.el.barracksFlagDesk.appendChild(row);
+          strip.appendChild(grp);
         };
 
-        buildRow('phys', '🧬 身理特質槽（最多 2 個）', 2);
-        buildRow('psych', '🧠 心理特質槽（最多 3 個）', 3);
+        addSlotGroup('phys', '身理槽', 2);
+        const sep = document.createElement('div');
+        sep.className = 'slot-strip-sep';
+        strip.appendChild(sep);
+        addSlotGroup('psych', '心理槽', 3);
+        this.el.barracksFlagDesk.appendChild(strip);
+      }
+
+      // Live-sync picker modal if currently open
+      if (this.el.traitPickerModal && !this.el.traitPickerModal.classList.contains('hidden')) {
+        this.renderTraitPickerModal();
       }
     }
 
     this.renderBarracksStageCanvas();
+  }
+
+  openTraitPickerModal(kind = 'phys') {
+    const uid = this.selectedBarracksUnitId || 'rifleman';
+    if (uid === 'tank' || !this.el.traitPickerModal) return;
+    this.traitPickerKind = kind;
+    this.el.traitPickerModal.classList.remove('hidden');
+    this.renderTraitPickerModal();
+  }
+
+  renderTraitPickerModal() {
+    const uid = this.selectedBarracksUnitId || 'rifleman';
+    const uDef = window.WWIIStick.UNIT_TYPES[uid];
+    if (!uDef || !this.el.traitPickerGrid) return;
+    const kind = this.traitPickerKind || 'phys';
+    const maxSlots = kind === 'phys' ? 2 : 3;
+    const unitFlags = this.engine.getUnitFlags(uid);
+    const physEq = unitFlags.phys || [];
+    const psychEq = unitFlags.psych || [];
+    const equipped = kind === 'phys' ? physEq : psychEq;
+    const dict = this.engine.getFlagDict(kind);
+
+    if (this.el.traitPickerTitle) {
+      this.el.traitPickerTitle.textContent = `📂 ${uDef.name} • 軍醫特質選配夾`;
+    }
+    if (this.el.traitPickerRec) {
+      const rec = this.engine.getRecommendedFlags(uid);
+      if (rec) {
+        const pDict = this.engine.getFlagDict('phys');
+        const psyDict = this.engine.getFlagDict('psych');
+        const pNames = rec.phys.slice(0, 2).map((id) => (pDict[id] ? `${pDict[id].icon}${pDict[id].name}` : id)).join(' + ');
+        const psyNames = rec.psych.slice(0, 3).map((id) => (psyDict[id] ? `${psyDict[id].icon}${psyDict[id].name}` : id)).join(' + ');
+        this.el.traitPickerRec.innerHTML = `💡 推薦（${rec.reason}）：🧬 ${pNames} ｜ 🧠 ${psyNames}`;
+      } else {
+        this.el.traitPickerRec.textContent = '點擊下方庫存特質裝配，或點擊已裝備槽位卸下。';
+      }
+    }
+    if (this.el.pickerPhysCnt) this.el.pickerPhysCnt.textContent = `${physEq.length}/2`;
+    if (this.el.pickerPsychCnt) this.el.pickerPsychCnt.textContent = `${psychEq.length}/3`;
+    if (this.el.btnPickerTabPhys) this.el.btnPickerTabPhys.classList.toggle('active', kind === 'phys');
+    if (this.el.btnPickerTabPsych) this.el.btnPickerTabPsych.classList.toggle('active', kind === 'psych');
+
+    // Currently equipped pills for quick unequip
+    if (this.el.traitPickerEquipped) {
+      this.el.traitPickerEquipped.innerHTML = '';
+      for (let s = 0; s < maxSlots; s++) {
+        const fid = equipped[s];
+        const def = fid ? dict[fid] : null;
+        const pill = document.createElement('button');
+        if (def) {
+          pill.className = 'flag-slot-pill';
+          pill.style.borderColor = def.color;
+          pill.innerHTML = `<span>${def.icon} ${def.name}</span><span>×</span>`;
+          pill.addEventListener('click', () => {
+            this.engine.removeUnitFlag(uid, kind, s);
+            this.renderBarracks();
+            this.renderTraitRecruitCenter();
+          });
+        } else {
+          pill.className = 'flag-slot-pill empty';
+          pill.disabled = true;
+          pill.textContent = `+ 空槽位 ${s + 1}`;
+        }
+        this.el.traitPickerEquipped.appendChild(pill);
+      }
+    }
+
+    // Owned trait cards with clear stat pills
+    this.el.traitPickerGrid.innerHTML = '';
+    let anyOwned = false;
+    for (const def of Object.values(dict)) {
+      const owned = this.engine.getFlagOwned(kind, def.id);
+      if (owned <= 0) continue;
+      anyOwned = true;
+      const avail = this.engine.getFlagAvailable(kind, def.id);
+      const isFull = equipped.length >= maxSlots;
+      const card = document.createElement('button');
+      card.className = 'picker-trait-card';
+      card.style.borderTopColor = def.color;
+      card.disabled = avail <= 0 || isFull;
+      card.innerHTML = `
+        <div class="picker-card-top">
+          <strong>${def.icon} ${def.name} <small style="color:${def.color};">[${this.getFlagRarityLabel(def.rarity)}]</small></strong>
+          <span class="picker-card-stock" style="color:${avail > 0 ? '#86efac' : '#94a3b8'};">剩 ${avail}/${owned}</span>
+        </div>
+        ${this.formatFlagPills(def)}
+      `;
+      card.addEventListener('click', () => {
+        const r = this.engine.addUnitFlag(uid, kind, def.id);
+        if (!r.ok) {
+          this.showToast(`⚠️ ${r.error}`);
+        } else {
+          this.renderBarracks();
+          this.renderTraitRecruitCenter();
+          this.showToast(`${def.icon} 已裝配「${def.name}」至 ${uDef.name}！`);
+        }
+      });
+      this.el.traitPickerGrid.appendChild(card);
+    }
+    if (!anyOwned) {
+      this.el.traitPickerGrid.innerHTML =
+        '<div style="grid-column:1/-1;font-size:12px;color:var(--text-dim);padding:14px;">尚未擁有此類特質，可至「🎫 盟軍徵兵處 → 🦋 軍醫精神鑑定所」進行鑑定取得！</div>';
+    }
   }
 
   updateHUD() {

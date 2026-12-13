@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=uiB2" />
+  <link rel="stylesheet" href="styles.css?v=uiB3" />
 </head>
 <body>
   <div id="game-shell">
@@ -549,18 +549,16 @@
               <!-- Visual Stat Comparison Bars -->
               <div id="barracks-stat-bars" class="stat-bars-grid"></div>
 
-              <!-- Infantry Physiological (2) + Psychological (3) Flag Pool Equip Desk -->
+              <!-- Infantry Physiological (2) + Psychological (3) Compact 5-Slot RPG Equip Bar -->
               <div id="barracks-trait-section" class="vet-spec-section barracks-trait-section">
                 <div class="barracks-trait-hdr">
-                  <span class="vet-spec-label">🧬🧠 身心特質檔案夾（2 身理 ＋ 3 心理 → 出兵隨機 1 身＋1 心）</span>
-                  <button id="btn-barracks-auto-flags" class="auto-equip-btn" title="依目前兵種與已選專精自動裝配最佳庫存特質">✨ 一鍵推薦裝配</button>
+                  <span class="vet-spec-label">🧬🧠 身心特質裝備槽（2 身＋3 心）</span>
+                  <div class="barracks-trait-actions">
+                    <button id="btn-open-trait-picker" class="secondary-btn" style="padding:4px 10px;font-size:12px;">📂 更換特質</button>
+                    <button id="btn-barracks-auto-flags" class="auto-equip-btn" title="依目前兵種與已選專精自動裝配最佳庫存特質">✨ 一鍵推薦</button>
+                  </div>
                 </div>
-                <div class="yd-curve-mini" title="耶基斯-多德森倒 U 壓力曲線：控溫在 30-80 甜區獲得最高戰鬥加成，達 100 觸發心理特質臨界反應">
-                  <span class="yd-seg yd-calm">0–30 平靜</span>
-                  <span class="yd-seg yd-sweet">⚡ 30–80 最佳喚醒甜區（+射速/移速）</span>
-                  <span class="yd-seg yd-over">⚠️ 80–100 過載／臨界爆發</span>
-                </div>
-                <div id="barracks-rec-hint" class="barracks-rec-hint"></div>
+                <div id="barracks-rec-hint" class="barracks-rec-hint-inline"></div>
                 <div id="barracks-flag-desk" class="barracks-flag-desk"></div>
               </div>
 
@@ -799,6 +797,33 @@
       </div>
     </div>
 
+    <!-- Trait Picker Dossier Modal (Scheme 1: Clean RPG Equipment Picker) -->
+    <div id="trait-picker-modal" class="modal-backdrop hidden">
+      <div class="modal-card trait-picker-card">
+        <div class="enc-modal-hdr">
+          <div>
+            <h2 id="trait-picker-title">📂 軍醫特質選配夾</h2>
+            <div id="trait-picker-rec" class="trait-picker-rec"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-picker-auto-flags" class="auto-equip-btn">✨ 一鍵推薦</button>
+            <button id="btn-close-trait-picker" class="secondary-btn" style="padding:5px 12px;">✕ 完成</button>
+          </div>
+        </div>
+        <div class="yd-curve-mini">
+          <span class="yd-seg yd-calm">0–30 平靜</span>
+          <span class="yd-seg yd-sweet">⚡ 30–80 最佳喚醒甜區（+射速/移速）</span>
+          <span class="yd-seg yd-over">⚠️ 80–100 過載／臨界爆發</span>
+        </div>
+        <div class="trait-picker-tabs">
+          <button id="btn-picker-tab-phys" class="clinic-mode-btn active">🧬 身理特質 (<span id="picker-phys-cnt">0/2</span>)</button>
+          <button id="btn-picker-tab-psych" class="clinic-mode-btn">🧠 心理特質 (<span id="picker-psych-cnt">0/3</span>)</button>
+        </div>
+        <div id="trait-picker-equipped" class="trait-picker-equipped"></div>
+        <div id="trait-picker-grid" class="trait-picker-grid"></div>
+      </div>
+    </div>
+
     <!-- Encyclopedia Trait Detail Dossier Modal -->
     <div id="enc-detail-modal" class="modal-backdrop hidden">
       <div class="modal-card enc-detail-card">
@@ -841,7 +866,7 @@
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=uiB1"></script>
+  <script defer src="src/ui.js?v=uiB3"></script>
   <script defer src="src/main.js?v=lvl15"></script>
 </body>
 </html>

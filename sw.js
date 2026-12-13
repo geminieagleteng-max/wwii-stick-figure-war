@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wwii-stick-war-v4';
+const CACHE_NAME = 'wwii-stick-war-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -23,12 +23,30 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first for same-origin assets (ensures fresh GitHub Pages updates, offline fallback when disconnected)
+// Safe network-first with guaranteed navigation fallback (prevents undefined respondWith crashes)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cached = (await caches.match(req)) || (await caches.match('./index.html')) || (await caches.match('./'));
+          return cached || new Response('離線中，請連線後重試', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        })
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(req)
@@ -39,6 +57,9 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        return cached || Response.error();
+      })
   );
 });

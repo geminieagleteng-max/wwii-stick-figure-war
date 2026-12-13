@@ -2293,13 +2293,16 @@ class BattlefieldRenderer {
   drawArmIK(ctx, sx, sy, hx, hy, upperLen, foreLen, bendDir = 1) {
     const dx = hx - sx;
     const dy = hy - sy;
-    const dist = Math.max(0.01, Math.min(upperLen + foreLen - 0.1, Math.hypot(dx, dy)));
+    const actualDist = Math.max(0.01, Math.hypot(dx, dy));
+    const ux = dx / actualDist;
+    const uy = dy / actualDist;
+    const dist = Math.min(upperLen + foreLen - 0.1, actualDist);
     const a = (upperLen * upperLen - foreLen * foreLen + dist * dist) / (2 * dist);
     const h = Math.sqrt(Math.max(0, upperLen * upperLen - a * a));
-    const mx = sx + (a * dx) / dist;
-    const my = sy + (a * dy) / dist;
-    const ex = mx - (h * dy * bendDir) / dist;
-    const ey = my + (h * dx * bendDir) / dist;
+    const mx = sx + a * ux;
+    const my = sy + a * uy;
+    const ex = mx - h * uy * bendDir;
+    const ey = my + h * ux * bendDir;
 
     ctx.beginPath();
     ctx.moveTo(sx, sy);
@@ -3193,6 +3196,9 @@ class BattlefieldRenderer {
     }
 
     // Collectible Historical Skin Uniform Overlay + Bespoke Weapons & Animations
+    // Pass normalized, direction-independent recoil to skin weapons:
+    // positive = backward gun kick (shootAnim), negative = forward bayonet lunge (bayonetAnim)!
+    const skinRecoil = shootAnim * 0.85 - Math.sin(bayonetAnim * Math.PI) * 1.45;
     const skinPose = {
       hipX,
       hipY,
@@ -3204,7 +3210,7 @@ class BattlefieldRenderer {
       time,
       isMoving: !!unit.isMoving,
       runPhase,
-      recoil,
+      recoil: skinRecoil,
       shootAnim,
       hitAnim,
       blackCol,

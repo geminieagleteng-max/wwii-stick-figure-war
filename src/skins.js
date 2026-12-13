@@ -18,7 +18,10 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'ger_officer' ||
       skinId === 'usmc_trench' ||
       skinId === 'ger_panzerschreck' ||
-      skinId === 'obsidian_flamer'
+      skinId === 'obsidian_flamer' ||
+      skinId === 'fr_legion' ||
+      skinId === 'uk_desert_rat' ||
+      skinId === 'sas_phantom'
     );
   },
 
@@ -52,6 +55,12 @@ window.WWIIStick.SkinRenderer = {
       this.drawGerPanzerschreckUniform(ctx, unit, pose);
     } else if (skinId === 'obsidian_flamer') {
       this.drawObsidianFlamerUniform(ctx, unit, pose);
+    } else if (skinId === 'fr_legion') {
+      this.drawFrLegionUniform(ctx, unit, pose);
+    } else if (skinId === 'uk_desert_rat') {
+      this.drawUkDesertRatUniform(ctx, unit, pose);
+    } else if (skinId === 'sas_phantom') {
+      this.drawSasPhantomUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -430,7 +439,460 @@ window.WWIIStick.SkinRenderer = {
       this.drawObsidianFlamerWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'fr_legion') {
+      this.drawFrLegionWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'uk_desert_rat') {
+      this.drawUkDesertRatWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'sas_phantom') {
+      this.drawSasPhantomWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 3: FREE FRENCH (R), DESERT RAT (SR), SAS NIGHT PHANTOM (SSR)
+  // =========================================================================
+
+  /**
+   * 7. [Common R] Free French Foreign Legion (Conscript)
+   * Classic Adrian Helmet with Top Crest, Horizon-Blue/Slate Greatcoat, Leather Pouches, MAS-36 Rifle
+   */
+  drawFrLegionUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, isMoving, runPhase } = pose;
+
+    // 1. Slate-Blue Double-Breasted French Greatcoat (深藍灰雙排扣大衣＋後扣衣角)
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 4.4, shoulderY - 1);
+    ctx.lineTo(shoulderX + 4.4, shoulderY - 1);
+    ctx.lineTo(hipX + dir * 4.8, hipY + 7.5);
+    ctx.lineTo(hipX - dir * 5.8, hipY + 7.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Brass double-breasted buttons + brown leather waist belt & twin ammo pouches
+    ctx.fillStyle = '#d4a64a';
+    for (const by of [shoulderY + 2.5, shoulderY + 6.5]) {
+      ctx.beginPath();
+      ctx.arc(shoulderX + dir * 1.5, by, 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#5c3317';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.6, hipY + 0.5);
+    ctx.lineTo(hipX + 4.6, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#6b3b1b';
+    ctx.fillRect(hipX + dir * 1.2 - 1.8, hipY - 2.2, 3.6, 3.2);
+
+    // Puttees on lower legs
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.35 : -0.35;
+      const fx = hipX + dir * (isMoving ? swing * 10 : ph === 0 ? 5 : -4);
+      const fy = Math.min(-0.5, hipY + 15.5);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.5, fy - 5);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    // 2. Iconic French M26 Adrian Helmet with Top Longitudinal Crest & Front Flaming Bomb Badge (亞德里安縱脊鋼盔)
+    ctx.save();
+    ctx.translate(headX, headY);
+    // Helmet dome + flared front/rear visor brim
+    ctx.fillStyle = '#4b5a68';
+    ctx.strokeStyle = '#1e252c';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.arc(0, -1.6, 6.2, Math.PI * 0.96, Math.PI * 2.04);
+    ctx.lineTo(dir * 8.4, -0.4);
+    ctx.lineTo(-dir * 8.0, -0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Signature raised metal crest comb along top center!
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(0, -2.5, 6.8, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.stroke();
+    // Front brass insignia shield
+    ctx.fillStyle = '#d4a64a';
+    ctx.beginPath();
+    ctx.arc(dir * 4.2, -3.2, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawFrLegionWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = unit.aimAngle || 0;
+    const rx = recoil * 3.5;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, 0, 0, 12 - rx, 2.5, 8.5, 8.5, 1);
+    renderer.drawArmIK(ctx, -1, 0.5, 4 - rx, 3.4, 8.2, 8.2, 1);
+
+    // French MAS-36 Bolt-Action Rifle (方正機匣＋長木護木＋內藏刺刀座)
+    ctx.strokeStyle = '#7c431f';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(-4.5 - rx, 3.8);
+    ctx.lineTo(4.5 - rx, 1.4);
+    ctx.lineTo(19.5 - rx, 1.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(4.5 - rx, 0.2);
+    ctx.lineTo(25.5 - rx, 0.2);
+    ctx.stroke();
+
+    if ((unit.fireFlash || 0) > 0.01) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(25.5 - rx, 0.2);
+      ctx.lineTo(35 - rx, -3.4);
+      ctx.lineTo(32 - rx, 0.2);
+      ctx.lineTo(35 - rx, 3.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 8. [Rare SR] British North Africa "Desert Rat" Scout (Scout)
+   * Khaki Desert Tunic & Shorts, Flowing Checkered Shemagh Scarf, Sand Cap + Goggles, Sten Mk.II + Sprint Desert Dust!
+   */
+  drawUkDesertRatUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, isMoving, runPhase } = pose;
+    const scarfWave = Math.sin(time * (isMoving ? 14 : 3.5) + (unit.animSeed || 0)) * (isMoving ? 4.8 : 1.5);
+
+    // Signature SR Effect: Kicks up swirling tan desert dust puffs under boots when sprinting!
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const dp = (time * 3.5 + i * 0.33) % 1;
+        ctx.fillStyle = `rgba(214, 184, 132, ${((1 - dp) * 0.55).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(-dir * (4 + dp * 16), -1 - dp * 5, 2.2 + dp * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 1. Desert Khaki Short-Sleeve Tunic + Shorts (北非沙漠卡其軍服)
+    ctx.fillStyle = '#c2a673';
+    ctx.strokeStyle = '#6b5734';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.5, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Flowing Checkered Arab Shemagh Scarf around neck! (物理飄揚方格阿拉伯頭巾!)
+    ctx.fillStyle = '#e7dcc4';
+    ctx.strokeStyle = '#5c4d36';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX + dir * 2.5, shoulderY - 2.2);
+    ctx.lineTo(shoulderX - dir * 3.5, shoulderY - 2.0);
+    ctx.quadraticCurveTo(
+      shoulderX - dir * (9 + (isMoving ? 5 : 1)),
+      shoulderY + 1 + scarfWave * 0.6,
+      shoulderX - dir * (13 + (isMoving ? 7 : 2)),
+      shoulderY + 5 + scarfWave
+    );
+    ctx.lineTo(shoulderX - dir * (8 + (isMoving ? 4 : 1)), shoulderY + 7 + scarfWave * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Checkered dark pattern dots on scarf
+    ctx.fillStyle = '#3f3425';
+    ctx.fillRect(shoulderX - dir * 6, shoulderY + 1 + scarfWave * 0.2, 1.4, 1.4);
+    ctx.fillRect(shoulderX - dir * 9.5, shoulderY + 3 + scarfWave * 0.5, 1.4, 1.4);
+
+    // Tall desert socks on ankles
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.35 : -0.35;
+      const fx = hipX + dir * (isMoving ? swing * 10 : ph === 0 ? 5 : -4);
+      const fy = Math.min(-0.5, hipY + 15.5);
+      ctx.strokeStyle = '#d4be92';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.4, fy - 4.5);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    // 2. Sand-Colored Desert Side Cap + Anti-Sand Goggles (沙色防風鏡平頂帽)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#b89a64';
+    ctx.strokeStyle = '#574627';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.roundRect(-6.0, -6.8, 12.0, 5.2, 2.0);
+    ctx.fill();
+    ctx.stroke();
+    // Sand goggles resting on brow
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(dir > 0 ? 1.2 : -5.8, -3.4, 4.6, 2.2);
+    ctx.fillStyle = '#fcd34d';
+    ctx.fillRect(dir > 0 ? 1.8 : -5.2, -3.0, 1.5, 1.4);
+    ctx.fillRect(dir > 0 ? 3.8 : -3.2, -3.0, 1.5, 1.4);
+    ctx.restore();
+  },
+
+  drawUkDesertRatWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = (unit.aimAngle || 0) * 0.7;
+    const rx = recoil * 2.5;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 2.5);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Sun-tanned arms
+    ctx.strokeStyle = '#b5845b';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, 0, -1, 10 - rx, 1.8, 8.2, 8.2, 1);
+    renderer.drawArmIK(ctx, -1, -1, 3 - rx, 2.5, 8.0, 8.0, 1);
+
+    // Iconic Minimalist Steel-Tube Sten Mk.II SMG (司登 Mk.II 極簡鋼管槍＋側插彈匣)
+    // Wire T-stock
+    ctx.strokeStyle = '#374151';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-6 - rx, 2.8);
+    ctx.lineTo(-6 - rx, -0.5);
+    ctx.moveTo(-6 - rx, 1.2);
+    ctx.lineTo(3 - rx, 0.2);
+    ctx.stroke();
+    // Tubular receiver & perforated jacket
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(3 - rx, -1.2, 18, 2.4);
+    // Horizontal side-protruding magazine silhouette
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(10 - rx, 1.2, 3.2, 4.2);
+
+    if ((unit.fireFlash || 0) > 0.01) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(21 - rx, 0);
+      ctx.lineTo(31 - rx, -3.5);
+      ctx.lineTo(28 - rx, 0);
+      ctx.lineTo(31 - rx, 3.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 9. [Collector SSR] British SAS "Night Phantom" Commando (Commando)
+   * Sand SAS Beret (Gold Winged Dagger), Black Turtleneck Sweater, Shadow Afterimages,
+   * Silenced Sten Mk.IIS (Cyan Vapor Flash) + Dual Reverse-Grip Fairbairn-Sykes Dagger X-Cross Flurry!
+   */
+  drawSasPhantomUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, isMoving } = pose;
+
+    // Signature SSR Effect: Faint dark-cyan phantom afterimage trail while moving!
+    if (isMoving) {
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(headX - dir * 10, headY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(shoulderX - dir * 10, shoulderY);
+      ctx.lineTo(hipX - dir * 10, hipY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1. Pitch-Black SAS Commando Turtleneck Wool Sweater + Tactical Rig (黑色高領特戰毛衣＋胸前煙霧彈)
+    ctx.fillStyle = '#181a1f';
+    ctx.strokeStyle = '#090a0d';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.5, shoulderY - 2.0, 9.0, hipY - shoulderY + 6.5, 2.2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ribbed knit highlight & webbing harness + smoke canister on chest
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 2.4, shoulderY - 1);
+    ctx.lineTo(hipX - 2.0, hipY + 0.5);
+    ctx.moveTo(shoulderX + 2.4, shoulderY - 1);
+    ctx.lineTo(hipX + 2.0, hipY + 0.5);
+    ctx.stroke();
+    // Smoke grenade canister at hip
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(hipX - dir * 4.5 - 1.5, hipY - 2.5, 3.0, 4.8);
+
+    // 2. Iconic Sand-Colored SAS Beret with Gold Winged-Dagger Cap Badge (沙色 SAS 貝雷帽＋金翼匕首徽)
+    ctx.save();
+    ctx.translate(headX, headY);
+    // Night-camo face paint stripes across face
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(dir > 0 ? 1.5 : -5.0, -1.8, 3.5, 1.2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(dir > 0 ? 3.2 : -4.2, -1.5, 1.3, 1.0);
+
+    // Tilted Sand SAS Beret
+    ctx.fillStyle = '#cbb381';
+    ctx.strokeStyle = '#5c4e31';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.ellipse(-dir * 1.2, -5.2, 7.6, 3.6, -dir * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Black leather beret headband
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-5.8, -3.2);
+    ctx.lineTo(5.8, -3.2);
+    ctx.stroke();
+    // Gold SAS Winged-Dagger Emblem
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(dir * 2.5 - 1.5, -5.6, 3.0, 1.8);
+    ctx.restore();
+  },
+
+  drawSasPhantomWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil, time } = pose;
+    const isDagger = !!unit._previewDagger;
+
+    if (isDagger) {
+      // SIGNATURE SSR MELEE: Dual Reverse-Grip Fairbairn-Sykes Dagger X-Cross Flurry! (雙手反握突擊匕首十字連刺!)
+      const beat = ((time || 0) * 3.8) % 1;
+      const stab = Math.sin(beat * Math.PI);
+      const h1x = shoulderX + dir * (9 + stab * 9);
+      const h1y = shoulderY - 3 + stab * 5;
+      const h2x = shoulderX + dir * (6 + (1 - stab) * 8);
+      const h2y = shoulderY + 5 - stab * 5;
+
+      ctx.strokeStyle = '#181a1f';
+      ctx.lineWidth = 2.6;
+      renderer.drawArmIK(ctx, shoulderX, shoulderY, h1x, h1y, 8.5, 8.5, dir);
+      renderer.drawArmIK(ctx, shoulderX - dir * 1, shoulderY + 1, h2x, h2y, 8.5, 8.5, dir);
+
+      // Draw twin Fairbairn-Sykes stiletto daggers
+      for (const [hx, hy, ang] of [
+        [h1x, h1y, 0.35],
+        [h2x, h2y, -0.45],
+      ]) {
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(dir, 1);
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.lineTo(1, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(1, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Glowing Silver-Cyan X-Cross Slash Gleam!
+      if (stab > 0.35) {
+        const a = ((stab - 0.35) / 0.65) * 0.9;
+        ctx.save();
+        ctx.translate(shoulderX + dir * 24, shoulderY + 1);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${a.toFixed(2)})`;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -11);
+        ctx.lineTo(12, 11);
+        ctx.moveTo(-10, 11);
+        ctx.lineTo(12, -11);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+
+    // RANGED: Silenced Sten Mk.IIS (Cloth-Wrapped Long Suppressor + Cold Cyan Suppressed Vapor Flash!)
+    const aim = (unit.aimAngle || 0) * 0.7;
+    const rx = recoil * 2.0;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 2.5);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    ctx.strokeStyle = '#181a1f';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, 0, -1, 11 - rx, 1.8, 8.2, 8.2, 1);
+    renderer.drawArmIK(ctx, -1, -1, 3 - rx, 2.5, 8.0, 8.0, 1);
+
+    // Wire stock + receiver
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-6 - rx, 2.5);
+    ctx.lineTo(3 - rx, 0.2);
+    ctx.stroke();
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(3 - rx, -1.2, 11, 2.4);
+    ctx.fillRect(9 - rx, 1.2, 3.0, 4.0);
+    // Long thick integral suppressor tube wrapped in olive canvas!
+    ctx.fillStyle = '#364135';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 0.8;
+    ctx.fillRect(14 - rx, -1.6, 13.5, 3.2);
+    ctx.strokeRect(14 - rx, -1.6, 13.5, 3.2);
+    // Canvas wrap criss-cross stripes
+    ctx.strokeStyle = '#6b705c';
+    ctx.lineWidth = 0.9;
+    for (const wx of [16, 19.5, 23]) {
+      ctx.beginPath();
+      ctx.moveTo(wx - rx, -1.5);
+      ctx.lineTo(wx + 1.5 - rx, 1.5);
+      ctx.stroke();
+    }
+
+    // Cold cyan-white suppressed vapor puff instead of loud orange flame!
+    if ((unit.fireFlash || 0) > 0.008) {
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(30.5 - rx, 0, 4.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   },
 
   // =========================================================================

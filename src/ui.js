@@ -2605,6 +2605,7 @@ class GameUI {
     let _previewFlare = false;
     let _previewFireSweep = false;
     let _previewAmbush = false;
+    let _previewDagger = false;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2631,6 +2632,8 @@ class GameUI {
       } else if (skinId === 'ger_panzerschreck') {
         shootAnim = cycle < 0.65 ? 1 - cycle / 0.65 : 0;
         fireFlash = cycle < 0.25 ? 0.12 : 0;
+      } else if (skinId === 'sas_phantom') {
+        _previewDagger = true;
       } else {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       }
@@ -2680,6 +2683,7 @@ class GameUI {
       _previewFlare,
       _previewFireSweep,
       _previewAmbush,
+      _previewDagger,
       boltAnim,
       _previewMelee,
       fireFlash,

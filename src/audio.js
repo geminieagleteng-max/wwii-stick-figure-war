@@ -421,6 +421,22 @@ class SoundManager {
       case 'rifleman':
         this.playGarandPing();
         break;
+      case 'shotgunner':
+        this.playShoot('sniper');
+        this.playExplosion(false);
+        break;
+      case 'radio_op':
+        // WWII Morse code radio signal beep-beep-dash
+        this.playTone(980, 980, 0.08, 'sine', 0.08);
+        setTimeout(() => this.playTone(980, 980, 0.08, 'sine', 0.08), 110);
+        setTimeout(() => this.playTone(980, 980, 0.2, 'sine', 0.08), 220);
+        break;
+      case 'commando':
+        // Rapid silenced Sten SMG triple burst
+        this.playTone(320, 120, 0.06, 'triangle', 0.07);
+        setTimeout(() => this.playTone(320, 120, 0.06, 'triangle', 0.07), 75);
+        setTimeout(() => this.playTone(320, 120, 0.06, 'triangle', 0.07), 150);
+        break;
       default:
         this.playBayonet();
         break;

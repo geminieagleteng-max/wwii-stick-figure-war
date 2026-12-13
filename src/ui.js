@@ -475,7 +475,7 @@ class GameUI {
         }
         this.engine.persistSave();
       },
-      '🔓 [測試] 已解鎖全部 16 兵種與全套 10 身理＋12 心理特質 x2！'
+      '🔓 [測試] 已解鎖全部 19 兵種與全套 10 身理＋12 心理特質 x2！'
     );
     bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 45 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');

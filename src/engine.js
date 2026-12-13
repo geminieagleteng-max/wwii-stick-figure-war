@@ -1271,6 +1271,17 @@ class GameEngine {
       splashRadius: def.splashRadius || 0,
       antiArmorMult: def.antiArmorMult || 1,
       knockback: def.knockback || 0,
+      pelletCount: def.pelletCount || 1,
+      skillCdBoost: def.skillCdBoost || 0,
+      markTarget: !!def.markTarget,
+      evasion: def.evasion || 0,
+      critChance: def.critChance || 0,
+      critMult: def.critMult || 1.75,
+      markedTimer: 0,
+      markedMult: 1,
+      smokeVeilTimer: 0,
+      smokeEscapeUsed: false,
+      airDirectCd: 12,
       captureMult: def.captureMult || 1,
       repairPerSec: def.repairPerSec || 0,
       armor: def.armor || 0,
@@ -1452,6 +1463,30 @@ class GameEngine {
         case 'iron_command':
           unit.auraRadius = 260;
           break;
+        case 'buckshot_wall':
+          unit.pelletCount = 7;
+          unit.knockback = Math.round((unit.knockback || 42) * 1.4);
+          break;
+        case 'trench_sweeper':
+          unit.speed *= 1.15;
+          unit.ignoresCover = true;
+          break;
+        case 'rapid_relay':
+          unit.skillCdBoost = 0.38;
+          break;
+        case 'artillery_spotter':
+          unit.markTarget = true;
+          unit.markBonusMult = 1.28;
+          unit.markBonusDur = 7;
+          break;
+        case 'silent_assassin':
+          unit.critChance = 0.55;
+          unit.critMult = 2.1;
+          break;
+        case 'shadow_evasion':
+          unit.evasion = 0.44;
+          unit.speed *= 1.14;
+          break;
       }
     }
 
@@ -1513,6 +1548,14 @@ class GameEngine {
           unit.damage *= 2.0;
           unit.attackCooldown *= 0.65;
           unit.immuneSuppress = true;
+          break;
+        case 't2_dragons_breath':
+          unit.damage *= 1.18;
+          break;
+        case 't2_riot_shield':
+          unit.armor = 0.3;
+          unit.hp = Math.round(unit.hp * 1.28);
+          unit.maxHp = unit.hp;
           break;
       }
     }
@@ -1651,8 +1694,16 @@ class GameEngine {
     for (const key of Object.keys(s.unitCooldowns)) {
       s.unitCooldowns[key] = Math.max(0, s.unitCooldowns[key] - dt);
     }
+    // Radio Operator skill cooldown acceleration (+25% / +38% per operator, capped at +60%)
+    let radioBoost = 0;
+    for (const u of s.units) {
+      if (u.faction === 'ally' && u.type === 'radio_op' && u.hp > 0) {
+        radioBoost += u.skillCdBoost || 0.25;
+      }
+    }
+    const skillDt = dt * (1 + Math.min(0.6, radioBoost));
     for (const key of Object.keys(s.skillCooldowns)) {
-      s.skillCooldowns[key] = Math.max(0, s.skillCooldowns[key] - dt);
+      s.skillCooldowns[key] = Math.max(0, s.skillCooldowns[key] - skillDt);
     }
 
     this.updateCamera(dt);
@@ -2315,10 +2366,13 @@ class GameEngine {
           u.type !== 'engineer' &&
           u.type !== 'medic' &&
           u.type !== 'officer' &&
-          u.type !== 'bugler'
+          u.type !== 'bugler' &&
+          u.type !== 'radio_op'
       );
       if (combat.length === 0) {
-        combat = s.units.filter((u) => u.faction === faction && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler');
+        combat = s.units.filter(
+          (u) => u.faction === faction && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler' && u.type !== 'radio_op'
+        );
       }
       if (combat.length === 0) {
         return faction === 'ally' ? cfg.ALLY_BUNKER_X + 220 : cfg.ENEMY_BUNKER_X - 220;
@@ -2338,7 +2392,56 @@ class GameEngine {
       u.hitAnim = Math.max(0, u.hitAnim - dt * 3.2);
       u.bayonetAnim = Math.max(0, u.bayonetAnim - dt * 3.8);
       u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
+      u.markedTimer = Math.max(0, (u.markedTimer || 0) - dt);
+      u.smokeVeilTimer = Math.max(0, (u.smokeVeilTimer || 0) - dt);
       u.bubbleCd = Math.max(0, (u.bubbleCd || 0) - dt);
+
+      // Radio Operator T2 abilities: Signal Jammer & Air/Artillery Director
+      if (u.type === 'radio_op' && u.yOffset >= -5) {
+        if (u.vetSpec2 === 't2_signal_jammer') {
+          for (const enemy of s.units) {
+            if (enemy.faction !== u.faction && Math.abs(enemy.x - u.x) <= 230) {
+              enemy.attackTimer = Math.min(enemy.attackCooldown * 1.4, (enemy.attackTimer || 0) + dt * 0.2);
+            }
+          }
+        } else if (u.vetSpec2 === 't2_air_director') {
+          u.airDirectCd = (u.airDirectCd || 20) - dt;
+          if (u.airDirectCd <= 0) {
+            const markedEnemy = s.units.find((e) => e.faction !== u.faction && (e.markedTimer > 0 || e.isBoss));
+            if (markedEnemy) {
+              u.airDirectCd = 20;
+              s.projectiles.push({
+                type: 'artillery',
+                faction: u.faction,
+                attackerType: 'radio_op',
+                attackerId: u.id,
+                x: markedEnemy.x - u.facing * 90,
+                y: s.groundY - 260,
+                z: markedEnemy.zOffset || 30,
+                vz: 0,
+                vx: u.facing * 120,
+                vy: 340,
+                gravity: 220,
+                damage: 58,
+                splashRadius: 72,
+                antiArmorMult: 1.4,
+                knockback: 70,
+                targetGround: true,
+              });
+              s.floatingTexts.push({
+                x: u.x,
+                y: s.groundY + (u.zOffset || 24) - 58,
+                text: '📡 引導校射砲擊！',
+                color: '#60a5fa',
+                life: 1.1,
+                maxLife: 1.1,
+              });
+            } else {
+              u.airDirectCd = 3;
+            }
+          }
+        }
+      }
 
       // Officer & Bugler morale aura
       let moralePower = 0;
@@ -2775,11 +2878,11 @@ class GameEngine {
         continue;
       }
 
-      // Officer AI: command from slightly behind frontline troops instead of charging ahead and dying
-      if (u.type === 'officer') {
+      // Officer & Radio Operator AI: stay safely behind frontline troops instead of charging ahead and dying
+      if (u.type === 'officer' || u.type === 'radio_op') {
         const dirSign = u.faction === 'ally' ? 1 : -1;
         const squadFront = u.faction === 'ally' ? allyFrontX : enemyFrontX;
-        let commandX = squadFront - dirSign * 68;
+        let commandX = squadFront - dirSign * (u.type === 'radio_op' ? 92 : 68);
         if (u.faction === 'ally' && s.stance === 'defend' && s.defendX !== null) {
           commandX = s.defendX - 50;
         }
@@ -3538,28 +3641,49 @@ class GameEngine {
     const speed = speedMap[u.projectileType] || 700;
     const flightTime = Math.max(0.05, Math.hypot(target.x - startX, ty - startY) / speed);
 
-    s.projectiles.push({
-      type: u.projectileType,
-      faction: u.faction,
-      attackerType,
-      attackerId: u.id,
-      x: startX,
-      y: startY,
-      z: u.zOffset,
-      vz: (targetZ + zJitter - u.zOffset) / flightTime,
-      vx: Math.cos(finalAngle) * speed,
-      vy: Math.sin(finalAngle) * speed,
-      damage: dmg,
-      splashRadius: u.splashRadius,
-      antiArmorMult: u.antiArmorMult,
-      knockback: u.knockback,
-      suppression: u.suppression || 0,
-      ignoresCover: !!u.ignoresCover,
-      ignites: u.vetSpec2 === 't2_incendiary_belt' || u.vetSpec2 === 't2_thermobaric',
-      tandemArmor: u.vetSpec2 === 't2_tandem_warhead',
-      isCrit,
-      distanceLeft: u.range * 1.4,
-    });
+    // Commando native/spec crit override
+    let shotIsCrit = isCrit;
+    let shotDmg = dmg;
+    if (!shotIsCrit && u.critChance > 0 && Math.random() < u.critChance) {
+      shotIsCrit = true;
+      shotDmg = Math.round(dmg * (u.critMult || 1.85));
+    }
+
+    const pellets = u.pelletCount || 1;
+    for (let pi = 0; pi < pellets; pi++) {
+      const fanOffset = pellets > 1 ? ((pi / (pellets - 1)) - 0.5) * spreadRad * 1.9 + (Math.random() - 0.5) * 0.05 : 0;
+      const pelletAngle = pellets > 1 ? baseAngle + fanOffset : finalAngle;
+      const pzJitter = pellets > 1 ? (Math.random() - 0.5) * 26 : zJitter;
+      s.projectiles.push({
+        type: u.projectileType,
+        faction: u.faction,
+        attackerType,
+        attackerId: u.id,
+        x: startX,
+        y: startY,
+        z: u.zOffset,
+        vz: (targetZ + pzJitter - u.zOffset) / flightTime,
+        vx: Math.cos(pelletAngle) * speed,
+        vy: Math.sin(pelletAngle) * speed,
+        damage: shotDmg,
+        splashRadius: u.splashRadius,
+        antiArmorMult: u.antiArmorMult,
+        knockback: pellets > 1 ? Math.round((u.knockback || 42) * 0.45) : u.knockback,
+        suppression: u.suppression || 0,
+        ignoresCover: !!u.ignoresCover,
+        ignites:
+          u.vetSpec2 === 't2_incendiary_belt' ||
+          u.vetSpec2 === 't2_thermobaric' ||
+          u.vetSpec2 === 't2_dragons_breath',
+        tandemArmor: u.vetSpec2 === 't2_tandem_warhead',
+        marksTarget: !!u.markTarget,
+        markMult: u.markBonusMult || 1.18,
+        markDur: u.markBonusDur || 5.0,
+        rearRaid: u.vetSpec2 === 't2_rear_raid',
+        isCrit: shotIsCrit,
+        distanceLeft: u.range * (pellets > 1 ? 1.15 : 1.4),
+      });
+    }
   }
 
   updateProjectiles(dt) {
@@ -3624,9 +3748,16 @@ class GameEngine {
           const zDiff = p.z !== undefined ? Math.abs(p.z - u.zOffset) : 0;
           if (Math.abs(p.x - u.x) <= hitW && p.y >= unitTop && p.y <= unitBot && zDiff <= (u.type === 'tank' ? 28 : 20)) {
             if (p.splashRadius <= 0) {
+              let hitDmg = p.damage;
+              if (
+                p.rearRaid &&
+                (u.type === 'sniper' || u.type === 'mortar' || u.type === 'medic' || u.type === 'officer' || u.type === 'bugler' || u.type === 'radio_op')
+              ) {
+                hitDmg *= 1.45;
+              }
               this.applyDamageToUnit(
                 u,
-                p.damage,
+                hitDmg,
                 p.antiArmorMult,
                 p.knockback * Math.sign(p.vx),
                 p.isCrit,
@@ -3635,8 +3766,12 @@ class GameEngine {
                 p.attackerType || null,
                 p.attackerId || null
               );
+              if (p.marksTarget) {
+                u.markedTimer = Math.max(u.markedTimer || 0, p.markDur || 5.0);
+                u.markedMult = Math.max(u.markedMult || 1, p.markMult || 1.18);
+              }
               if (p.ignites && !u.isArmored && Math.random() < 0.35) {
-                u.burnTimer = Math.max(u.burnTimer || 0, 2.5);
+                u.burnTimer = Math.max(u.burnTimer || 0, 2.8);
               }
             }
             hit = true;
@@ -3734,6 +3869,24 @@ class GameEngine {
     attackerId = null
   ) {
     let dmg = rawDmg;
+    // Commando ranged evasion dodge
+    if (!isExplosive && unit.evasion > 0 && Math.random() < unit.evasion) {
+      this.state.floatingTexts.push({
+        x: unit.x,
+        y: this.state.groundY + (unit.zOffset || 24) - 48,
+        text: '💨 閃避',
+        color: '#93c5fd',
+        life: 0.65,
+        maxLife: 0.65,
+      });
+      return;
+    }
+    if (unit.markedTimer > 0) {
+      dmg *= unit.markedMult || 1.18;
+    }
+    if (unit.smokeVeilTimer > 0) {
+      dmg *= 0.35; // Commando T2 personal smoke escape veil (65% dmg reduction)
+    }
     if (unit.isArmored) {
       dmg *= antiArmorMult > 1 ? antiArmorMult : 1 - unit.armor;
     } else if (unit.armor > 0 && antiArmorMult <= 1) {
@@ -3777,6 +3930,32 @@ class GameEngine {
     }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
+    // Commando T2: Auto-pop personal smoke veil once when HP drops below 50%
+    if (unit.vetSpec2 === 't2_smoke_escape' && !unit.smokeEscapeUsed && unit.hp > 0 && unit.hp <= unit.maxHp * 0.5) {
+      unit.smokeEscapeUsed = true;
+      unit.smokeVeilTimer = 3.5;
+      this.state.floatingTexts.push({
+        x: unit.x,
+        y: this.state.groundY + (unit.zOffset || 24) - 56,
+        text: '💨 煙幕脫身！',
+        color: '#cbd5e1',
+        life: 1.0,
+        maxLife: 1.0,
+      });
+      for (let k = 0; k < 7; k++) {
+        this.state.particles.push({
+          x: unit.x + (Math.random() - 0.5) * 20,
+          y: this.state.groundY + (unit.zOffset || 24) - 18,
+          vx: (Math.random() - 0.5) * 40,
+          vy: -20 - Math.random() * 25,
+          size: 8 + Math.random() * 6,
+          color: 'rgba(203, 213, 225, 0.55)',
+          life: 0.9,
+          maxLife: 0.9,
+          float: true,
+        });
+      }
+    }
     if (unit.faction === 'ally' && unit.type !== 'tank') {
       this.addUnitStress(unit, isExplosive ? 18 : 9);
     }

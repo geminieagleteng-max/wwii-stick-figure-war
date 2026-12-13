@@ -2288,6 +2288,16 @@ class BattlefieldRenderer {
       ctx.restore();
     }
 
+    // Commando T2 personal smoke escape shroud
+    if (unit.smokeVeilTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.34)';
+      ctx.beginPath();
+      ctx.arc(0, -22, 22 + Math.sin(time * 8) * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Ground shadow
     if (unit.yOffset >= -6) {
       const shW = unit.physDef && unit.physDef.scaleX ? 12 * unit.physDef.scaleX : 12;
@@ -2560,6 +2570,72 @@ class BattlefieldRenderer {
       ctx.fillRect(dir > 0 ? -10 : 2, 3, 8, 9);
       ctx.strokeRect(dir > 0 ? -10 : 2, 3, 8, 9);
       ctx.restore();
+    } else if (unit.type === 'radio_op') {
+      // Iconic SCR-300 field radio backpack + tall swaying whip antenna & live signal waves!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      const bx = dir > 0 ? -11 : 2;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx, 0, 9, 14);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx + 2, 3, 5, 2.2);
+      const sway = Math.sin(time * 5 + unit.animSeed) * 3;
+      const ax = dir > 0 ? -9 : 9;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ax, 0);
+      ctx.quadraticCurveTo(ax + sway * 0.5, -18, ax + sway, -34);
+      ctx.stroke();
+      if (spec === 'rapid_relay') {
+        // Twin booster antenna
+        ctx.beginPath();
+        ctx.moveTo(ax + dir * 3, 0);
+        ctx.quadraticCurveTo(ax + dir * 3 - sway * 0.4, -15, ax + dir * 3 - sway * 0.7, -28);
+        ctx.stroke();
+      }
+      if (spec === 'artillery_spotter') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(dir > 0 ? 1 : -5, 4, 4.5, 3);
+      }
+      // Pulsing radio transmission arcs at antenna tip
+      const sigP = (time * 1.8 + unit.animSeed) % 1;
+      ctx.strokeStyle =
+        spec === 'artillery_spotter'
+          ? `rgba(250, 204, 21, ${(1 - sigP).toFixed(2)})`
+          : `rgba(96, 165, 250, ${(1 - sigP).toFixed(2)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(ax + sway, -34, 3 + sigP * 8, -Math.PI * 0.75, Math.PI * 0.75);
+      ctx.stroke();
+      ctx.restore();
+    } else if (unit.type === 'shotgunner' && spec === 'buckshot_wall') {
+      // Crimson buckshot shell bandolier across chest
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([2.5, 2]);
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 1);
+      ctx.lineTo(3.5, 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    } else if (unit.type === 'commando' && spec === 'silent_assassin') {
+      // Fairbairn-Sykes commando dagger strapped at waist
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(dir > 0 ? -4 : 4, 12);
+      ctx.lineTo(dir > 0 ? -9 : 9, 17);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Lv.5 Ace Tier-2 body/back visual flourishes
@@ -2688,6 +2764,36 @@ class BattlefieldRenderer {
         ctx.lineTo(-dir * 5, -15);
         ctx.closePath();
         ctx.fill();
+      } else if (spec2 === 't2_riot_shield') {
+        // Heavy front steel trench armor plate on shotgunner
+        ctx.fillStyle = '#1f2937';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(dir > 0 ? -1 : -5, 1, 6, 13);
+        ctx.strokeRect(dir > 0 ? -1 : -5, 1, 6, 13);
+      } else if (spec2 === 't2_signal_jammer') {
+        // Rotating mini radar jammer dish on radio backpack
+        const dw = 5 + Math.abs(Math.cos(time * 4)) * 5;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(dir > 0 ? -12 : 3, -7, dw, 4);
+      } else if (spec2 === 't2_air_director') {
+        // Golden commander communications epaulettes
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-3.8, -1, 7.6, 2.5);
+      } else if (spec2 === 't2_rear_raid') {
+        // Golden commando shoulder emblem
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-3.2, 1, 6.4, 2.4);
+      } else if (spec2 === 't2_smoke_escape') {
+        // Dark special-ops shadow cloak + waist smoke canister
+        const cw = Math.sin(time * 8 + unit.animSeed) * 2.2;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-dir * 14, 18 + cw);
+        ctx.lineTo(-dir * 4, 16);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
     }
@@ -2734,6 +2840,18 @@ class BattlefieldRenderer {
         ctx.fillStyle = '#d4a64a';
         ctx.fillRect(-6, -1.5, 12, 1.8);
       }
+    } else if (unit.type === 'commando') {
+      // Iconic angled WWII British Commando Beret (distinct 0.3s silhouette!)
+      ctx.fillStyle = spec === 'shadow_evasion' ? '#991b1b' : '#14532d';
+      ctx.beginPath();
+      ctx.ellipse(-dir * 1.5, -2.5, 8.8, 4.4, -dir * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6.8, -0.5, 13.6, 1.8);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(dir * 3.5, -2.8, 1.4, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.beginPath();
       if (isAlly) {
@@ -2835,6 +2953,12 @@ class BattlefieldRenderer {
         ctx.moveTo(-dir * 7, -0.4);
         ctx.lineTo(-dir * 11.5, 2.2);
         ctx.stroke();
+      } else if (unit.type === 'shotgunner' && spec === 'trench_sweeper') {
+        // Trench dust goggles band on helmet
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-6.8, -2.4, 13.6, 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(dir > 0 ? 1 : -5, -2.9, 4, 2.6);
       }
     }
     ctx.restore();
@@ -2951,6 +3075,12 @@ class BattlefieldRenderer {
     }
 
     const statusY = isAlly && unit.vetRank >= 2 ? uiTopY - 13 : uiTopY - 6;
+    if (unit.markedTimer > 0) {
+      ctx.fillStyle = '#f87171';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🎯標記', 0, statusY - 13);
+    }
     if (unit.breakdownState) {
       const bLbl =
         unit.breakdownState === 'berserk'
@@ -3524,6 +3654,48 @@ class BattlefieldRenderer {
         ctx.fill();
       }
       muzzleX = 24;
+    } else if (unit.type === 'shotgunner') {
+      // Chunky M1897 Trench Shotgun with heat-shield barrel, under-tube & trench bayonet
+      ctx.beginPath();
+      ctx.moveTo(-4, 2.5);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(5, 3.6);
+      ctx.lineTo(-4, 5.8);
+      ctx.closePath();
+      ctx.fill();
+      // Thick heat-shield barrel & under-barrel tubular magazine
+      ctx.fillRect(5, -1.6, 18, 3.2);
+      ctx.fillRect(7, 1.8, 12, 1.9);
+      if (spec === 'buckshot_wall') {
+        ctx.fillRect(22, -2.4, 3, 4.8);
+      }
+      // Trench bayonet under muzzle
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(19, 1.6, spec === 'trench_sweeper' ? 10 : 6.5, 1.3);
+      if (spec2 === 't2_dragons_breath') {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(24.5, 0, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      muzzleX = 25;
+    } else if (unit.type === 'radio_op') {
+      // Compact carbine / service pistol
+      ctx.fillRect(5, -1.2, 12, 2.8);
+      ctx.fillRect(5, 1.6, 3, 4.4);
+      muzzleX = 18;
+    } else if (unit.type === 'commando') {
+      // Silenced Sten Mk II(S) SMG with cylindrical suppressor & side magazine
+      ctx.fillRect(-2, -1, 13, 3.2);
+      ctx.fillRect(4, 2.2, 3, 5.2);
+      ctx.fillStyle = '#334155';
+      const supLen = spec === 'silent_assassin' ? 15 : 11;
+      ctx.fillRect(11, -1.5, supLen, 3.6);
+      if (spec === 'silent_assassin') {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(11 + supLen - 2, -1.5, 2, 3.6);
+      }
+      muzzleX = 12 + supLen;
     }
 
     if (unit.fireFlash > 0) {

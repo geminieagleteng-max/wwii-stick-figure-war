@@ -311,11 +311,9 @@
     btnTouchRelease.addEventListener('click', () => engine.releaseControl());
   }
 
-  // === PWA Service Worker Registration & Native Install Prompt ===
+  // === PWA Service Worker Registration (Immediate, never missed after defer!) ===
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   }
 
   let deferredInstallPrompt = null;
@@ -329,7 +327,10 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
+    if (btnInstallPwa) {
+      btnInstallPwa.classList.remove('hidden');
+      btnInstallPwa.textContent = '📲 一鍵安裝 App';
+    }
   });
 
   window.addEventListener('appinstalled', () => {
@@ -349,11 +350,14 @@
         }
       } else {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        ui.showToast(
-          isIOS
-            ? '📲 iPhone 請點底部「分享 ⬆️」→「加入主畫面」即可全螢幕安裝！'
-            : '📲 請點瀏覽器右上選單（⋮）→「安裝應用程式／加到主畫面」即可安裝！'
-        );
+        const isInApp = /Line|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+        if (isInApp) {
+          ui.showToast('⚠️ LINE / FB 內建瀏覽器無法安裝，請點選單「以 Chrome / Safari 開啟」後再安裝！');
+        } else if (isIOS) {
+          ui.showToast('📲 iPhone 請用 Safari 點底部「分享 ⬆️」→「加入主畫面」即可全螢幕安裝！');
+        } else {
+          ui.showToast('📲 請用 Chrome 開啟並點右上「⋮」→「加到主畫面 / 安裝應用程式」（首次需重整一次）');
+        }
       }
     });
   }

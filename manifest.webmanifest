@@ -1,10 +1,12 @@
 {
+  "id": "/wwii-stick-figure-war/",
   "name": "火柴人戰爭：二戰前線",
   "short_name": "二戰火柴人",
   "description": "二戰寫實火柴人橫向戰略對推遊戲：19 兵種、15 大戰役、16×12 身心特質與倒 U 壓力控溫。",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/wwii-stick-figure-war/",
+  "scope": "/wwii-stick-figure-war/",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "landscape",
   "background_color": "#141815",
   "theme_color": "#1b211c",
@@ -13,13 +15,25 @@
       "src": "assets/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "assets/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

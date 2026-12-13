@@ -4266,6 +4266,8 @@ class GameEngine {
         u.bayonetAnim = 1.0;
         u.x += u.facing * 6;
         if (u.skinId === 'ija_elite') {
+          const step = u.katanaComboStep === undefined ? 0 : (u.katanaComboStep + 1) % 3;
+          u.katanaComboStep = step;
           u.katanaSlashAnim = 1.0;
           u.katanaDrawnTimer = 2.4;
           if (this.sound && this.sound.playKatanaSlash) this.sound.playKatanaSlash();
@@ -4275,8 +4277,9 @@ class GameEngine {
               x: u.x + u.facing * 26,
               y: s.groundY + u.zOffset - 28,
               facing: u.facing,
-              life: 0.24,
-              maxLife: 0.24,
+              step,
+              life: 0.26,
+              maxLife: 0.26,
             });
           }
         } else {

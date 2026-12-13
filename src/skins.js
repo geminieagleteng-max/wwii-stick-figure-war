@@ -268,69 +268,100 @@ window.WWIIStick.SkinRenderer = {
   drawSovietPpshUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Quilted Olive-Brown Telogreika Padded Coat (蘇聯絎縫厚棉襖大衣)
-    ctx.fillStyle = '#6b6346';
-    ctx.strokeStyle = '#363120';
+    // 1. Museum-Accurate Olive-Khaki Telogreika Quilted Padded Coat (蘇聯絎縫厚棉襖)
+    ctx.fillStyle = '#6f6549';
+    ctx.strokeStyle = '#2d281b';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 6.5, 2.5);
+    ctx.roundRect(shoulderX - 4.8, shoulderY - 1.5, 9.6, hipY - shoulderY + 7.5, 2.2);
     ctx.fill();
     ctx.stroke();
 
-    // Quilted vertical stitch seams (絎縫格紋細節)
-    ctx.strokeStyle = 'rgba(42, 37, 24, 0.45)';
-    ctx.lineWidth = 0.8;
-    for (const ox of [-1.8, 1.8]) {
+    // Vertical padded quilting channels (明顯絎縫直條紋)
+    ctx.strokeStyle = 'rgba(38, 33, 20, 0.55)';
+    ctx.lineWidth = 0.85;
+    for (const ox of [-2.4, 0, 2.4]) {
       ctx.beginPath();
-      ctx.moveTo(shoulderX + ox, shoulderY);
-      ctx.lineTo(hipX + ox, hipY + 4.5);
+      ctx.moveTo(shoulderX + ox, shoulderY - 1);
+      ctx.lineTo(hipX + ox, hipY + 5.5);
       ctx.stroke();
     }
+    // Brass front buttons along placket
+    ctx.fillStyle = '#ca9a3b';
+    for (const by of [shoulderY + 2, shoulderY + 6.5, shoulderY + 11]) {
+      ctx.beginPath();
+      ctx.arc(shoulderX + dir * 1.4, by, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Leather belt + brass star buckle + spare drum pouch on hip
-    ctx.strokeStyle = '#3b2412';
+    // Tan Leather Waist Belt + Twin Grey-Olive Canvas Drum Pouches (黃褐皮帶＋灰綠帆布彈鼓袋)
+    ctx.strokeStyle = '#926230';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(hipX - 4.6, hipY + 0.5);
-    ctx.lineTo(hipX + 4.6, hipY + 0.5);
+    ctx.moveTo(hipX - 5, hipY + 0.5);
+    ctx.lineTo(hipX + 5, hipY + 0.5);
     ctx.stroke();
     ctx.fillStyle = '#d4a64a';
-    ctx.fillRect(hipX + dir * 1.5 - 1.2, hipY - 0.8, 2.4, 2.4);
+    ctx.fillRect(hipX + dir * 1.5 - 1.2, hipY - 0.8, 2.4, 2.5);
 
-    // Spare circular PPSh drum pouch at rear hip
-    ctx.fillStyle = '#524b35';
-    ctx.strokeStyle = '#252116';
+    // Canvas PPSh drum pouch at hip
+    ctx.fillStyle = '#8b9288';
+    ctx.strokeStyle = '#363b34';
     ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.arc(hipX - dir * 4.5, hipY + 1.5, 3.2, 0, Math.PI * 2);
+    ctx.roundRect(hipX - dir * 6.5 - 2.2, hipY - 2.2, 4.6, 5.4, 1.8);
     ctx.fill();
     ctx.stroke();
 
-    // 2. Iconic Fur Ushanka Hat with Red Star Emblem (蘇聯紅星毛皮雷鋒帽)
+    // 2. Authentic Dark Charcoal-Black Fur Ushanka + Crisp 5-Pointed Red Star (深黑捲毛雷鋒帽＋五角紅星！)
     ctx.save();
     ctx.translate(headX, headY);
-    // Warm grey-brown fur ear-flaps & crown
-    ctx.fillStyle = '#78716c';
-    ctx.strokeStyle = '#292524';
+    // Dark curly fur crown & thick brim (NOT light grey rectangle!)
+    ctx.fillStyle = '#25221f';
+    ctx.strokeStyle = '#0e0d0c';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.roundRect(-6.2, -7.2, 12.4, 6.2, 2.2);
+    ctx.roundRect(-6.8, -7.8, 13.6, 6.8, 2.8);
     ctx.fill();
     ctx.stroke();
-    // Side ear flaps hanging down
-    ctx.fillStyle = '#57534e';
+    // Fluffy dark fur texture highlights
+    ctx.strokeStyle = 'rgba(120, 113, 108, 0.35)';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.roundRect(-dir * 5.6 - 1.6, -2.5, 3.4, 5.2, 1.2);
+    ctx.moveTo(-4.5, -6.4);
+    ctx.lineTo(4.5, -6.4);
+    ctx.stroke();
+    // Side dark fur ear flaps
+    ctx.fillStyle = '#1c1917';
+    ctx.strokeStyle = '#0c0a09';
+    ctx.beginPath();
+    ctx.roundRect(-dir * 5.8 - 1.8, -3.0, 3.6, 5.8, 1.4);
     ctx.fill();
     ctx.stroke();
-    // Front folded fur visor
-    ctx.fillStyle = '#a8a29e';
-    ctx.fillRect(dir > 0 ? 0.5 : -5.8, -5.8, 5.3, 3.8);
-    // Crimson-gold Red Army Star
+    // Front folded dark fur panel (dark brown-black, never white!)
+    ctx.fillStyle = '#322e2a';
+    ctx.beginPath();
+    ctx.roundRect(dir > 0 ? 0.2 : -6.0, -6.5, 5.8, 4.4, 1.2);
+    ctx.fill();
+
+    // Crisp 5-Pointed Soviet Red Army Star with Gold Rim (正宗五角紅星)
+    const sx = dir * 3.1;
+    const sy = -4.3;
     ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 0.55;
     ctx.beginPath();
-    ctx.arc(dir * 3.2, -3.9, 1.5, 0, Math.PI * 2);
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 2.15 : 0.9;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const px = sx + Math.cos(a) * r;
+      const py = sy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   },
 
@@ -386,23 +417,42 @@ window.WWIIStick.SkinRenderer = {
       ctx.stroke();
       ctx.restore();
 
-      // 2. Two-Handed Katana Slash Animation (雙手拔刀斬擊動作)
-      // Swing arc goes from raised high (-1.45 rad) down through diagonal slash (+0.85 rad)
+      // 2. 3-Hit Samurai Katana Combo Animation (三連斬：1 袈裟斬 ➔ 2 逆袈裟上挑 ➔ 3 居合橫斷一閃！)
+      const comboStep = (unit.katanaComboStep || 0) % 3;
       const swingProg = slashAnim > 0 ? 1 - slashAnim : 0.15;
-      const bladeAngle =
-        slashAnim > 0
-          ? -1.55 + Math.pow(swingProg, 0.65) * 2.45
-          : -0.68 + Math.sin((pose.time || 0) * 3.5) * 0.08;
+      const eased = Math.pow(swingProg, 0.62);
+      let bladeAngle = -0.68 + Math.sin((pose.time || 0) * 3.5) * 0.08;
+      let lungeX = 0;
+      let lungeY = 0;
 
-      const hiltX = shoulderX + dir * (9 + Math.sin(swingProg * Math.PI) * 5);
-      const hiltY = shoulderY + 1 - Math.cos(bladeAngle) * 4 + (slashAnim > 0 ? swingProg * 4 : -2);
+      if (slashAnim > 0) {
+        if (comboStep === 0) {
+          // Hit 1: Overhead Downward Diagonal Kesa-Giri (袈裟斬：高舉右上往左下劈下)
+          bladeAngle = -1.78 + eased * 2.75;
+          lungeX = Math.sin(swingProg * Math.PI) * 5;
+          lungeY = -2 + eased * 4.5;
+        } else if (comboStep === 1) {
+          // Hit 2: Reverse Upward Gyaku-Kesa (逆袈裟：低身左下往右上反手挑斬)
+          bladeAngle = 1.25 - eased * 2.85;
+          lungeX = 2 + Math.sin(swingProg * Math.PI) * 5.5;
+          lungeY = 4 - eased * 6.5;
+        } else {
+          // Hit 3: Iaido Horizontal Lunge Finisher (居合橫斷一閃：極速前衝水平拔斬！)
+          bladeAngle = -0.22 + (1 - eased) * 0.35;
+          lungeX = 4 + Math.sin(swingProg * Math.PI) * 10.5;
+          lungeY = 1.5;
+        }
+      }
+
+      const hiltX = shoulderX + dir * (8.5 + lungeX);
+      const hiltY = shoulderY + lungeY;
 
       // Both arms gripping the Katana tsuka (雙手握柄)
       ctx.strokeStyle = '#8b7b4b';
       ctx.lineWidth = 2.6;
-      renderer.drawArmIK(ctx, shoulderX - dir * 1.5, shoulderY + 1, hiltX - dir * 2, hiltY + 1, 8.5, 8.5, dir);
+      renderer.drawArmIK(ctx, shoulderX - dir * 1.5, shoulderY + 1, hiltX - dir * 2, hiltY + 1, 8.8, 8.8, dir);
       ctx.strokeStyle = '#9b8953';
-      renderer.drawArmIK(ctx, shoulderX + dir * 0.5, shoulderY, hiltX, hiltY, 8.5, 8.5, dir);
+      renderer.drawArmIK(ctx, shoulderX + dir * 0.5, shoulderY, hiltX, hiltY, 8.8, 8.8, dir);
 
       // Draw the curved Type 98 Shin-Gunto Katana
       ctx.save();
@@ -435,22 +485,46 @@ window.WWIIStick.SkinRenderer = {
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(1, 0);
-      ctx.quadraticCurveTo(14, -1.8, 28, -4.2);
+      ctx.quadraticCurveTo(14, -1.8, 29, -4.4);
       ctx.stroke();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
       ctx.moveTo(2, 0.4);
-      ctx.quadraticCurveTo(14, -1.2, 28, -4.2);
+      ctx.quadraticCurveTo(14, -1.2, 29, -4.4);
       ctx.stroke();
 
-      // Dynamic crescent slash glow trail during swing!
-      if (slashAnim > 0.1) {
-        ctx.strokeStyle = `rgba(241, 245, 249, ${(slashAnim * 0.85).toFixed(2)})`;
-        ctx.lineWidth = 5 * slashAnim;
-        ctx.beginPath();
-        ctx.arc(0, 0, 26, -1.1, 0.25);
-        ctx.stroke();
+      // Dynamic 3-Combo Slash Trail VFX!
+      if (slashAnim > 0.08) {
+        if (comboStep === 2) {
+          // Hit 3: Dramatic Horizontal Iaido Flash Streak (一閃銀紅斬線)
+          ctx.strokeStyle = `rgba(254, 226, 226, ${(slashAnim * 0.95).toFixed(2)})`;
+          ctx.lineWidth = 4.5 * slashAnim;
+          ctx.beginPath();
+          ctx.moveTo(-8, -1);
+          ctx.lineTo(42, -3);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(239, 68, 68, ${(slashAnim * 0.72).toFixed(2)})`;
+          ctx.lineWidth = 1.8 * slashAnim;
+          ctx.beginPath();
+          ctx.moveTo(-6, 1.5);
+          ctx.lineTo(38, -0.5);
+          ctx.stroke();
+        } else if (comboStep === 1) {
+          // Hit 2: Reverse Upward Golden-Silver Crescent
+          ctx.strokeStyle = `rgba(254, 240, 138, ${(slashAnim * 0.88).toFixed(2)})`;
+          ctx.lineWidth = 5.5 * slashAnim;
+          ctx.beginPath();
+          ctx.arc(0, 0, 27, -0.25, 1.15);
+          ctx.stroke();
+        } else {
+          // Hit 1: Classic Silver-White Downward Crescent
+          ctx.strokeStyle = `rgba(241, 245, 249, ${(slashAnim * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 5.5 * slashAnim;
+          ctx.beginPath();
+          ctx.arc(0, 0, 27, -1.15, 0.25);
+          ctx.stroke();
+        }
       }
       ctx.restore();
       return;
@@ -630,45 +704,102 @@ window.WWIIStick.SkinRenderer = {
     }
     renderer.drawArmIK(ctx, -1, -2, rHandX, rHandY, 8.0, 8.0, 1);
 
-    // PPSh-41 Wooden Stock
-    ctx.strokeStyle = '#7c2d12';
-    ctx.lineWidth = 3.4;
+    // Museum-Accurate PPSh-41 Wooden Stock (紅褐亮漆流線木托＋握把＋扳機護圈)
+    ctx.fillStyle = '#8a3715';
+    ctx.strokeStyle = '#3f1606';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(-4.5 - rx, 3.2);
-    ctx.lineTo(5 - rx, 0.6);
-    ctx.stroke();
-
-    // Perforated Steel Barrel Shroud (波波沙散熱孔槍管)
-    ctx.fillStyle = '#1f2937';
-    ctx.fillRect(5 - rx, -1.6, 17, 3.0);
-    // Ventilation cooling holes along barrel shroud
-    ctx.fillStyle = '#9ca3af';
-    for (let hx = 8; hx <= 18; hx += 3.2) {
-      ctx.fillRect(hx - rx, -0.7, 1.6, 1.1);
-    }
-
-    // Iconic 71-Round Circular Drum Magazine (圓形彈鼓 — drops & slaps back during reload!)
-    ctx.fillStyle = '#111827';
-    ctx.strokeStyle = '#4b5563';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(11.5 - rx, 4.2 + drumDropY, 4.3, 0, Math.PI * 2);
+    ctx.moveTo(-8.5 - rx, 6.2);
+    ctx.lineTo(-8.5 - rx, 2.2);
+    ctx.lineTo(-1.5 - rx, 1.6);
+    ctx.lineTo(1.5 - rx, 0.4);
+    ctx.lineTo(9.5 - rx, 0.4);
+    ctx.lineTo(9.5 - rx, 2.8);
+    ctx.lineTo(1.2 - rx, 3.2);
+    ctx.lineTo(-2.8 - rx, 5.8);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Center drum winding key
+    // Subtle lacquered wood specular sheen
+    ctx.strokeStyle = 'rgba(234, 138, 76, 0.42)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-6.5 - rx, 3.3);
+    ctx.lineTo(7.5 - rx, 1.3);
+    ctx.stroke();
+    // Trigger guard loop
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(2.8 - rx, 3.4, 1.7, 0, Math.PI);
+    ctx.stroke();
+
+    // Blued-Steel Upper Receiver + Long Tubular Perforated Barrel Shroud (長筒橢圓散熱孔槍管＋斜切制退器)
+    ctx.fillStyle = '#272c35';
+    ctx.strokeStyle = '#0f1318';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0.5 - rx, 0.6);
+    ctx.lineTo(0.5 - rx, -1.8);
+    ctx.lineTo(25.5 - rx, -1.8);
+    ctx.lineTo(27.2 - rx, 0.9); // iconic slanted PPSh compensator muzzle!
+    ctx.lineTo(9.0 - rx, 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Metallic receiver top highlight
+    ctx.strokeStyle = 'rgba(180, 195, 210, 0.4)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(1.5 - rx, -1.4);
+    ctx.lineTo(24.5 - rx, -1.4);
+    ctx.stroke();
+    // 4 Iconic Elongated Oval Cooling Slots along the shroud
+    ctx.fillStyle = '#0a0c0f';
+    for (const sx of [11.5, 15.0, 18.5, 22.0]) {
+      ctx.beginPath();
+      ctx.roundRect(sx - rx, -1.2, 2.5, 1.4, 0.7);
+      ctx.fill();
+    }
+    // Hooded front sight + rear flip sight
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(24.2 - rx, -1.8);
+    ctx.lineTo(24.2 - rx, -3.5);
+    ctx.moveTo(5.2 - rx, -1.8);
+    ctx.lineTo(5.2 - rx, -2.9);
+    ctx.stroke();
+
+    // Iconic Ribbed 71-Round Circular Drum Magazine seated flush under forward receiver!
+    const drumX = 10.6 - rx;
+    const drumY = 4.2 + drumDropY;
+    ctx.fillStyle = '#1f242c';
+    ctx.strokeStyle = '#0b0e12';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(drumX, drumY, 4.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Metallic concentric stamping ring on drum face
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.arc(drumX, drumY, 3.0, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = '#9ca3af';
     ctx.beginPath();
-    ctx.arc(11.5 - rx, 4.2 + drumDropY, 1.2, 0, Math.PI * 2);
+    ctx.arc(drumX, drumY, 1.0, 0, Math.PI * 2);
     ctx.fill();
 
     // High-rate-of-fire PPSh muzzle blaze!
     if ((unit.fireFlash || 0) > 0.01 && !isReloading) {
       ctx.fillStyle = 'rgba(251, 146, 60, 0.94)';
       ctx.beginPath();
-      ctx.moveTo(22 - rx, -0.2);
-      ctx.lineTo(34 - rx, -4.5);
-      ctx.lineTo(30 - rx, -0.2);
-      ctx.lineTo(34 - rx, 4.2);
+      ctx.moveTo(26.5 - rx, -0.4);
+      ctx.lineTo(38 - rx, -4.6);
+      ctx.lineTo(34 - rx, -0.4);
+      ctx.lineTo(38 - rx, 3.8);
       ctx.closePath();
       ctx.fill();
     }
@@ -683,25 +814,51 @@ window.WWIIStick.SkinRenderer = {
     for (const arc of slashArcs) {
       const alpha = Math.max(0, arc.life / arc.maxLife);
       const prog = 1 - alpha;
+      const step = (arc.step || 0) % 3;
       ctx.save();
       ctx.translate(arc.x, arc.y);
       ctx.scale(arc.facing || 1, 1);
-
-      // Outer silver-blue kinetic crescent
-      ctx.strokeStyle = `rgba(226, 232, 240, ${(alpha * 0.92).toFixed(2)})`;
-      ctx.lineWidth = 7 * alpha + 1.5;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(-6, 4, 24 + prog * 10, -1.25, 0.95);
-      ctx.stroke();
 
-      // Inner razor-white core gleam
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = 2.6 * alpha;
-      ctx.beginPath();
-      ctx.arc(-4, 4, 25 + prog * 10, -1.1, 0.8);
-      ctx.stroke();
-
+      if (step === 2) {
+        // Combo Hit 3: Wide Horizontal Iaido Flash Cut (居合橫斷一閃)
+        ctx.strokeStyle = `rgba(254, 202, 202, ${(alpha * 0.95).toFixed(2)})`;
+        ctx.lineWidth = 6.5 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-22 - prog * 6, 4);
+        ctx.lineTo(38 + prog * 14, -4);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.6 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(-18 - prog * 4, 3);
+        ctx.lineTo(36 + prog * 12, -3);
+        ctx.stroke();
+      } else if (step === 1) {
+        // Combo Hit 2: Reverse Upward Gold-Silver Crescent (逆袈裟挑斬)
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(alpha * 0.92).toFixed(2)})`;
+        ctx.lineWidth = 7 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.arc(-4, -2, 24 + prog * 10, -0.85, 1.35);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.6 * alpha;
+        ctx.beginPath();
+        ctx.arc(-2, -2, 25 + prog * 10, -0.7, 1.15);
+        ctx.stroke();
+      } else {
+        // Combo Hit 1: Classic Silver-White Downward Crescent (袈裟斬)
+        ctx.strokeStyle = `rgba(226, 232, 240, ${(alpha * 0.92).toFixed(2)})`;
+        ctx.lineWidth = 7 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.arc(-6, 4, 24 + prog * 10, -1.25, 0.95);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.6 * alpha;
+        ctx.beginPath();
+        ctx.arc(-4, 4, 25 + prog * 10, -1.1, 0.8);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   },

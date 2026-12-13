@@ -2595,6 +2595,7 @@ class GameUI {
     let shootAnim = 0;
     let bayonetAnim = 0;
     let katanaSlashAnim = 0;
+    let katanaComboStep = 0;
     let boltAnim = 0;
     let fireFlash = 0;
     let reloadTimer = 0;
@@ -2602,10 +2603,12 @@ class GameUI {
     let _previewMelee = false;
 
     if (pose === 'melee') {
-      const cycle = (time * 1.15) % 1;
+      const beat = time * 1.45;
+      const cycle = beat % 1;
       if (skinId === 'ija_elite') {
         _previewMelee = true;
-        katanaSlashAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
+        katanaComboStep = Math.floor(beat) % 3;
+        katanaSlashAnim = cycle < 0.62 ? 1 - cycle / 0.62 : 0;
       } else if (skinId === 'soviet_ppsh') {
         reloadTime = 1.0;
         reloadTimer = Math.max(0.01, 1 - cycle);
@@ -2652,6 +2655,7 @@ class GameUI {
       hitAnim: 0,
       bayonetAnim,
       katanaSlashAnim,
+      katanaComboStep,
       katanaDrawnTimer: _previewMelee ? 1 : 0,
       boltAnim,
       _previewMelee,

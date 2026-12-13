@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=uiB3" />
+  <link rel="stylesheet" href="styles.css?v=tut3" />
 </head>
 <body>
   <div id="game-shell">
@@ -83,8 +83,9 @@
 
       <!-- Interactive Bootcamp Tutorial Guide HUD -->
       <div id="tutorial-hud" class="tutorial-hud hidden">
-        <span id="tutorial-step-badge" class="tutorial-step-badge">步驟 1 / 5</span>
-        <span id="tutorial-step-text" class="tutorial-step-text">點擊下方「步兵 (1)」或「工兵 (2)」徵召部隊！</span>
+        <span id="tutorial-step-badge" class="tutorial-step-badge">👁️ AI 模擬演示</span>
+        <span id="tutorial-step-text" class="tutorial-step-text">觀察 AI 教官示範基本操作...</span>
+        <button id="btn-skip-tut-demo" class="mini-btn hidden">⏭️ 跳過演示，換我操作</button>
       </div>
 
       <!-- Mobile / Touch Virtual Control Pad (shown when controlling a unit on touch devices) -->
@@ -797,6 +798,48 @@
       </div>
     </div>
 
+    <!-- 3-Chapter Segmented Bootcamp Tutorial Academy Modal -->
+    <div id="tutorial-select-modal" class="modal-backdrop hidden">
+      <div class="modal-card tutorial-academy-card">
+        <div class="enc-modal-hdr">
+          <div>
+            <h2>🎯 盟軍新兵實戰演練學院（分段教學）</h2>
+            <div class="trait-picker-rec">每課皆採「👁️ AI 模擬實況演示 → 🎮 換你親自實戰」雙階段訓練！</div>
+          </div>
+          <button id="btn-close-tut-modal" class="secondary-btn" style="padding:5px 12px;">✕ 關閉</button>
+        </div>
+        <div class="tut-chapter-grid">
+          <div class="tut-chapter-card" data-tut-ch="1">
+            <div class="tut-ch-top">
+              <span class="tut-ch-num">第一課</span>
+              <span id="tut-ch1-status" class="tut-ch-status">🎁 +1 勳章</span>
+            </div>
+            <h3>⚔️ 基礎戰鬥</h3>
+            <p>AI 先示範徵兵、搶佔旗幟與砲兵支援；接著換你實戰操作 <strong>W/A/S/D 手控走位</strong> 與摧毀訓練碉堡。</p>
+            <button class="primary-btn tut-launch-btn" data-tut-launch="1">▶ 開始第一課</button>
+          </div>
+          <div class="tut-chapter-card" data-tut-ch="2">
+            <div class="tut-ch-top">
+              <span class="tut-ch-num">第二課</span>
+              <span id="tut-ch2-status" class="tut-ch-status">🎁 +1 勳章</span>
+            </div>
+            <h3>🪖 兵種搭配與克制</h3>
+            <p>AI 先示範 <strong>重機槍進塹壕壓制、火箭筒反戰車、火焰兵清壕</strong>；隨後免費配發全套特種兵讓你實戰破陣。</p>
+            <button class="primary-btn tut-launch-btn" data-tut-launch="2">▶ 開始第二課</button>
+          </div>
+          <div class="tut-chapter-card" data-tut-ch="3">
+            <div class="tut-ch-top">
+              <span class="tut-ch-num">第三課</span>
+              <span id="tut-ch3-status" class="tut-ch-status">🎁 +2 勳章</span>
+            </div>
+            <h3>🧠 行動特質與壓力控溫</h3>
+            <p>AI 先實況演繹 <strong>失眠＋狂暴失控</strong> 與 <strong>醫護降壓／軍官吹哨升溫</strong>；換你運用 30–80 倒 U 甜區指揮獲勝！</p>
+            <button class="primary-btn tut-launch-btn" data-tut-launch="3">▶ 開始第三課</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Trait Picker Dossier Modal (Scheme 1: Clean RPG Equipment Picker) -->
     <div id="trait-picker-modal" class="modal-backdrop hidden">
       <div class="modal-card trait-picker-card">
@@ -862,11 +905,11 @@
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=cut2"></script>
   <script defer src="src/renderer.js?v=psy2"></script>
-  <script defer src="src/engine.js?v=ws1"></script>
+  <script defer src="src/engine.js?v=tut3"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=uiB3"></script>
+  <script defer src="src/ui.js?v=tut3"></script>
   <script defer src="src/main.js?v=ws1"></script>
 </body>
 </html>

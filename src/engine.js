@@ -956,76 +956,325 @@ class GameEngine {
     this.startLoop();
   }
 
-  startTutorial() {
+  startTutorial(chapter = 1) {
+    const ch = Math.max(1, Math.min(3, chapter || 1));
     const cfg = window.WWIIStick.CONFIG;
     this.state = this.createEmptyState();
+    const meta = {
+      1: {
+        name: '教學第一課：基礎戰鬥演練',
+        theme: 'beach',
+        label: '🎯 第一課：基礎戰鬥',
+        loadout: ['engineer', 'rifleman'],
+        gold: 360,
+        bunkerHp: 560,
+        allowed: ['rifleman'],
+        aiInterval: 6.8,
+        rewardMedals: 1,
+        demoDur: 7.4,
+      },
+      2: {
+        name: '教學第二課：兵種搭配與克制',
+        theme: 'ruins',
+        label: '🪖 第二課：兵種搭配',
+        loadout: ['rifleman', 'mg', 'flamethrower', 'bazooka', 'medic'],
+        gold: 560,
+        bunkerHp: 720,
+        allowed: ['rifleman', 'conscript'],
+        aiInterval: 5.5,
+        rewardMedals: 1,
+        demoDur: 8.6,
+      },
+      3: {
+        name: '教學第三課：行動特質與壓力控溫',
+        theme: 'plague',
+        label: '🧠 第三課：身心特質',
+        loadout: ['rifleman', 'assault', 'medic', 'officer'],
+        gold: 480,
+        bunkerHp: 640,
+        allowed: ['rifleman', 'mg'],
+        aiInterval: 5.8,
+        rewardMedals: 2,
+        demoDur: 9.2,
+      },
+    }[ch];
+
     this.state.level = {
       id: 0,
-      name: '第 0 關：盟軍新兵實戰演練',
-      theme: 'beach',
-      terrainLabel: '🎖️ 新兵訓練營',
-      terrainDesc: '依照畫面頂部指揮官指引，快速上手徵兵、佔旗、手控射擊與火力支援！',
-      goldStart: 320,
-      enemyBunkerHp: 620,
-      aiInterval: 6.8,
-      allowedUnits: ['rifleman'],
-      enemyIncomeMult: 0.75,
-      rewardPoints: 2,
-      rewardMedals: 3,
-      trenches: [680, 1260, 1840],
+      name: meta.name,
+      theme: meta.theme,
+      terrainLabel: meta.label,
+      terrainDesc: '先觀看 AI 教官實況模擬演示，結束後由你親自接手實戰！',
+      goldStart: meta.gold,
+      enemyBunkerHp: meta.bunkerHp,
+      aiInterval: meta.aiInterval,
+      allowedUnits: meta.allowed,
+      enemyIncomeMult: 0.72,
+      rewardPoints: 1,
+      rewardMedals: meta.rewardMedals,
+      plagueRate: ch === 3 ? 2.2 : 0,
+      trenches: [660, 1240, 1820],
       flags: [740, 1320, 1900],
     };
-    this.state.subStage = 1;
+    this.state.subStage = ch;
     this.state.isTutorial = true;
+    this.state.tutorialChapter = ch;
+    this.state.tutorialLoadout = meta.loadout;
+    this.state.tutorialDemoDur = meta.demoDur;
+    this.state.tutorialPhase = 'demo';
+    this.state.tutorialDemoTimer = 0;
+    this.state.tutorialDemoBeat = 0;
     this.state.tutorialStep = 0;
     this.state.tutorialUsedSkill = false;
-    this.state.gold = 320;
-    this.state.enemyGold = 120;
+    this.state.tutorialDeployedTypes = {};
     this.state.running = true;
     this.state.paused = false;
-    this.state.allyBunker.hp = 1600;
-    this.state.allyBunker.maxHp = 1600;
-    this.state.enemyBunker.hp = 620;
-    this.state.enemyBunker.maxHp = 620;
-    this.state.trenches = this.state.level.trenches.map((x) => ({ x, halfWidth: 52 }));
-    this.state.flags = this.state.level.flags.map((x, idx) => ({
+
+    this.setupTutorialDemo(ch);
+    this.onStateChange('level_start', this.state);
+    this.emitTutorialBanner();
+    this.sound.startBGM();
+    this.startLoop();
+  }
+
+  setupTutorialDemo(ch) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    s.units = [];
+    s.projectiles = [];
+    s.particles = [];
+    s.corpses = [];
+    s.wrecks = [];
+    s.artilleryMarkers = [];
+    s.controlledUnitId = null;
+    s.gold = s.level.goldStart;
+    s.enemyGold = 120;
+    s.allyBunker.hp = 1800;
+    s.allyBunker.maxHp = 1800;
+    s.enemyBunker.hp = s.level.enemyBunkerHp;
+    s.enemyBunker.maxHp = s.level.enemyBunkerHp;
+    s.trenches = s.level.trenches.map((x) => ({ x, halfWidth: 54 }));
+    s.flags = s.level.flags.map((x, idx) => ({
       id: idx,
       x,
       progress: idx === 2 ? -65 : 0,
       owner: idx === 2 ? 'enemy' : 'neutral',
     }));
+    s.cameraX = 120;
 
-    this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 120);
-    this.spawnUnit('rifleman', 'enemy', 1420);
-
-    this.onStateChange('level_start', this.state);
-    this.onStateChange('tutorial_step', 0);
-    this.sound.startBGM();
-    this.startLoop();
+    if (ch === 1) {
+      this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 260);
+      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 310);
+      this.spawnUnit('rifleman', 'enemy', 1050);
+      this.spawnUnit('rifleman', 'enemy', 1120);
+    } else if (ch === 2) {
+      this.spawnUnit('mg', 'ally', 560);
+      this.spawnUnit('rifleman', 'enemy', 1240);
+      this.spawnUnit('conscript', 'enemy', 1275);
+      const demoTank = this.spawnUnit('tank', 'enemy', 1360);
+      if (demoTank) demoTank.hp = Math.round(demoTank.maxHp * 0.45);
+      s.cameraX = 320;
+    } else {
+      // Chapter 3 Demo: Showcase Insomnia+Berserk breakdown vs. Medic/Officer temp-control!
+      const berserker = this.spawnUnit('assault', 'ally', 680);
+      if (berserker) {
+        berserker.physDef = window.WWIIStick.PHYS_FLAGS.insomnia;
+        berserker.psychDef = window.WWIIStick.PSYCH_FLAGS.berserk;
+        berserker.traitDef = berserker.psychDef;
+        berserker.stress = 90;
+      }
+      this.spawnUnit('rifleman', 'enemy', 1020);
+      this.spawnUnit('rifleman', 'enemy', 1080);
+      s.cameraX = 340;
+    }
   }
 
-  updateTutorialProgress() {
+  enterTutorialPractice() {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const ch = s.tutorialChapter || 1;
+    s.tutorialPhase = 'practice';
+    s.tutorialStep = 0;
+    s.tutorialUsedSkill = false;
+    s.tutorialDeployedTypes = {};
+    s.stats.spawned = 0;
+    s.units = [];
+    s.projectiles = [];
+    s.particles = [];
+    s.corpses = [];
+    s.wrecks = [];
+    s.artilleryMarkers = [];
+    s.controlledUnitId = null;
+    s.unitCooldowns = {};
+    s.skillCooldowns = {};
+    s.gold = s.level.goldStart;
+    s.enemyGold = 120;
+    s.allyBunker.hp = 1800;
+    s.allyBunker.maxHp = 1800;
+    s.enemyBunker.hp = s.level.enemyBunkerHp;
+    s.enemyBunker.maxHp = s.level.enemyBunkerHp;
+    s.flags = s.level.flags.map((x, idx) => ({
+      id: idx,
+      x,
+      progress: idx === 2 ? -65 : 0,
+      owner: idx === 2 ? 'enemy' : 'neutral',
+    }));
+    s.cameraX = 0;
+
+    if (ch === 1) {
+      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 120);
+      this.spawnUnit('rifleman', 'enemy', 1380);
+    } else if (ch === 2) {
+      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 120);
+      this.spawnUnit('rifleman', 'enemy', 1240);
+      this.spawnUnit('conscript', 'enemy', 1290);
+      const t = this.spawnUnit('tank', 'enemy', 1620);
+      if (t) t.hp = Math.round(t.maxHp * 0.6);
+    } else {
+      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 130);
+      this.spawnUnit('rifleman', 'enemy', 1220);
+      this.spawnUnit('mg', 'enemy', 1820);
+    }
+
+    this.sound.playWhistle();
+    this.onStateChange('toast', '🎮 AI 演示完畢！現在換你親自操控指揮！');
+    this.emitTutorialBanner();
+  }
+
+  skipTutorialDemo() {
+    if (!this.state.isTutorial || this.state.tutorialPhase !== 'demo') return;
+    this.enterTutorialPractice();
+  }
+
+  emitTutorialBanner() {
+    const s = this.state;
+    const ch = s.tutorialChapter || 1;
+    const isDemo = s.tutorialPhase === 'demo';
+    let badge = '';
+    let text = '';
+    if (isDemo) {
+      const demoLines = {
+        1: [
+          'AI 示範 1/3：徵召「工兵＋步兵」向前推進並搶佔戰略旗幟！',
+          'AI 示範 2/3：佔領據點後每秒軍費收入立即大幅提升！',
+          'AI 示範 3/3：呼叫「💣 砲兵轟炸」直接炸毀敵軍前線陣地！',
+        ],
+        2: [
+          'AI 示範 1/3：「重機槍兵」必須進入塹壕架槍，才能壓制敵軍人海！',
+          'AI 示範 2/3：遇敵方戰車，派「火箭筒兵」發射破甲火箭重創裝甲！',
+          'AI 示範 3/3：派「火焰噴射兵」無視敵方塹壕掩體直接清場！',
+        ],
+        3: [
+          'AI 示範 1/3：「失眠＋狂暴」故意引爆 100% 壓力，化身狂暴敢死隊！',
+          'AI 示範 2/3：前線士兵臨界發抖時，派「醫護兵」即時降壓控溫！',
+          'AI 示範 3/3：派「戰地軍官」吹哨讓新兵迅速進入 30–80 最佳喚醒甜區！',
+        ],
+      };
+      const arr = demoLines[ch] || demoLines[1];
+      const bIdx = Math.min(arr.length - 1, s.tutorialDemoBeat || 0);
+      badge = `👁️ AI 模擬演示 (${bIdx + 1}/3)`;
+      text = arr[bIdx];
+    } else {
+      const pracLines = {
+        1: [
+          '換你操作 (1/4)：點擊下方「工兵 (1)」或「步兵 (2)」徵召 2 名部隊！',
+          '換你操作 (2/4)：推進戰線，奪下第 1 座戰略旗幟！',
+          '換你操作 (3/4)：點擊任一我方士兵，用 W/A/S/D 走位並左鍵開火！',
+          '換你操作 (4/4)：按「Q」呼叫砲兵轟炸，摧毀敵方訓練碉堡完成第一課！',
+        ],
+        2: [
+          '換你操作 (1/3)：徵召「重機槍兵 (2)」進駐我方塹壕壓制敵軍！',
+          '換你操作 (2/3)：派出「火焰兵 (3)」或「火箭筒兵 (4)」反制塹壕與敵軍戰車！',
+          '換你操作 (3/3)：運用兵種協同擊潰敵軍戰車並摧毀碉堡完成第二課！',
+        ],
+        3: [
+          '換你操作 (1/3)：派出「戰地軍官 (4)」吹哨主動加溫，並增援 2 名步兵／突擊兵！',
+          '換你操作 (2/3)：派出「醫護兵 (3)」穩住前線壓力，讓部隊維持在 30–80 金環甜區！',
+          '換你操作 (3/3)：在甜區火力加成下擊潰敵方防線，完成全部三課結業！',
+        ],
+      };
+      const arr = pracLines[ch] || pracLines[1];
+      const idx = Math.min(arr.length - 1, s.tutorialStep || 0);
+      badge = `🎮 實戰操作 • 第 ${ch} 課`;
+      text = arr[idx];
+    }
+    this.onStateChange('tutorial_banner', { isDemo, badge, text, chapter: ch });
+  }
+
+  updateTutorialProgress(dt = 0.016) {
     const s = this.state;
     if (!s.isTutorial || s.result) return;
-    let nextStep = s.tutorialStep || 0;
+    const ch = s.tutorialChapter || 1;
 
-    if (nextStep === 0 && s.stats.spawned >= 2) {
-      nextStep = 1;
+    if (s.tutorialPhase === 'demo') {
+      s.tutorialDemoTimer = (s.tutorialDemoTimer || 0) + dt;
+      const t = s.tutorialDemoTimer;
+
+      // Scripted AI Demo choreography per chapter
+      if (ch === 1) {
+        if (t >= 2.3 && s.tutorialDemoBeat < 1) {
+          s.tutorialDemoBeat = 1;
+          this.emitTutorialBanner();
+        } else if (t >= 4.6 && s.tutorialDemoBeat < 2) {
+          s.tutorialDemoBeat = 2;
+          s.artilleryMarkers.push({ x: 1060, ttl: 0.7, fired: false, faction: 'ally' });
+          s.artilleryMarkers.push({ x: 1130, ttl: 0.95, fired: false, faction: 'ally' });
+          this.sound.playWhistle();
+          this.emitTutorialBanner();
+        }
+      } else if (ch === 2) {
+        if (t >= 2.8 && s.tutorialDemoBeat < 1) {
+          s.tutorialDemoBeat = 1;
+          this.spawnUnit('bazooka', 'ally', 840);
+          this.emitTutorialBanner();
+        } else if (t >= 5.6 && s.tutorialDemoBeat < 2) {
+          s.tutorialDemoBeat = 2;
+          this.spawnUnit('flamethrower', 'ally', 1020);
+          this.emitTutorialBanner();
+        }
+      } else if (ch === 3) {
+        if (t >= 3.2 && s.tutorialDemoBeat < 1) {
+          s.tutorialDemoBeat = 1;
+          const panicSoldier = this.spawnUnit('rifleman', 'ally', 740);
+          if (panicSoldier) {
+            panicSoldier.psychDef = window.WWIIStick.PSYCH_FLAGS.acute_panic;
+            panicSoldier.stress = 86;
+            panicSoldier.hp = Math.round(panicSoldier.maxHp * 0.6);
+          }
+          this.spawnUnit('medic', 'ally', 670);
+          this.emitTutorialBanner();
+        } else if (t >= 6.2 && s.tutorialDemoBeat < 2) {
+          s.tutorialDemoBeat = 2;
+          this.spawnUnit('officer', 'ally', 610);
+          this.emitTutorialBanner();
+        }
+      }
+
+      if (t >= (s.tutorialDemoDur || 7.5)) {
+        this.enterTutorialPractice();
+      }
+      return;
     }
-    if (nextStep === 1 && s.flags.some((f) => f.owner === 'ally')) {
-      nextStep = 2;
-    }
-    if (nextStep === 2 && s.controlledUnitId) {
-      nextStep = 3;
-    }
-    if (nextStep === 3 && s.tutorialUsedSkill) {
-      nextStep = 4;
+
+    // Practice phase objective progression
+    let nextStep = s.tutorialStep || 0;
+    const dep = s.tutorialDeployedTypes || {};
+    if (ch === 1) {
+      if (nextStep === 0 && s.stats.spawned >= 2) nextStep = 1;
+      if (nextStep === 1 && s.flags.some((f) => f.owner === 'ally')) nextStep = 2;
+      if (nextStep === 2 && s.controlledUnitId) nextStep = 3;
+    } else if (ch === 2) {
+      if (nextStep === 0 && dep.mg) nextStep = 1;
+      if (nextStep === 1 && (dep.bazooka || dep.flamethrower)) nextStep = 2;
+    } else if (ch === 3) {
+      if (nextStep === 0 && (dep.officer || s.stats.spawned >= 2)) nextStep = 1;
+      if (nextStep === 1 && dep.medic) nextStep = 2;
     }
 
     if (nextStep !== s.tutorialStep) {
       s.tutorialStep = nextStep;
       this.sound.playFlagCapture(true);
-      this.onStateChange('tutorial_step', nextStep);
+      this.emitTutorialBanner();
     }
   }
 
@@ -1110,6 +1359,7 @@ class GameEngine {
   recruitUnit(typeId) {
     const s = this.state;
     if (!s.running || s.paused || s.result) return false;
+    if (s.isTutorial && s.tutorialPhase === 'demo') return false;
     const def = window.WWIIStick.UNIT_TYPES[typeId];
     if (!def) return false;
     const popNeed = def.popCost || 1;
@@ -1127,6 +1377,7 @@ class GameEngine {
     const x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
     this.spawnUnit(typeId, 'ally', x);
     s.stats.spawned++;
+    if (s.isTutorial && s.tutorialDeployedTypes) s.tutorialDeployedTypes[typeId] = true;
     this.sound.playClick();
     return true;
   }
@@ -1134,6 +1385,7 @@ class GameEngine {
   useSupportSkill(skillId) {
     const s = this.state;
     if (!s.running || s.paused || s.result) return false;
+    if (s.isTutorial && s.tutorialPhase === 'demo') return false;
     const skill = window.WWIIStick.SUPPORT_SKILLS[skillId];
     if (!skill) return false;
 
@@ -1768,7 +2020,7 @@ class GameEngine {
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
-    this.updateTutorialProgress();
+    this.updateTutorialProgress(dt);
     this.checkWinLoss();
   }
 
@@ -4251,6 +4503,7 @@ class GameEngine {
 
   checkWinLoss() {
     const s = this.state;
+    if (s.isTutorial && s.tutorialPhase === 'demo') return;
     if (s.enemyBunker.hp <= 0) {
       this.finishBattle(true);
     } else if (s.allyBunker.hp <= 0) {
@@ -4271,11 +4524,16 @@ class GameEngine {
     if (s.isTutorial) {
       if (win) {
         stars = 3;
-        if (!this.saveData.tutorialDone) {
-          this.saveData.tutorialDone = true;
-          earnedPoints = 2;
-          earnedMedals = 3;
+        const ch = s.tutorialChapter || 1;
+        if (!Array.isArray(this.saveData.tutorialChaptersDone)) this.saveData.tutorialChaptersDone = [];
+        if (!this.saveData.tutorialChaptersDone.includes(ch)) {
+          this.saveData.tutorialChaptersDone.push(ch);
+          earnedPoints = 1;
+          earnedMedals = s.level.rewardMedals || 1;
           this.saveData.upgradePoints += earnedPoints;
+        }
+        if (this.saveData.tutorialChaptersDone.length >= 3) {
+          this.saveData.tutorialDone = true;
         }
       }
     } else if (s.isEndless) {

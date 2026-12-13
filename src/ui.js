@@ -201,6 +201,9 @@ class GameUI {
       tutorialHud: document.getElementById('tutorial-hud'),
       tutorialStepBadge: document.getElementById('tutorial-step-badge'),
       tutorialStepText: document.getElementById('tutorial-step-text'),
+      btnSkipTutDemo: document.getElementById('btn-skip-tut-demo'),
+      tutorialSelectModal: document.getElementById('tutorial-select-modal'),
+      btnCloseTutModal: document.getElementById('btn-close-tut-modal'),
       tutorialBtnSub: document.getElementById('tutorial-btn-sub'),
       btnStartTutorial: document.getElementById('btn-start-tutorial'),
       touchControls: document.getElementById('touch-controls'),
@@ -219,10 +222,13 @@ class GameUI {
     if (this.menuBg) this.menuBg.start();
   }
 
-  buildUnitButtons() {
+  buildUnitButtons(customLoadout = null) {
     this.el.unitButtons.innerHTML = '';
     this.unitBtnRefs = {};
-    const loadout = this.engine.saveData.loadout || ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
+    const loadout =
+      Array.isArray(customLoadout) && customLoadout.length > 0
+        ? customLoadout
+        : this.engine.saveData.loadout || ['engineer', 'rifleman', 'assault', 'sniper', 'tank'];
     loadout.forEach((unitId, idx) => {
       const unit = window.WWIIStick.UNIT_TYPES[unitId];
       if (!unit) return;
@@ -297,8 +303,31 @@ class GameUI {
     if (this.el.btnStartTutorial) {
       this.el.btnStartTutorial.addEventListener('click', () => {
         this.engine.sound.playClick();
+        this.openTutorialAcademy();
+      });
+    }
+    if (this.el.btnCloseTutModal && this.el.tutorialSelectModal) {
+      this.el.btnCloseTutModal.addEventListener('click', () => {
+        this.el.tutorialSelectModal.classList.add('hidden');
+        this.engine.sound.playClick();
+      });
+      this.el.tutorialSelectModal.addEventListener('click', (e) => {
+        if (e.target === this.el.tutorialSelectModal) this.el.tutorialSelectModal.classList.add('hidden');
+      });
+    }
+    document.querySelectorAll('[data-tut-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ch = Number(btn.dataset.tutLaunch) || 1;
+        this.engine.sound.playClick();
+        if (this.el.tutorialSelectModal) this.el.tutorialSelectModal.classList.add('hidden');
         this.closeMenu();
-        this.engine.startTutorial();
+        this.engine.startTutorial(ch);
+      });
+    });
+    if (this.el.btnSkipTutDemo) {
+      this.el.btnSkipTutDemo.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.engine.skipTutorialDemo();
       });
     }
 
@@ -793,6 +822,13 @@ class GameUI {
 
     this.el.btnResultNext.addEventListener('click', () => {
       this.el.resultModal.classList.add('hidden');
+      if (this.engine.state.isTutorial) {
+        const nextCh = (this.engine.state.tutorialChapter || 1) + 1;
+        if (nextCh <= 3) {
+          this.engine.startTutorial(nextCh);
+          return;
+        }
+      }
       const curLvl = this.engine.state.level.id;
       const curSub = this.engine.state.subStage || 1;
       let nextLvl = curLvl;
@@ -2867,8 +2903,15 @@ class GameUI {
       this.el.controlBanner.classList.add('hidden');
       if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       if (this.el.tutorialHud) this.el.tutorialHud.classList.toggle('hidden', !payload.isTutorial);
+      if (payload.isTutorial && Array.isArray(payload.tutorialLoadout)) {
+        this.buildUnitButtons(payload.tutorialLoadout);
+      } else {
+        this.buildUnitButtons();
+      }
       if (this.el.tacticalPauseBanner) this.el.tacticalPauseBanner.classList.add('hidden');
       this.showToast(`⚔️ ${payload.level.name} 開始！`);
+    } else if (event === 'tutorial_banner') {
+      this.renderTutorialBanner(payload);
     } else if (event === 'tutorial_step') {
       this.renderTutorialStep(payload);
     } else if (event === 'tactical_pause') {
@@ -2954,16 +2997,44 @@ class GameUI {
         ${mvpHtml}
         ${xpHtml}
       `;
+      const hasNextTut = state.isTutorial && win && (state.tutorialChapter || 1) < 3;
       const hasNext =
-        !state.isEndless &&
-        win &&
-        this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) < window.WWIIStick.CAMPAIGN_LEVELS.length * 3;
+        hasNextTut ||
+        (!state.isEndless &&
+          !state.isTutorial &&
+          win &&
+          this.engine.getGlobalStageIndex(state.level.id, state.subStage || 1) < window.WWIIStick.CAMPAIGN_LEVELS.length * 3);
+      this.el.btnResultNext.textContent = hasNextTut ? `前往第 ${(state.tutorialChapter || 1) + 1} 課 ▸` : '下一關卡';
       this.el.btnResultNext.classList.toggle('hidden', !hasNext);
       if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
       if (this.el.tutorialHud) this.el.tutorialHud.classList.add('hidden');
       if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       this.el.resultModal.classList.remove('hidden');
     }
+  }
+
+  openTutorialAcademy() {
+    if (!this.el.tutorialSelectModal) return;
+    const done = Array.isArray(this.engine.saveData.tutorialChaptersDone) ? this.engine.saveData.tutorialChaptersDone : [];
+    const rewards = { 1: '+1 勳章', 2: '+1 勳章', 3: '+2 勳章' };
+    [1, 2, 3].forEach((ch) => {
+      const el = document.getElementById(`tut-ch${ch}-status`);
+      if (el) {
+        const isDone = done.includes(ch);
+        el.textContent = isDone ? '✓ 已結業' : `🎁 ${rewards[ch]}`;
+        el.classList.toggle('is-done', isDone);
+      }
+    });
+    this.el.tutorialSelectModal.classList.remove('hidden');
+  }
+
+  renderTutorialBanner(info) {
+    if (!this.el.tutorialHud || !info) return;
+    this.el.tutorialHud.classList.remove('hidden');
+    this.el.tutorialHud.classList.toggle('is-demo', !!info.isDemo);
+    if (this.el.tutorialStepBadge) this.el.tutorialStepBadge.textContent = info.badge || '';
+    if (this.el.tutorialStepText) this.el.tutorialStepText.textContent = info.text || '';
+    if (this.el.btnSkipTutDemo) this.el.btnSkipTutDemo.classList.toggle('hidden', !info.isDemo);
   }
 
   renderTutorialStep(step) {

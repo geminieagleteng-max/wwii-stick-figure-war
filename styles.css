@@ -4874,3 +4874,91 @@ body {
     height: 1px;
   }
 }
+
+
+/* ============================================================================
+   3-CHAPTER SEGMENTED TUTORIAL ACADEMY (AI DEMO -> PLAYER PRACTICE)
+   ============================================================================ */
+.tutorial-academy-card {
+  width: min(820px, 94vw);
+  background:
+    radial-gradient(circle at top right, rgba(242, 226, 188, 0.1), transparent 55%),
+    linear-gradient(180deg, #272219 0%, #171510 100%);
+  border: 2px solid #8a7242;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.85), inset 0 0 0 4px rgba(212, 166, 74, 0.1);
+  animation: dossierOpen 0.2s ease-out;
+}
+
+.tut-chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.tut-chapter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: linear-gradient(180deg, #27231b 0%, #191712 100%);
+  border: 1px solid #594b30;
+  border-top: 3px solid var(--brass);
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.tut-ch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tut-ch-num {
+  font-family: var(--font-mono);
+  color: var(--brass-bright);
+  letter-spacing: 1px;
+}
+
+.tut-ch-status {
+  color: #fde68a;
+}
+.tut-ch-status.is-done {
+  color: #4ade80;
+}
+
+.tut-chapter-card h3 {
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.tut-chapter-card p {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.tut-launch-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.tutorial-hud.is-demo {
+  border-color: #60a5fa !important;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.35);
+}
+.tutorial-hud.is-demo .tutorial-step-badge {
+  background: #2563eb;
+  color: #eff6ff;
+}
+
+@media (max-width: 760px) {
+  .tut-chapter-grid {
+    grid-template-columns: 1fr;
+  }
+}

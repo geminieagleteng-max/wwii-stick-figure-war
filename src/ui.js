@@ -795,6 +795,10 @@ class GameUI {
       this.cutscene.play(levelId, () => {
         this.engine.startLevel(levelId, subStage);
       });
+    } else if (this.cutscene && subStage > 1 && typeof this.cutscene.playStageAdvance === 'function') {
+      this.cutscene.playStageAdvance(levelId, subStage, () => {
+        this.engine.startLevel(levelId, subStage);
+      });
     } else {
       this.engine.startLevel(levelId, subStage);
     }

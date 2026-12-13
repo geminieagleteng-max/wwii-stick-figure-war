@@ -786,6 +786,7 @@ class GameEngine {
       strayShellTimer: 11,
       militiaTimer: 10,
       enemyAirTimer: 12,
+      navalTimer: 14,
       bossSpawned: false,
       activeBossId: null,
       bossMedalsEarned: 0,
@@ -1898,6 +1899,30 @@ class GameEngine {
         this.onStateChange('toast', '✈️ 警報：敵方取得制空權，俯衝轟炸機正鎖定我軍前線！');
       }
     }
+
+    // Level Modifier: Allied Naval Destroyer Support Barrage (Dunkirk Coast)
+    if (lvl.navalSupport && !s.isEndless) {
+      s.navalTimer -= dt;
+      if (s.navalTimer <= 0) {
+        s.navalTimer = lvl.navalSupport.interval || 20;
+        const enemies = s.units.filter((u) => u.faction === 'enemy' && u.hp > 0);
+        let targetX = window.WWIIStick.CONFIG.ENEMY_BUNKER_X - 380;
+        if (enemies.length > 0) {
+          enemies.sort((a, b) => a.x - b.x);
+          targetX = Math.max(420, Math.min(window.WWIIStick.CONFIG.ENEMY_BUNKER_X - 90, enemies[0].x));
+        }
+        for (let i = 0; i < 3; i++) {
+          s.artilleryMarkers.push({
+            x: targetX + (i - 1) * 85 + (Math.random() - 0.5) * 35,
+            ttl: 0.75 + i * 0.22,
+            fired: false,
+            faction: 'ally',
+          });
+        }
+        this.sound.playWhistle();
+        this.onStateChange('toast', '⚓ 近海驅逐艦發射艦砲齊射，掩護我軍前線！');
+      }
+    }
   }
 
   updateEconomy(dt) {
@@ -2395,6 +2420,10 @@ class GameEngine {
           }
         } else {
           let stressRate = s.level && s.level.plagueRate ? s.level.plagueRate : 0;
+          if (s.level && s.level.volcanicHeat && !u.inTrench && u.yOffset >= -2) {
+            stressRate += 1.8;
+            u.hp = Math.max(1, u.hp - 2.0 * dt);
+          }
           if (u.suppressedTimer > 0) stressRate += 13;
           if (s.blizzardActive || s.sandstormActive) stressRate += 2.2;
           if (u.inTrench || u.inLowWall) stressRate -= 6.5;
@@ -2766,6 +2795,8 @@ class GameEngine {
       // Attack if in range and able to fire (Blizzard / Sandstorm reduce ranged reach; Stalingrad boosts Snipers)
       let effectiveRange = u.range;
       if (u.type === 'sniper' && s.level.sniperRangeBonus) effectiveRange *= s.level.sniperRangeBonus;
+      if (u.type === 'mortar' && s.level.mortarRangeMult) effectiveRange *= s.level.mortarRangeMult;
+      if (s.level.nightRangeMult && u.range > 100) effectiveRange *= s.level.nightRangeMult;
       if (s.blizzardActive && u.range > 100) effectiveRange *= 0.8;
       if (s.sandstormActive && u.range > 100) effectiveRange *= 0.75;
       const isBayonetReady = u.type === 'rifleman' && target && target.kind === 'unit' && targetDist <= 58;
@@ -3234,12 +3265,22 @@ class GameEngine {
     let dmg = u.damage * (isManual ? 1.2 : 1) * (u.moraleDmgMult || 1);
     let isCrit = false;
 
+    if (u.type === 'flamethrower' && s.level.flameBonusMult) {
+      dmg *= s.level.flameBonusMult;
+    }
+    if (u.type === 'tank' && s.level.tankDamageMult) {
+      dmg *= s.level.tankDamageMult;
+    }
+
     const sniperCritChance =
       (isManual ? 0.45 : 0.15) +
       (u.vetSpec === 'cold_killer' ? 0.18 : 0) +
       (s.level.sniperCritBonus || 0);
     if (u.type === 'sniper' && Math.random() < sniperCritChance) {
       dmg *= u.vetSpec2 === 't2_headhunter' ? 2.35 : 1.75;
+      isCrit = true;
+    } else if (u.type === 'assault' && s.level.assaultCritBonus && Math.random() < s.level.assaultCritBonus) {
+      dmg *= 1.65;
       isCrit = true;
     } else if (u.type === 'rifleman' && u.vetSpec2 === 't2_garand_ace' && Math.random() < 0.25) {
       dmg *= 1.65;

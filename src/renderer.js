@@ -177,15 +177,15 @@ class BattlefieldRenderer {
         ctx.fill();
       }
       ctx.restore();
-    } else if (theme === 'berlin' || theme === 'ruins' || theme === 'warsaw') {
+    } else if (theme === 'berlin' || theme === 'ruins' || theme === 'warsaw' || theme === 'volcano' || theme === 'kursk') {
       ctx.save();
       ctx.fillStyle =
-        theme === 'berlin'
-          ? 'rgba(255, 130, 48, 0.72)'
-          : theme === 'warsaw'
+        theme === 'berlin' || theme === 'volcano'
+          ? 'rgba(255, 118, 42, 0.76)'
+          : theme === 'warsaw' || theme === 'kursk'
           ? 'rgba(251, 191, 36, 0.65)'
           : 'rgba(245, 160, 75, 0.5)';
-      const count = theme === 'berlin' || theme === 'warsaw' ? 45 : 22;
+      const count = theme === 'berlin' || theme === 'warsaw' || theme === 'volcano' ? 48 : 24;
       for (let i = 0; i < count; i++) {
         const f = this.weatherFlakes[i];
         const fx = ((f.x + time * 0.025) % 1) * width;
@@ -246,6 +246,31 @@ class BattlefieldRenderer {
       skyGrad.addColorStop(0.42, '#233622');
       skyGrad.addColorStop(0.78, '#465936');
       skyGrad.addColorStop(1, '#6f7c46');
+    } else if (theme === 'volcano') {
+      skyGrad.addColorStop(0, '#140909');
+      skyGrad.addColorStop(0.42, '#421614');
+      skyGrad.addColorStop(0.78, '#8c2c1b');
+      skyGrad.addColorStop(1, '#c95328');
+    } else if (theme === 'blitz') {
+      skyGrad.addColorStop(0, '#050914');
+      skyGrad.addColorStop(0.42, '#111c33');
+      skyGrad.addColorStop(0.78, '#283954');
+      skyGrad.addColorStop(1, '#4c596b');
+    } else if (theme === 'kursk') {
+      skyGrad.addColorStop(0, '#292218');
+      skyGrad.addColorStop(0.42, '#695334');
+      skyGrad.addColorStop(0.78, '#a67b44');
+      skyGrad.addColorStop(1, '#cf9c55');
+    } else if (theme === 'abbey') {
+      skyGrad.addColorStop(0, '#1e242b');
+      skyGrad.addColorStop(0.42, '#49525c');
+      skyGrad.addColorStop(0.78, '#7a828a');
+      skyGrad.addColorStop(1, '#a3a8ab');
+    } else if (theme === 'dunkirk') {
+      skyGrad.addColorStop(0, '#1d2738');
+      skyGrad.addColorStop(0.42, '#546478');
+      skyGrad.addColorStop(0.78, '#a88f79');
+      skyGrad.addColorStop(1, '#d9ad82');
     } else {
       // ruins (Caen)
       skyGrad.addColorStop(0, '#161c22');
@@ -269,8 +294,8 @@ class BattlefieldRenderer {
       ctx.fill();
     }
 
-    // Berlin & Air-Raid sweeping anti-aircraft searchlights
-    if (theme === 'berlin' || theme === 'airraid') {
+    // Berlin, Air-Raid & London Blitz sweeping anti-aircraft searchlights
+    if (theme === 'berlin' || theme === 'airraid' || theme === 'blitz') {
       for (let i = 0; i < 3; i++) {
         const bx = width * (0.2 + i * 0.3) - (cameraX * 0.08) % 200;
         const ang = -Math.PI / 2 + Math.sin(time * (0.9 + i * 0.25) + i * 2) * 0.45;
@@ -672,6 +697,31 @@ class BattlefieldRenderer {
       dirtGrad.addColorStop(0.22, '#333d29');
       dirtGrad.addColorStop(0.55, '#22291b');
       dirtGrad.addColorStop(1, '#12160e');
+    } else if (theme === 'volcano') {
+      dirtGrad.addColorStop(0, '#2e2624');
+      dirtGrad.addColorStop(0.22, '#211a18');
+      dirtGrad.addColorStop(0.55, '#171110');
+      dirtGrad.addColorStop(1, '#0d0908');
+    } else if (theme === 'blitz') {
+      dirtGrad.addColorStop(0, '#363a40');
+      dirtGrad.addColorStop(0.22, '#26292e');
+      dirtGrad.addColorStop(0.55, '#1a1c20');
+      dirtGrad.addColorStop(1, '#0e0f12');
+    } else if (theme === 'kursk') {
+      dirtGrad.addColorStop(0, '#8c724b');
+      dirtGrad.addColorStop(0.22, '#6e5736');
+      dirtGrad.addColorStop(0.55, '#4d3b23');
+      dirtGrad.addColorStop(1, '#2b2012');
+    } else if (theme === 'abbey') {
+      dirtGrad.addColorStop(0, '#6e7275');
+      dirtGrad.addColorStop(0.22, '#515559');
+      dirtGrad.addColorStop(0.55, '#383b3e');
+      dirtGrad.addColorStop(1, '#1f2124');
+    } else if (theme === 'dunkirk') {
+      dirtGrad.addColorStop(0, '#96876a');
+      dirtGrad.addColorStop(0.22, '#786a50');
+      dirtGrad.addColorStop(0.55, '#594d38');
+      dirtGrad.addColorStop(1, '#332b1e');
     } else {
       // Caen muddy battlefield
       dirtGrad.addColorStop(0, '#4c4335');

@@ -477,7 +477,7 @@ class GameUI {
       },
       '🔓 [測試] 已解鎖全部 16 兵種與全套 10 身理＋12 心理特質 x2！'
     );
-    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 30 關卡！');
+    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 45 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
     bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
     bindTesterBtn(
@@ -870,6 +870,11 @@ class GameUI {
       { left: '75.5%', top: '20.0%', short: '華沙' },
       { left: '42.0%', top: '30.5%', short: '市場花園' },
       { left: '30.5%', top: '82.0%', short: '瘟疫防線' },
+      { left: '88.0%', top: '86.0%', short: '硫磺島' },
+      { left: '14.5%', top: '16.5%', short: '不列顛' },
+      { left: '88.5%', top: '48.0%', short: '庫爾斯克' },
+      { left: '54.0%', top: '67.5%', short: '卡西諾' },
+      { left: '28.5%', top: '22.5%', short: '敦克爾克' },
     ];
 
     this.el.mapNodes.innerHTML = '';

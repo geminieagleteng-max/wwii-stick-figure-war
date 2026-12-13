@@ -3457,8 +3457,10 @@ class GameEngine {
           }
           continue;
         }
-        // 4. Entrenched: once inside a trench, hold position firmly!
-        if (traitMode === 'entrenched' && u.inTrench && s.stance !== 'retreat') {
+        // 4. Entrenched: hold position firmly in a trench ONLY when defending or when enemies are near firing range;
+        //    in attack stance, advance if the frontline has pushed far past this rear trench!
+        const enemyNearTrench = target && targetDist <= effectiveRange * 1.35;
+        if (traitMode === 'entrenched' && u.inTrench && s.stance !== 'retreat' && (s.stance === 'defend' || enemyNearTrench)) {
           u.facing = 1;
           u.isMoving = false;
           if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {

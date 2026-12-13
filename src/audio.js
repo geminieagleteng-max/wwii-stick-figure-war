@@ -7,21 +7,69 @@ class SoundManager {
     this.bgmMuted = false;
     this.bgmTimer = null;
     this.bgmStep = 0;
+    this.bgmTracks = [
+      { id: 'allied', name: '🎺 曲目 1：盟軍反攻進行曲', src: 'assets/bgm/march_allied_advance.wav' },
+      { id: 'iron', name: '🥁 曲目 2：鋼鐵前線突擊', src: 'assets/bgm/march_iron_front.wav' },
+    ];
+    this.bgmTrackIndex = 0;
+    this.bgmManualLock = false;
+    this.bgmAudio = null;
     this.pools = {};
     this.lastPlayed = {};
     this.initRealSfx();
+  }
+
+  getBGMTrackName() {
+    const t = this.bgmTracks[this.bgmTrackIndex] || this.bgmTracks[0];
+    return t ? t.name : '🎺 盟軍反攻進行曲';
+  }
+
+  cycleBGMTrack() {
+    this.bgmManualLock = true;
+    this.bgmTrackIndex = (this.bgmTrackIndex + 1) % this.bgmTracks.length;
+    this.bgmMuted = false;
+    this.stopBGM(false);
+    this.startBGM();
+    return this.getBGMTrackName();
   }
 
   toggleBGM() {
     this.bgmMuted = !this.bgmMuted;
     if (this.bgmMuted) {
       this.stopBGM();
+    } else {
+      this.startBGM();
     }
     return this.bgmMuted;
   }
 
-  startBGM() {
-    if (this.bgmMuted || this.muted || this.bgmTimer) return;
+  startBGM(theme = null) {
+    if (this.bgmMuted || this.muted) return;
+    if (theme && !this.bgmManualLock) {
+      const intenseThemes = new Set(['berlin', 'kursk', 'volcano', 'blitz', 'airraid', 'stalingrad', 'armor']);
+      this.bgmTrackIndex = intenseThemes.has(theme) ? 1 : 0;
+    }
+    const track = this.bgmTracks[this.bgmTrackIndex] || this.bgmTracks[0];
+    if (track && track.src) {
+      try {
+        if (this.bgmAudio && this.bgmAudio.dataset.trackId === track.id && !this.bgmAudio.paused) {
+          return;
+        }
+        if (this.bgmAudio) {
+          this.bgmAudio.pause();
+          this.bgmAudio.currentTime = 0;
+        }
+        const a = new Audio(track.src);
+        a.dataset.trackId = track.id;
+        a.loop = true;
+        a.volume = 0.3;
+        this.bgmAudio = a;
+        const p = a.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return;
+      } catch (_) {}
+    }
+    if (this.bgmTimer) return;
     const ctx = this.ensureCtx();
     if (!ctx) return;
 
@@ -70,12 +118,18 @@ class SoundManager {
     }, 145);
   }
 
-  stopBGM() {
+  stopBGM(stopAmb = true) {
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.pause();
+        this.bgmAudio.currentTime = 0;
+      } catch (_) {}
+    }
     if (this.bgmTimer) {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
-    this.stopAmbience();
+    if (stopAmb) this.stopAmbience();
   }
 
   startAmbience(theme = 'ruins') {

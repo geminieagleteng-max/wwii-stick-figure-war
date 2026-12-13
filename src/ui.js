@@ -195,6 +195,7 @@ class GameUI {
       btnCloseSettings: document.getElementById('btn-close-settings'),
       btnSetSfx: document.getElementById('btn-set-sfx'),
       btnSetBgm: document.getElementById('btn-set-bgm'),
+      btnSetBgmTrack: document.getElementById('btn-set-bgm-track'),
       testerActiveBadge: document.getElementById('tester-active-badge'),
       testerLockBox: document.getElementById('tester-lock-box'),
       testerKeyInput: document.getElementById('tester-key-input'),
@@ -457,6 +458,14 @@ class GameUI {
         const bgmOff = this.engine.sound.toggleBGM();
         if (this.el.btnBgm) this.el.btnBgm.textContent = bgmOff ? '🔕' : '🎵';
         this.syncSettingsUI();
+      });
+    }
+    if (this.el.btnSetBgmTrack) {
+      this.el.btnSetBgmTrack.addEventListener('click', () => {
+        const name = this.engine.sound.cycleBGMTrack();
+        if (this.el.btnBgm) this.el.btnBgm.textContent = '🎵';
+        this.syncSettingsUI();
+        this.showToast(`🎵 正在試聽：${name}`);
       });
     }
 
@@ -3082,6 +3091,9 @@ class GameUI {
     }
     if (this.el.btnSetBgm) {
       this.el.btnSetBgm.textContent = this.engine.sound.bgmMuted ? '🔕 已關閉' : '🎵 開啟中';
+    }
+    if (this.el.btnSetBgmTrack && typeof this.engine.sound.getBGMTrackName === 'function') {
+      this.el.btnSetBgmTrack.textContent = this.engine.sound.getBGMTrackName();
     }
     if (this.el.testerActiveBadge) {
       this.el.testerActiveBadge.classList.toggle('hidden', !this.testerMode);

@@ -901,7 +901,7 @@ class GameEngine {
     this.spawnUnit('engineer', 'enemy', cfg.ENEMY_BUNKER_X - 70);
 
     this.onStateChange('level_start', this.state);
-    this.sound.startBGM();
+    this.sound.startBGM(this.state.level.theme);
     this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
 
@@ -953,7 +953,7 @@ class GameEngine {
     this.spawnUnit('engineer', 'enemy', cfg.ENEMY_BUNKER_X - 70);
 
     this.onStateChange('level_start', this.state);
-    this.sound.startBGM();
+    this.sound.startBGM(this.state.level.theme);
     this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
   }
@@ -1035,7 +1035,7 @@ class GameEngine {
     this.setupTutorialDemo(ch);
     this.onStateChange('level_start', this.state);
     this.emitTutorialBanner();
-    this.sound.startBGM();
+    this.sound.startBGM(this.state.level.theme);
     this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
   }

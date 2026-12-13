@@ -2298,6 +2298,43 @@ class BattlefieldRenderer {
       ctx.restore();
     }
 
+    // Psychological Breakdown Aura Ring under feet (shows Panic Contagion radius or Berserk/Freeze state!)
+    if (isAlly && unit.breakdownState && unit.yOffset >= -6) {
+      ctx.save();
+      const bCol =
+        unit.breakdownState === 'berserk'
+          ? 'rgba(250, 204, 21, 0.65)'
+          : unit.breakdownState === 'panic'
+          ? 'rgba(239, 68, 68, 0.55)'
+          : unit.breakdownState === 'freeze'
+          ? 'rgba(168, 85, 247, 0.6)'
+          : 'rgba(56, 189, 248, 0.6)';
+      ctx.strokeStyle = bCol;
+      ctx.lineWidth = 2;
+      const pulse = 1 + Math.sin(time * 10) * 0.1;
+      const rx = unit.breakdownState === 'panic' ? 38 * pulse : 18 * pulse;
+      const ry = unit.breakdownState === 'panic' ? 9 * pulse : 5 * pulse;
+      ctx.setLineDash(unit.breakdownState === 'panic' ? [4, 3] : []);
+      ctx.beginPath();
+      ctx.ellipse(0, 2, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isAlly && (unit.stress || 0) >= 30 && (unit.stress || 0) <= 80 && unit.yOffset >= -6) {
+      // Subtle warm golden foothold glint indicating Yerkes-Dodson Sweet Spot (30-80) without HUD clutter!
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 13, 3.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle physical trembling jitter when approaching critical stress (>= 75)
+    if (isAlly && !unit.breakdownState && (unit.stress || 0) >= 75) {
+      ctx.translate(Math.sin(time * 52 + (unit.animSeed || 0)) * 1.45, 0);
+    }
+
     // Ground shadow
     if (unit.yOffset >= -6) {
       const shW = unit.physDef && unit.physDef.scaleX ? 12 * unit.physDef.scaleX : 12;
@@ -3031,9 +3068,9 @@ class BattlefieldRenderer {
       ctx.fill();
     }
 
-    // Dynamic Combat Stress micro-bar (Yerkes-Dodson Inverted-U indicator)
+    // Minimalist Stress Micro-Bar: only shown when near-critical (>=75), in breakdown, or controlled!
     const stVal = unit.stress || 0;
-    if (isAlly && (stVal >= 20 || unit.breakdownState)) {
+    if (isAlly && (stVal >= 75 || unit.breakdownState || isControlled)) {
       const sw = 26;
       const sy = uiTopY + 4.8;
       ctx.fillStyle = 'rgba(0,0,0,0.72)';
@@ -3043,7 +3080,8 @@ class BattlefieldRenderer {
       else if (unit.breakdownState === 'freeze') sCol = '#a855f7';
       else if (unit.breakdownState === 'panic') sCol = '#ef4444';
       else if (unit.breakdownState === 'cold_focus') sCol = '#38bdf8';
-      else if (stVal >= 72) sCol = '#f97316';
+      else if (stVal >= 80) sCol = '#ef4444';
+      else if (stVal >= 75) sCol = '#f97316';
       else if (stVal >= 30) sCol = '#facc15';
       ctx.fillStyle = sCol;
       ctx.fillRect(-sw / 2, sy, sw * Math.min(1, stVal / 100), 2.4);
@@ -3094,6 +3132,11 @@ class BattlefieldRenderer {
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(bLbl, 0, statusY - 2);
+    } else if (isAlly && !unit.breakdownState && stVal >= 78) {
+      ctx.fillStyle = stVal >= 88 ? '#f87171' : '#fb923c';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚠️臨界', 0, statusY - 2);
     } else if (unit.burnTimer > 0) {
       ctx.fillStyle = '#f97316';
       ctx.font = 'bold 10px sans-serif';

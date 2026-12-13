@@ -443,6 +443,25 @@ class SoundManager {
     }
   }
 
+  playBreakdown(state) {
+    if (this.muted) return;
+    if (state === 'berserk') {
+      // Heavy low brass war-roar + metallic punch
+      this.playTone(130, 195, 0.24, 'sawtooth', 0.09);
+      setTimeout(() => this.playTone(195, 260, 0.28, 'sawtooth', 0.08), 110);
+    } else if (state === 'panic') {
+      // Sharp anxious falling alarm chirp
+      this.playTone(720, 420, 0.14, 'triangle', 0.08);
+      setTimeout(() => this.playTone(640, 340, 0.18, 'triangle', 0.07), 120);
+    } else if (state === 'freeze') {
+      // Eerie quiet tinnitus ring (Thousand-Yard Stare)
+      this.playTone(1680, 1620, 0.42, 'sine', 0.045);
+    } else {
+      // Cold focus crisp chime
+      this.playTone(880, 1320, 0.18, 'sine', 0.06);
+    }
+  }
+
   playGachaReveal(rarity) {
     if (this.muted) return;
     if (rarity === 'SSR') {

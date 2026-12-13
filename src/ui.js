@@ -475,7 +475,7 @@ class GameUI {
         }
         this.engine.persistSave();
       },
-      '🔓 [測試] 已解鎖全部 19 兵種與全套 10 身理＋12 心理特質 x2！'
+      '🔓 [測試] 已解鎖全部 19 兵種與全套 16 身理＋12 心理特質 x2！'
     );
     bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 45 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
@@ -601,7 +601,7 @@ class GameUI {
           this.el.clinicResultStrip.style.borderColor = res.def.color;
           this.el.clinicResultStrip.innerHTML = `
             <div>
-              <strong style="color:${res.def.color};font-size:14px;">${res.def.icon} ${res.def.name} [${res.def.rarity}]</strong>
+              <strong style="color:${res.def.color};font-size:14px;">${res.def.icon} ${res.def.name} [${this.getFlagRarityLabel(res.def.rarity)}]</strong>
               <span style="font-size:11px;color:#fde047;margin-left:6px;">${res.isNew ? '🆕 首次檢出！' : `庫存 +1（共 ${res.ownedCount}）`}</span>
             </div>
             ${this.formatFlagPills(res.def)}
@@ -1270,7 +1270,7 @@ class GameUI {
       card.innerHTML = `
         <div class="enc-card-hdr">
           <div>
-            <div class="enc-card-title">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></div>
+            <div class="enc-card-title">${def.icon} ${def.name} <small style="color:${def.color};">[${this.getFlagRarityLabel(def.rarity)}]</small></div>
             <div class="enc-card-en">${def.enName || ''}</div>
           </div>
           <span class="enc-cat-tag">${meta.catLabel}</span>
@@ -1297,7 +1297,7 @@ class GameUI {
   openEncDetailModal(def, meta, owned) {
     if (!this.el.encDetailModal) return;
     if (this.el.encModalTitle) {
-      this.el.encModalTitle.innerHTML = `${def.icon} ${def.name} <small style="color:${def.color};font-size:14px;">[${def.rarity}]</small>`;
+      this.el.encModalTitle.innerHTML = `${def.icon} ${def.name} <small style="color:${def.color};font-size:14px;">[${this.getFlagRarityLabel(def.rarity)}]</small>`;
     }
     if (this.el.encModalSubtitle) {
       this.el.encModalSubtitle.textContent = `${def.enName || ''} • ${meta.catLabel}`;
@@ -1375,6 +1375,11 @@ class GameUI {
     this.renderTraitRecruitCenter();
   }
 
+  getFlagRarityLabel(rarity) {
+    const map = window.WWIIStick.FLAG_RARITY_LABELS || { R: '常見', SR: '罕見', SSR: '徵召特例' };
+    return map[rarity] || rarity;
+  }
+
   formatFlagPills(def) {
     if (!def) return '';
     const pills = [];
@@ -1391,7 +1396,13 @@ class GameUI {
     if (def.captureMult && def.captureMult !== 1) push(`🚩+${Math.round((def.captureMult - 1) * 100)}%`, true);
     if (def.spreadMult && def.spreadMult !== 1) push(`📐${def.spreadMult < 1 ? '準度+' : '散布+'}${Math.abs(Math.round((def.spreadMult - 1) * 100))}%`, def.spreadMult < 1);
     if (def.reloadMult && def.reloadMult !== 1) push(`🔄${def.reloadMult < 1 ? '' : '+'}${Math.round((def.reloadMult - 1) * 100)}%`, def.reloadMult < 1);
-    if (def.dmgTakenMult && def.dmgTakenMult > 1) push(`💔承傷+${Math.round((def.dmgTakenMult - 1) * 100)}%`, false);
+    if (def.dmgTakenMult && def.dmgTakenMult !== 1) push(def.dmgTakenMult < 1 ? `🛡️承傷${Math.round((def.dmgTakenMult - 1) * 100)}%` : `💔承傷+${Math.round((def.dmgTakenMult - 1) * 100)}%`, def.dmgTakenMult < 1);
+    if (def.stressGainMult && def.stressGainMult !== 1) push(`🧠增壓${def.stressGainMult > 1 ? '+' : ''}${Math.round((def.stressGainMult - 1) * 100)}%`, def.stressGainMult < 1);
+    if (def.stressDecayMult && def.stressDecayMult > 1) push(`🫁降壓+${Math.round((def.stressDecayMult - 1) * 100)}%`, true);
+    if (def.optimalBonusMult && def.optimalBonusMult > 1) push(`🚬甜區+${Math.round((def.optimalBonusMult - 1) * 100)}%`, true);
+    if (def.lowStressFireMult && def.lowStressFireMult < 1) push(`🚬低壓射速${Math.round((def.lowStressFireMult - 1) * 100)}%`, false);
+    if (def.noDamageStress) push('🧊受傷不增壓', true);
+    if (def.suppressMult && def.suppressMult < 1) push('🔇抗壓制+50%', true);
     if (def.immuneSuppress) push('🚫免壓制', true);
     if (def.immuneKnockback) push('🚫免擊退', true);
     if (def.aiMode === 'timid') push('💦殘血逃跑', false);
@@ -1416,7 +1427,7 @@ class GameUI {
       card.title = `＋${def.pros} | －${def.cons}`;
       card.innerHTML = `
         <div class="shop-flag-top">
-          <strong style="font-size:13.5px;">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></strong>
+          <strong style="font-size:13.5px;">${def.icon} ${def.name} <small style="color:${def.color};">[${this.getFlagRarityLabel(def.rarity)}]</small></strong>
           <span class="shop-flag-kind">${slot.kind === 'phys' ? '🧬 身理' : '🧠 心理'} • 庫${owned}</span>
         </div>
         ${this.formatFlagPills(def)}
@@ -1450,7 +1461,7 @@ class GameUI {
         card.title = `＋${def.pros} | －${def.cons}`;
         card.innerHTML = `
           <div class="trait-inv-hdr">
-            <span>${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></span>
+            <span>${def.icon} ${def.name} <small style="color:${def.color};">[${this.getFlagRarityLabel(def.rarity)}]</small></span>
             <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">${avail}/${owned}</span>
           </div>
           ${this.formatFlagPills(def)}
@@ -2599,12 +2610,12 @@ class GameUI {
       const lines = [];
       if (u.physDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${u.physDef.rarity}]</strong>${u.physIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${this.getFlagRarityLabel(u.physDef.rarity)}]</strong>${u.physIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       if (u.psychDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${u.psychDef.rarity}]</strong>${u.psychIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${this.getFlagRarityLabel(u.psychDef.rarity)}]</strong>${u.psychIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       flagsHtml = `<div class="uhc-flags">${lines.join('')}</div>`;

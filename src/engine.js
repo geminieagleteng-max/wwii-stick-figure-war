@@ -478,9 +478,9 @@ class GameEngine {
       fire: ['berserk', 'hypervigilance', 'acute_panic', 'fear_of_shame', 'desensitized'],
       eye: ['tunnel_vision', 'thousand_yard', 'fatalism', 'hypervigilance', 'battle_fatigue'],
       bond: ['unit_cohesion', 'altruism', 'kill_resistance', 'fear_of_shame', 'battle_fatigue'],
-      power: ['iron_body', 'brawny', 'fat', 'tall'],
-      agility: ['stamina', 'thin', 'short', 'limp'],
-      vision: ['eagle_eye', 'blind', 'tall', 'short'],
+      power: ['iron_body', 'brawny', 'fat', 'tall', 'pain_numb', 'trench_foot'],
+      agility: ['stamina', 'thin', 'short', 'limp', 'strong_lungs', 'heavy_smoker'],
+      vision: ['eagle_eye', 'blind', 'tall', 'short', 'insomnia', 'shell_deaf'],
     };
     const favored = new Set(biasMap[biasKey] || []);
 
@@ -524,13 +524,17 @@ class GameEngine {
     });
   }
 
-  addUnitStress(u, rawAmount) {
+  addUnitStress(u, rawAmount, source = 'general') {
     if (!u || u.type === 'tank' || u.faction !== 'ally' || u.hp <= 0) return;
+    if (source === 'damage' && u.physDef && u.physDef.noDamageStress) return;
     let amt = rawAmount;
     const pid = u.psychDef ? u.psychDef.id : null;
     if (amt > 0) {
       if (pid === 'fatalism' || pid === 'thousand_yard' || pid === 'desensitized') amt *= 0.62;
       else if (pid === 'acute_panic' || pid === 'hypervigilance') amt *= 1.25;
+      if (u.physDef && u.physDef.stressGainMult) amt *= u.physDef.stressGainMult;
+    } else if (amt < 0) {
+      if (u.physDef && u.physDef.stressDecayMult) amt *= u.physDef.stressDecayMult;
     }
     u.stress = Math.max(0, Math.min(100, (u.stress || 0) + amt));
     if (u.stress >= 100 && !u.breakdownState) {
@@ -541,13 +545,30 @@ class GameEngine {
   triggerStressBreakdown(u) {
     const pid = u.psychDef ? u.psychDef.id : null;
     u.bubbleCd = 0;
+    const emitBurst = (col) => {
+      if (!this.state.groundY) return;
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        this.state.particles.push({
+          x: u.x,
+          y: this.state.groundY + (u.zOffset || 24) - 24,
+          vx: Math.cos(ang) * (55 + Math.random() * 35),
+          vy: Math.sin(ang) * (45 + Math.random() * 25) - 25,
+          size: 3.6,
+          color: col,
+          life: 0.45,
+          maxLife: 0.45,
+        });
+      }
+    };
 
     if (pid === 'desensitized') {
-      // Swank & Marchand 2% exception: pre-desensitized veteran does not break down
       u.breakdownState = 'cold_focus';
       u.breakdownTimer = 4.0;
       u.stress = 62;
-      this.popTraitBubble(u, '🧊 毫無波動', '#facc15');
+      this.popTraitBubble(u, '🧊 毫無波動', '#38bdf8');
+      emitBurst('#38bdf8');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('cold_focus');
       return;
     }
 
@@ -556,25 +577,31 @@ class GameEngine {
         (a) => a.faction === 'ally' && a.id !== u.id && a.hp > 0 && Math.abs(a.x - u.x) <= 135
       ).length;
       if (nearbyAllies >= 2) {
-        // Primary group cohesion buffers breakdown!
         u.stress = 66;
         this.popTraitBubble(u, '🤝 兄弟挺住！', '#facc15');
+        emitBurst('#facc15');
         return;
       }
     }
 
     if (pid === 'berserk' || pid === 'fear_of_shame' || pid === 'altruism') {
       u.breakdownState = 'berserk';
-      u.breakdownTimer = 4.2;
+      u.breakdownTimer = 4.5;
       this.popTraitBubble(u, '⚡ 狂暴失控！！', '#facc15');
+      emitBurst('#facc15');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('berserk');
     } else if (pid === 'thousand_yard' || pid === 'battle_fatigue' || pid === 'fatalism') {
       u.breakdownState = 'freeze';
       u.breakdownTimer = 3.2;
       this.popTraitBubble(u, '😶 千碼凝視...', '#a855f7');
+      emitBurst('#a855f7');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('freeze');
     } else {
       u.breakdownState = 'panic';
       u.breakdownTimer = 3.8;
-      this.popTraitBubble(u, '💦 撐不住了！撤！', '#60a5fa');
+      this.popTraitBubble(u, '💦 撐不住了！撤！', '#ef4444');
+      emitBurst('#ef4444');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('panic');
     }
   }
 
@@ -595,29 +622,34 @@ class GameEngine {
       return { fireMult: 1.25, speedMult: 1.05, zone: 'optimal', label: '🧊 冷酷超頻' };
     }
 
-    // Yerkes-Dodson Inverted-U Curve!
+    // Yerkes-Dodson Inverted-U Curve (Widened 30-80 Sweet Spot for Tactical Temp Control!)
     const st = u.stress || 0;
+    const phys = u.physDef;
     if (st < 30) {
-      return { fireMult: 1.0, speedMult: 1.0, zone: 'calm', label: '平靜期' };
-    }
-    if (st < 72) {
-      // Smooth inverted-U parabola peaking at stress = 51 (+16% fire rate, +8% move speed)
-      const norm = 1 - Math.pow((st - 51) / 21, 2);
-      const peak = Math.max(0, norm);
       return {
-        fireMult: 1 + 0.16 * peak,
-        speedMult: 1 + 0.08 * peak,
-        zone: 'optimal',
-        label: '⚡ 最佳喚醒（倒U頂點）',
+        fireMult: phys && phys.lowStressFireMult ? phys.lowStressFireMult : 1.0,
+        speedMult: phys && phys.lowStressSpeedMult ? phys.lowStressSpeedMult : 1.0,
+        zone: 'calm',
+        label: phys && phys.lowStressFireMult ? '🚬 低壓菸癮發作' : '平靜期',
       };
     }
-    // Overload decline (72 -> 100)
-    const over = Math.min(1, (st - 72) / 28);
+    if (st <= 80) {
+      const norm = 1 - Math.pow((st - 55) / 25, 2);
+      const peak = Math.max(0.25, norm);
+      const bonusScale = phys && phys.optimalBonusMult ? phys.optimalBonusMult : 1.0;
+      return {
+        fireMult: 1 + 0.16 * peak * bonusScale,
+        speedMult: 1 + 0.08 * peak * bonusScale,
+        zone: 'optimal',
+        label: '⚡ 適當壓力甜區',
+      };
+    }
+    const over = Math.min(1, (st - 80) / 20);
     return {
       fireMult: 1 - 0.18 * over,
       speedMult: 1 - 0.1 * over,
       zone: 'overload',
-      label: '⚠️ 壓力過載衰退',
+      label: '⚠️ 臨界過載',
     };
   }
 
@@ -1582,6 +1614,14 @@ class GameEngine {
     this.state.units.push(unit);
     if (typeId === 'officer' && faction === 'ally') {
       this.sound.playWhistle();
+      // Active Heating: Officer charge whistle warms nearby calm recruits straight into the 30-80 sweet spot!
+      for (const ally of this.state.units) {
+        if (ally.faction === 'ally' && ally.type !== 'tank' && ally.id !== unit.id && Math.abs(ally.x - unit.x) <= 240) {
+          if ((ally.stress || 0) < 52) {
+            ally.stress = Math.min(55, (ally.stress || 0) + 22);
+          }
+        }
+      }
     }
     if (typeId === 'tank' && faction === 'ally' && !this.state.telegramSent.firstTank) {
       this.state.telegramSent.firstTank = true;
@@ -2517,9 +2557,19 @@ class GameEngine {
       if (u.faction === 'ally' && u.type !== 'tank') {
         if (u.breakdownTimer > 0) {
           u.breakdownTimer = Math.max(0, u.breakdownTimer - dt);
+          // Psychological Contagion: Panicking fleeing soldier radiates stress to nearby allies!
+          if (u.breakdownState === 'panic') {
+            for (const other of s.units) {
+              if (other.faction === 'ally' && other.id !== u.id && other.type !== 'tank' && !other.breakdownState) {
+                if (Math.abs(other.x - u.x) <= 82) {
+                  this.addUnitStress(other, 9.5 * dt, 'contagion');
+                }
+              }
+            }
+          }
           if (u.breakdownTimer <= 0) {
             u.breakdownState = null;
-            u.stress = 58; // Recover back into active zone after acute episode
+            u.stress = 58; // Recover back into active sweet spot after acute episode
           }
         } else {
           let stressRate = s.level && s.level.plagueRate ? s.level.plagueRate : 0;
@@ -3840,6 +3890,17 @@ class GameEngine {
       }
     }
 
+    // Friendly artillery/mortar shockwave Active Heating: pushes calm nearby allies into the 30-80 sweet spot
+    if (p.faction === 'ally' && (p.type === 'artillery' || p.type === 'shell')) {
+      for (const ally of s.units) {
+        if (ally.faction === 'ally' && ally.type !== 'tank' && Math.abs(ally.x - p.x) <= p.splashRadius + 85) {
+          if ((ally.stress || 0) < 56) {
+            ally.stress = Math.min(60, (ally.stress || 0) + 14);
+          }
+        }
+      }
+    }
+
     if (!isNeutral && Math.abs(enemyBunker.x - p.x) <= p.splashRadius + 55) {
       this.applyDamageToBunker(enemyBunker, p.damage, p.antiArmorMult, p.attackerType || null);
     }
@@ -3923,7 +3984,8 @@ class GameEngine {
       }
     }
     if (suppression > 0 && !unit.isArmored && !unit.immuneSuppress) {
-      unit.suppressedTimer = Math.max(unit.suppressedTimer || 0, suppression);
+      const supDur = unit.physDef && unit.physDef.suppressMult ? suppression * unit.physDef.suppressMult : suppression;
+      unit.suppressedTimer = Math.max(unit.suppressedTimer || 0, supDur);
     }
     if (unit.flagDmgTakenMult) {
       dmg *= unit.flagDmgTakenMult;
@@ -3957,7 +4019,9 @@ class GameEngine {
       }
     }
     if (unit.faction === 'ally' && unit.type !== 'tank') {
-      this.addUnitStress(unit, isExplosive ? 18 : 9);
+      const isPsychWeapon = attackerType === 'mg' || attackerType === 'mortar' || attackerType === 'flamethrower';
+      const stressHit = isExplosive ? (isPsychWeapon ? 22 : 17) : isPsychWeapon ? 14 : 9;
+      this.addUnitStress(unit, stressHit, 'damage');
     }
     unit.hitFlash = 0.08;
     unit.hitAnim = 1.0;

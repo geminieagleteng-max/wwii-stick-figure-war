@@ -4400,3 +4400,247 @@ body {
   border: 1px dashed rgba(212, 166, 74, 0.45);
   font-family: var(--font-mono);
 }
+
+
+/* ============================================================================
+   WAVE 2 UI ART OVERHAUL — STYLE B: CLASSIFIED DOSSIER HQ, MAP, BARRACKS & ENC
+   ============================================================================ */
+
+/* === PHASE 3: TITLE HQ CLASSIFIED COMMAND FOLDER === */
+.title-center {
+  position: relative;
+  background:
+    radial-gradient(circle at top center, rgba(235, 214, 165, 0.09), transparent 58%),
+    linear-gradient(180deg, rgba(30, 27, 21, 0.94) 0%, rgba(19, 18, 14, 0.96) 100%) !important;
+  border: 2px solid #7d673b !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 4px rgba(212, 166, 74, 0.1),
+    inset 0 1px 0 rgba(255, 240, 200, 0.2) !important;
+}
+
+.title-center::before {
+  content: "CLASSIFIED // 1944";
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-family: var(--font-stencil);
+  font-size: 11px;
+  letter-spacing: 1.8px;
+  color: rgba(185, 28, 28, 0.72);
+  border: 1.5px solid rgba(185, 28, 28, 0.58);
+  padding: 2px 8px;
+  border-radius: 3px;
+  transform: rotate(5deg);
+  pointer-events: none;
+}
+
+.title-center .eyebrow {
+  font-family: var(--font-mono);
+  letter-spacing: 2.2px;
+  color: var(--brass-bright);
+}
+
+.hq-title {
+  letter-spacing: 2px;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+}
+
+.hq-btn-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #e5ba5c 0%, #b58328 100%) !important;
+  border: 1.5px solid #fae09e !important;
+  box-shadow: 0 6px 20px rgba(212, 166, 74, 0.3), inset 0 1px 0 rgba(255, 252, 235, 0.55) !important;
+}
+.hq-btn-hero::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+}
+.hq-btn-hero:hover::after {
+  left: 130%;
+}
+
+.hq-tile {
+  background: linear-gradient(180deg, #27251e 0%, #191813 100%) !important;
+  border: 1px solid #594c31 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+.hq-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-bright) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(212, 166, 74, 0.18) !important;
+}
+
+.dock-pill {
+  background: linear-gradient(180deg, #22231c 0%, #161712 100%) !important;
+  border: 1px solid #494433 !important;
+  font-family: var(--font-sans);
+}
+.dock-pill:hover {
+  border-color: var(--brass) !important;
+}
+
+/* === PHASE 3B: EUROPEAN CAMPAIGN MAP & OPERATIONAL BRIEFING DOSSIER === */
+.hq-top-bar {
+  background: linear-gradient(180deg, #25221b 0%, #181611 100%) !important;
+  border-bottom: 2px solid #6b5832 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.hq-bar-title {
+  font-family: var(--font-stencil);
+  letter-spacing: 1.5px;
+  color: var(--brass-bright);
+}
+
+.dossier-panel {
+  position: relative;
+  background:
+    radial-gradient(circle at top right, rgba(238, 222, 184, 0.1), transparent 55%),
+    linear-gradient(180deg, #2a251d 0%, #1b1812 100%) !important;
+  border: 2px solid #7c673c !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(212, 166, 74, 0.08) !important;
+}
+
+.dossier-stamp {
+  font-family: var(--font-stencil) !important;
+  color: #f87171 !important;
+  border: 1.5px solid rgba(239, 68, 68, 0.7) !important;
+  background: rgba(185, 28, 28, 0.12) !important;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 3px;
+  transform: rotate(-1.5deg);
+}
+
+.dossier-tag {
+  font-family: var(--font-mono) !important;
+  letter-spacing: 1.8px;
+}
+
+.dossier-intel-box {
+  background: rgba(15, 13, 9, 0.68) !important;
+  border: 1px dashed rgba(212, 166, 74, 0.42) !important;
+}
+
+.campaign-card {
+  background: linear-gradient(180deg, #26231c 0%, #1a1813 100%) !important;
+  border: 1px solid #4c4330 !important;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+.campaign-card:hover:not(.locked) {
+  transform: translateY(-2px);
+  border-color: var(--brass) !important;
+}
+.campaign-card.selected {
+  border: 1.5px solid var(--brass-bright) !important;
+  background: linear-gradient(180deg, #332c1e 0%, #211c13 100%) !important;
+  box-shadow: 0 0 0 1px rgba(242, 201, 107, 0.35), 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* === PHASE 4: VETERAN BARRACKS 2x3 MEDICAL & PSYCH DOSSIER + YERKES-DODSON STRIP === */
+.barracks-inspector,
+.barracks-roster-panel {
+  background: linear-gradient(180deg, #25221b 0%, #171510 100%) !important;
+  border: 1.5px solid #635332 !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+}
+
+.barracks-trait-section {
+  background:
+    linear-gradient(180deg, rgba(46, 39, 28, 0.78) 0%, rgba(26, 22, 16, 0.88) 100%) !important;
+  border: 1px solid #7a663c !important;
+  border-left: 4px solid var(--brass) !important;
+  border-radius: 8px;
+  padding: 12px 14px !important;
+}
+
+.yd-curve-mini {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin: 8px 0 10px;
+  padding: 4px;
+  background: rgba(12, 11, 8, 0.72);
+  border: 1px dashed rgba(212, 166, 74, 0.35);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.yd-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+.yd-calm {
+  flex: 1;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+.yd-sweet {
+  flex: 2.2;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.18), rgba(250, 204, 21, 0.3), rgba(250, 204, 21, 0.18));
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+}
+.yd-over {
+  flex: 1.3;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.48);
+  color: #fca5a5;
+}
+
+/* === PHASE 4B: PSYCHOLOGY ENCYCLOPEDIA & DETAIL DOSSIER MODAL === */
+.enc-hero-card {
+  background:
+    linear-gradient(135deg, rgba(240, 224, 186, 0.1) 0%, rgba(28, 24, 18, 0.92) 60%) !important;
+  border: 1.5px solid #806a3d !important;
+  border-left: 5px solid var(--stamp-red) !important;
+}
+
+.enc-trait-card {
+  background: linear-gradient(180deg, #27231b 0%, #191712 100%) !important;
+  border: 1px solid #4f4531 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+.enc-trait-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass-bright) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 12px rgba(212, 166, 74, 0.16);
+}
+
+.enc-detail-card {
+  background:
+    radial-gradient(circle at top right, rgba(242, 226, 188, 0.12), transparent 55%),
+    linear-gradient(180deg, #2b251c 0%, #191611 100%) !important;
+  border: 2px solid #8a7242 !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.82), inset 0 0 0 4px rgba(212, 166, 74, 0.1) !important;
+  animation: dossierOpen 0.22s ease-out;
+}
+
+@keyframes dossierOpen {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 720px) {
+  .yd-curve-mini {
+    flex-direction: column;
+  }
+}

@@ -35,6 +35,7 @@ class BattlefieldRenderer {
 
     this.drawGround(ctx, groundY, height, theme);
     this.drawMudZone(ctx, groundY, state.level);
+    this.drawSpecialTerrains(ctx, groundY, state.level, state.time, state.cameraX, width);
     this.drawDynamicCraters(ctx, groundY, state.craters, state.cameraX, width);
     this.drawTrenchesBack(ctx, groundY, state.trenches);
     this.drawFlags(ctx, groundY, state.flags, state.time, state.level);
@@ -828,6 +829,73 @@ class BattlefieldRenderer {
     ctx.setLineDash([8, 6]);
     ctx.strokeRect(minX, groundY + 4, maxX - minX, 78);
     ctx.restore();
+  }
+
+  drawSpecialTerrains(ctx, groundY, level, time, cameraX, width) {
+    if (!level) return;
+
+    // 1. Tactical Shell Crater Fields (25% light-arms cover + slight slow)
+    if (Array.isArray(level.craterFields)) {
+      for (const cx of level.craterFields) {
+        if (cx < cameraX - 100 || cx > cameraX + width + 100) continue;
+        ctx.save();
+        ctx.fillStyle = '#17130f';
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY + 40, 56, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#6e5e48';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY + 37, 58, 20, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 2. Hazard Zones (Toxic Plague Pools or Glowing Volcanic Lava Fissures)
+    if (Array.isArray(level.hazardZones)) {
+      for (const hz of level.hazardZones) {
+        if (hz.x < cameraX - 120 || hz.x > cameraX + width + 120) continue;
+        const isLava = hz.kind === 'lava';
+        const pulse = 0.72 + Math.sin(time * 4.5 + hz.x) * 0.25;
+        ctx.save();
+        ctx.fillStyle = isLava
+          ? `rgba(234, 88, 12, ${(0.45 * pulse).toFixed(2)})`
+          : `rgba(101, 163, 13, ${(0.42 * pulse).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(hz.x, groundY + 42, hz.halfWidth || 70, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isLava ? '#fb923c' : '#a3e635';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 3. Anti-Tank Steel Hedgehogs (Coastal / Bridgehead / Kursk Tank Obstacles)
+    if (Array.isArray(level.hedgehogs)) {
+      for (const hx of level.hedgehogs) {
+        if (hx < cameraX - 80 || hx > cameraX + width + 80) continue;
+        for (const off of [-18, 18]) {
+          const px = hx + off;
+          const py = groundY + 38 + (off > 0 ? 12 : -4);
+          ctx.save();
+          ctx.strokeStyle = '#25292d';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px - 14, py + 6);
+          ctx.lineTo(px + 14, py - 20);
+          ctx.moveTo(px + 14, py + 6);
+          ctx.lineTo(px - 14, py - 20);
+          ctx.moveTo(px, py + 8);
+          ctx.lineTo(px, py - 22);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
   }
 
   drawLowWalls(ctx, groundY, walls, cameraX, width) {

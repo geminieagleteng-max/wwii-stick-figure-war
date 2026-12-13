@@ -2424,6 +2424,17 @@ class GameEngine {
             stressRate += 1.8;
             u.hp = Math.max(1, u.hp - 2.0 * dt);
           }
+          if (s.level && Array.isArray(s.level.hazardZones) && u.yOffset >= -2) {
+            for (const hz of s.level.hazardZones) {
+              if (Math.abs(u.x - hz.x) <= (hz.halfWidth || 70)) {
+                if (hz.kind === 'toxic') stressRate += 5.0;
+                else if (hz.kind === 'lava') {
+                  stressRate += 3.5;
+                  u.hp = Math.max(1, u.hp - 4.0 * dt);
+                }
+              }
+            }
+          }
           if (u.suppressedTimer > 0) stressRate += 13;
           if (s.blizzardActive || s.sandstormActive) stressRate += 2.2;
           if (u.inTrench || u.inLowWall) stressRate -= 6.5;
@@ -2443,9 +2454,22 @@ class GameEngine {
         stressPerf.fireMult;
       u.attackTimer = Math.max(0, u.attackTimer - dt * fireRateMult);
 
-      // Terrain speed modifiers (soft sand, rubble, snow, Rhine riverbank mud, desert sandstorm)
+      // Terrain speed modifiers (soft sand, rubble, snow, mud, hedgehogs, craters, hazards)
       let terrainSpeedMult = u.type === 'tank' ? s.level.tankSpeedMult || 1 : s.level.infantrySpeedMult || 1;
       if (s.sandstormActive) {
+        terrainSpeedMult *= 0.85;
+      }
+      if (u.type === 'tank' && Array.isArray(s.level.hedgehogs)) {
+        if (s.level.hedgehogs.some((hx) => Math.abs(u.x - hx) <= 42)) {
+          terrainSpeedMult *= 0.55;
+        }
+      }
+      u.inCrater =
+        u.type !== 'tank' &&
+        u.yOffset >= -2 &&
+        Array.isArray(s.level.craterFields) &&
+        s.level.craterFields.some((cx) => Math.abs(u.x - cx) <= 56);
+      if (u.inCrater) {
         terrainSpeedMult *= 0.85;
       }
       if (u.type !== 'tank' && s.level.mudZone && !u.inTrench) {
@@ -3718,13 +3742,15 @@ class GameEngine {
     if (unit.inSmoke && !isExplosive) {
       dmg *= 0.45; // 55% small-arms damage reduction inside tactical smoke screen!
     }
-    if ((unit.inTrench || unit.inLowWall) && !isExplosive) {
+    if ((unit.inTrench || unit.inLowWall || unit.inCrater) && !isExplosive) {
       let reduction =
         unit.vetSpec2 === 't2_ghost_step'
           ? 0.65
           : unit.inTrench
           ? window.WWIIStick.CONFIG.TRENCH_COVER_REDUCTION
-          : 0.3;
+          : unit.inLowWall
+          ? 0.3
+          : 0.25;
       if (unit.flagCoverBonus) {
         reduction = Math.max(0.05, Math.min(0.75, reduction + unit.flagCoverBonus));
       }

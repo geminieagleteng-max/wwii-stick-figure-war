@@ -1267,14 +1267,29 @@ class GameEngine {
       if (pool.phys.length > 0) {
         const pid = pool.phys[Math.floor(Math.random() * pool.phys.length)];
         unit.physDef = (window.WWIIStick.PHYS_FLAGS || {})[pid] || null;
-        applyFlagStats(unit.physDef);
+      } else {
+        // Option A: Unscreened native conscript gets a random basic (R-tier) physical trait!
+        const rPhys = Object.values(window.WWIIStick.PHYS_FLAGS || {}).filter((f) => f.rarity === 'R');
+        if (rPhys.length > 0) {
+          unit.physDef = rPhys[Math.floor(Math.random() * rPhys.length)];
+          unit.physIsNative = true;
+        }
       }
+      applyFlagStats(unit.physDef);
+
       if (pool.psych.length > 0) {
         const psyId = pool.psych[Math.floor(Math.random() * pool.psych.length)];
         unit.psychDef = (window.WWIIStick.PSYCH_FLAGS || {})[psyId] || null;
-        unit.traitDef = unit.psychDef;
-        applyFlagStats(unit.psychDef);
+      } else {
+        // Option A: Unscreened native conscript gets a random basic (R-tier) psychological trait!
+        const rPsych = Object.values(window.WWIIStick.PSYCH_FLAGS || {}).filter((f) => f.rarity === 'R');
+        if (rPsych.length > 0) {
+          unit.psychDef = rPsych[Math.floor(Math.random() * rPsych.length)];
+          unit.psychIsNative = true;
+        }
       }
+      unit.traitDef = unit.psychDef;
+      applyFlagStats(unit.psychDef);
 
       // Brief comic tag showing this individual soldier's randomized (1 Phys + 1 Psych) combo!
       if ((unit.physDef || unit.psychDef) && this.state.groundY) {

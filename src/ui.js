@@ -2437,7 +2437,7 @@ class GameUI {
             grid.appendChild(btn);
           }
           if (!anyOwned) {
-            grid.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">尚無庫存，請至「🎫 盟軍徵兵處 → 🛒 身心特質商店」刷新購買！</span>`;
+            grid.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">未裝配時出兵將「原生隨機」基礎 R 特質；可至「🎫 盟軍徵兵處 → 🦋 軍醫精神鑑定所」篩選鎖定！</span>`;
           }
           this.el.barracksFlagDesk.appendChild(row);
         };
@@ -2547,12 +2547,12 @@ class GameUI {
       const lines = [];
       if (u.physDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${u.physDef.rarity}]</strong></div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${u.physDef.rarity}]</strong>${u.physIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       if (u.psychDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${u.psychDef.rarity}]</strong></div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${u.psychDef.rarity}]</strong>${u.psychIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       flagsHtml = `<div class="uhc-flags">${lines.join('')}</div>`;

@@ -2145,3 +2145,50 @@ window.WWIIStick.ENDLESS_MUTATORS = [
   { id: 'plague', label: '☣️ 戰地毒霧', desc: '毒氣籠罩前線，雙方壓力隨時間持續上升。' },
   { id: 'partisans', label: '🤝 游擊隊馳援', desc: '當地抗戰游擊隊每波免費派遣 2 名志願步兵加入戰線！' },
 ];
+
+// Collectible Historical Unit Skins (Scheme 1: Pure Cosmetics + Bespoke Animations & VFX)
+// Rarity colors strictly obey Art Invariants: R = #60a5fa, SR = #a855f7, SSR = #facc15
+window.WWIIStick.UNIT_SKINS = {
+  ija_elite: {
+    id: 'ija_elite',
+    unitId: 'rifleman',
+    name: '日軍甲種步兵',
+    subtitle: '帝國精銳師團 • 三八式步槍 × 九八式軍刀',
+    icon: '⚔️',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【獨立雙武器動畫】九〇式鋼盔金星徽＋物理擺動防暑垂布、土黃九八式軍服、胸前雙彈藥盒與卷腳絆。遠程舉「三八式步槍」演出拉栓退殼動作；近戰收槍上背，雙手拔出腰際武士刀砍出銀白半月刀光！',
+    tags: ['三八式拉栓動畫', '近戰拔刀斬擊弧光', '物理垂布鋼盔'],
+  },
+  white_death: {
+    id: 'white_death',
+    unitId: 'sniper',
+    name: '芬蘭白色死神',
+    subtitle: '冬季戰爭傳奇 • 無鏡 M/28-30 機械照門',
+    icon: '❄️',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【獨立雪地伏擊動畫】全白連帽偽裝斗篷與針織面罩、無狙擊鏡莫辛-納甘機械照門步槍、微呼冷霧。射擊時深伏掩蔽且幾乎無槍口火光（改為雪霧噴濺），暴擊綻放冰藍寒光！',
+    tags: ['雪地深伏掩蔽', '無火光雪霧射擊', '冰藍暴擊寒光'],
+  },
+  soviet_ppsh: {
+    id: 'soviet_ppsh',
+    unitId: 'assault',
+    name: '蘇聯紅軍近衛衝鋒手',
+    subtitle: '史達林格勒近衛師 • PPSh-41 波波沙彈鼓',
+    icon: '⭐',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【獨立波波沙掃射動畫】紅星毛皮雷鋒帽（Ushanka）、絎縫厚棉襖與備用圓彈鼓。衝鋒採腰際連發掃射高頻噴火，換彈演出「拆下 71 發圓彈鼓 ➔ 拍上新彈鼓」專屬動作！',
+    tags: ['PPSh-41 圓彈鼓', '腰際掃射動作', '拆裝彈鼓換彈'],
+  },
+};
+
+window.WWIIStick.SKIN_GACHA_CONFIG = {
+  singleCost: 3,
+  multiCost: 13,
+  multiCount: 5,
+  pityThreshold: 15, // 15-pull hard pity guarantees an unowned SSR skin!
+  skinBaseRate: 0.12, // 12% base chance per pull for a Collectible Skin
+  dupRefundMedals: 8,
+};

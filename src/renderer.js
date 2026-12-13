@@ -89,6 +89,9 @@ class BattlefieldRenderer {
     this.drawProjectiles(ctx, state.projectiles);
     this.drawSupportEffects(ctx, groundY, state);
     this.drawParticles(ctx, state.particles);
+    if (window.WWIIStick.SkinRenderer && state.slashArcs) {
+      window.WWIIStick.SkinRenderer.drawSlashArcs(ctx, state.slashArcs);
+    }
     this.drawFloatingTexts(ctx, state.floatingTexts);
 
     if (state.artilleryMarkers.length > 0) {
@@ -2939,7 +2942,11 @@ class BattlefieldRenderer {
     }
 
     // WWII Helmet / Officer Cap / Medic Helmet + Specialization Headgear
+    // (Skipped when a Collectible Skin provides its own bespoke historical headgear!)
+    const skinRenderer = window.WWIIStick.SkinRenderer;
+    const hasCustomHelmet = !!(unit.skinId && skinRenderer && skinRenderer.replacesHelmet(unit.skinId));
     ctx.save();
+    if (!hasCustomHelmet) {
     ctx.translate(headX, headY - 2);
     ctx.rotate(torsoLean - dir * hitAnim * 0.25);
     if (unit.type === 'officer') {
@@ -3078,6 +3085,7 @@ class BattlefieldRenderer {
         ctx.fillRect(dir > 0 ? 1 : -5, -2.9, 4, 2.6);
       }
     }
+    }
     ctx.restore();
 
     // Deployed mortar tube in front when mortar unit is stationary
@@ -3129,8 +3137,32 @@ class BattlefieldRenderer {
       ctx.restore();
     }
 
-    // Arms + Distinct WWII Weapon Silhouette
-    this.drawWeapon(ctx, unit, shoulderX, shoulderY, dir, recoil, shootAnim, hitAnim, isParachuting, blackCol);
+    // Collectible Historical Skin Uniform Overlay + Bespoke Weapons & Animations
+    const skinPose = {
+      hipX,
+      hipY,
+      shoulderX,
+      shoulderY,
+      headX,
+      headY,
+      dir,
+      time,
+      isMoving: !!unit.isMoving,
+      runPhase,
+      recoil,
+      shootAnim,
+      hitAnim,
+      blackCol,
+    };
+    if (unit.skinId && skinRenderer) {
+      skinRenderer.drawUniformOverlay(ctx, unit, skinPose);
+    }
+
+    // Arms + Distinct WWII Weapon Silhouette (Bespoke Skin Weapon overrides default!)
+    const handledBySkin = !!(unit.skinId && skinRenderer && skinRenderer.drawSkinWeapon(ctx, this, unit, skinPose));
+    if (!handledBySkin) {
+      this.drawWeapon(ctx, unit, shoulderX, shoulderY, dir, recoil, shootAnim, hitAnim, isParachuting, blackCol);
+    }
 
     // Subtle faction dot, HP bar, Stress bar & micro reload bar above head
     const uiTopY = headY - 17;

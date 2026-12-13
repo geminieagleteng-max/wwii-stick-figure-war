@@ -66,6 +66,11 @@ class GameEngine {
       upgradePoints: p.upgradePoints || 0,
       medals: p.medals !== undefined ? p.medals : 2,
       pityCounter: p.pityCounter || 0,
+      skinPityCounter: p.skinPityCounter || 0,
+      unlockedSkins: Array.isArray(p.unlockedSkins)
+        ? p.unlockedSkins.filter((sid) => !!(window.WWIIStick.UNIT_SKINS && window.WWIIStick.UNIT_SKINS[sid]))
+        : [],
+      equippedSkins: p.equippedSkins && typeof p.equippedSkins === 'object' ? Object.assign({}, p.equippedSkins) : {},
       unlockedUnits,
       upgrades: Object.assign(
         { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
@@ -155,7 +160,107 @@ class GameEngine {
 
   testerUnlockAllUnits() {
     this.saveData.unlockedUnits = Object.keys(window.WWIIStick.UNIT_TYPES);
+    this.saveData.unlockedSkins = Object.keys(window.WWIIStick.UNIT_SKINS || {});
     this.persistSave();
+  }
+
+  getEquippedSkin(unitId) {
+    const eq = (this.saveData && this.saveData.equippedSkins) || {};
+    const sid = eq[unitId] || null;
+    if (sid && (this.saveData.unlockedSkins || []).includes(sid)) return sid;
+    return null;
+  }
+
+  equipSkin(unitId, skinId) {
+    if (!this.saveData.equippedSkins) this.saveData.equippedSkins = {};
+    if (!skinId) {
+      delete this.saveData.equippedSkins[unitId];
+      this.persistSave();
+      return true;
+    }
+    const def = window.WWIIStick.UNIT_SKINS && window.WWIIStick.UNIT_SKINS[skinId];
+    if (!def || def.unitId !== unitId) return false;
+    if (!(this.saveData.unlockedSkins || []).includes(skinId)) return false;
+    this.saveData.equippedSkins[unitId] = skinId;
+    this.persistSave();
+    return true;
+  }
+
+  rollSkinGacha(isMulti = false) {
+    const cfg = window.WWIIStick.SKIN_GACHA_CONFIG;
+    const skinsMap = window.WWIIStick.UNIT_SKINS || {};
+    const allSkinIds = Object.keys(skinsMap);
+    const drawCount = isMulti ? cfg.multiCount : 1;
+    const cost = isMulti ? cfg.multiCost : cfg.singleCost;
+
+    if ((this.saveData.medals || 0) < cost) {
+      return { ok: false, error: `戰功勳章不足（需要 ${cost} 枚勳章）！` };
+    }
+    this.saveData.medals -= cost;
+    if (!Array.isArray(this.saveData.unlockedSkins)) this.saveData.unlockedSkins = [];
+
+    const results = [];
+    for (let i = 0; i < drawCount; i++) {
+      this.saveData.skinPityCounter = (this.saveData.skinPityCounter || 0) + 1;
+      const hitPity = this.saveData.skinPityCounter >= cfg.pityThreshold;
+      const gotSkin = hitPity || Math.random() < cfg.skinBaseRate;
+
+      if (gotSkin && allSkinIds.length > 0) {
+        this.saveData.skinPityCounter = 0;
+        const unowned = allSkinIds.filter((sid) => !this.saveData.unlockedSkins.includes(sid));
+        const pickedId =
+          unowned.length > 0
+            ? unowned[Math.floor(Math.random() * unowned.length)]
+            : allSkinIds[Math.floor(Math.random() * allSkinIds.length)];
+        const skinDef = skinsMap[pickedId];
+        const isNew = !this.saveData.unlockedSkins.includes(pickedId);
+        if (isNew) {
+          this.saveData.unlockedSkins.push(pickedId);
+          // Auto-equip newly won skin if no skin is equipped on that unit yet!
+          if (!this.saveData.equippedSkins[skinDef.unitId]) {
+            this.saveData.equippedSkins[skinDef.unitId] = pickedId;
+          }
+        } else {
+          this.saveData.medals += cfg.dupRefundMedals;
+        }
+        results.push({
+          kind: 'skin',
+          skinId: pickedId,
+          unitId: skinDef.unitId,
+          name: skinDef.name,
+          icon: skinDef.icon,
+          rarity: 'SSR',
+          color: '#facc15',
+          isNew,
+          refundMedals: isNew ? 0 : cfg.dupRefundMedals,
+        });
+      } else {
+        // Consolation military supply drop (Upgrade Points or Medal Rebate)
+        const isSrSupply = Math.random() < 0.28;
+        if (isSrSupply) {
+          this.saveData.upgradePoints = (this.saveData.upgradePoints || 0) + 2;
+          results.push({
+            kind: 'supply',
+            name: '精銳軍備箱 (+2 點數)',
+            icon: '📦',
+            rarity: 'SR',
+            color: '#a855f7',
+          });
+        } else {
+          this.saveData.upgradePoints = (this.saveData.upgradePoints || 0) + 1;
+          results.push({
+            kind: 'supply',
+            name: '前線補給包 (+1 點數)',
+            icon: '🎒',
+            rarity: 'R',
+            color: '#60a5fa',
+          });
+        }
+      }
+    }
+
+    this.persistSave();
+    return { ok: true, results, pity: this.saveData.skinPityCounter };
   }
 
   testerUnlockAllStages() {
@@ -1038,6 +1143,7 @@ class GameEngine {
       craters: [],
       projectiles: [],
       particles: [],
+      slashArcs: [],
       floatingTexts: [],
       artilleryMarkers: [],
       smokeZones: [],
@@ -1861,6 +1967,10 @@ class GameEngine {
       vetRank,
       vetSpec,
       vetSpec2,
+      skinId: faction === 'ally' ? this.getEquippedSkin(typeId) : null,
+      katanaSlashAnim: 0,
+      katanaDrawnTimer: 0,
+      boltAnim: 0,
       immuneSuppress: false,
       selfRegenTimer: 4,
       moraleDmgMult: 1,
@@ -3063,6 +3173,9 @@ class GameEngine {
       u.shootAnim = Math.max(0, u.shootAnim - dt * 3.6);
       u.hitAnim = Math.max(0, u.hitAnim - dt * 3.2);
       u.bayonetAnim = Math.max(0, u.bayonetAnim - dt * 3.8);
+      u.katanaSlashAnim = Math.max(0, (u.katanaSlashAnim || 0) - dt * 4.2);
+      u.katanaDrawnTimer = Math.max(0, (u.katanaDrawnTimer || 0) - dt);
+      u.boltAnim = Math.max(0, (u.boltAnim || 0) - dt * 2.1);
       u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
       u.markedTimer = Math.max(0, (u.markedTimer || 0) - dt);
       u.smokeVeilTimer = Math.max(0, (u.smokeVeilTimer || 0) - dt);
@@ -4152,7 +4265,23 @@ class GameEngine {
         u.attackTimer = 0.65 * (isManual ? 0.8 : 1);
         u.bayonetAnim = 1.0;
         u.x += u.facing * 6;
-        this.sound.playBayonet();
+        if (u.skinId === 'ija_elite') {
+          u.katanaSlashAnim = 1.0;
+          u.katanaDrawnTimer = 2.4;
+          if (this.sound && this.sound.playKatanaSlash) this.sound.playKatanaSlash();
+          else this.sound.playBayonet();
+          if (s.slashArcs) {
+            s.slashArcs.push({
+              x: u.x + u.facing * 26,
+              y: s.groundY + u.zOffset - 28,
+              facing: u.facing,
+              life: 0.24,
+              maxLife: 0.24,
+            });
+          }
+        } else {
+          this.sound.playBayonet();
+        }
         const bayDmg = 34 * (isCharge ? 1.65 : 1) * (isManual ? 1.2 : 1);
         const bayKnock = (isCharge ? 95 : 55) * u.facing;
         this.applyDamageToUnit(bayonetTarget, bayDmg, 1, bayKnock, false, false, 0, attackerType, u.id);
@@ -4205,8 +4334,26 @@ class GameEngine {
     }
 
     u.attackTimer = u.attackCooldown * cdMult;
-    u.fireFlash = 0.12;
+    u.fireFlash = u.skinId === 'white_death' ? 0.025 : 0.12;
     u.shootAnim = 1.0;
+    if (u.skinId === 'ija_elite') {
+      u.boltAnim = 1.0;
+      u.katanaDrawnTimer = 0; // Sheathe katana immediately when switching to Type 38 Arisaka rifle!
+    } else if (u.skinId === 'white_death') {
+      // Simo Hayha snow-packing technique: subtle snow mist puff instead of bright muzzle flash
+      for (let k = 0; k < 4; k++) {
+        s.particles.push({
+          x: u.x + u.facing * 28,
+          y: s.groundY + u.zOffset - (u.inTrench ? 20 : 24),
+          vx: u.facing * (25 + Math.random() * 30),
+          vy: -12 - Math.random() * 18,
+          size: 2.5 + Math.random() * 2,
+          color: isCrit ? 'rgba(56, 189, 248, 0.85)' : 'rgba(224, 242, 254, 0.72)',
+          life: 0.35,
+          maxLife: 0.35,
+        });
+      }
+    }
     this.sound.playShoot(u.projectileType);
 
     // Consume ammo & trigger reload when empty
@@ -4214,7 +4361,7 @@ class GameEngine {
       u.ammo--;
       if (u.ammo <= 0) {
         u.reloadTimer = u.reloadTime;
-        if (u.type === 'rifleman') {
+        if (u.type === 'rifleman' && u.skinId !== 'ija_elite') {
           this.sound.playGarandPing();
           // Eject iconic M1 Garand metallic en-bloc clip
           s.particles.push({
@@ -4857,6 +5004,12 @@ class GameEngine {
 
   updateParticles(dt) {
     const s = this.state;
+    if (Array.isArray(s.slashArcs)) {
+      for (let i = s.slashArcs.length - 1; i >= 0; i--) {
+        s.slashArcs[i].life -= dt;
+        if (s.slashArcs[i].life <= 0) s.slashArcs.splice(i, 1);
+      }
+    }
     for (let i = s.particles.length - 1; i >= 0; i--) {
       const pt = s.particles[i];
       pt.x += pt.vx * dt;

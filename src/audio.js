@@ -486,6 +486,14 @@ class SoundManager {
     this.playTone(360, 140, 0.09, 'sawtooth', 0.07);
   }
 
+  playKatanaSlash() {
+    if (this.muted) return;
+    // Crisp Japanese Katana unsheathe shimmer + high-velocity blade slash whoosh
+    this.playTone(2600, 920, 0.14, 'sine', 0.065);
+    this.playTone(4100, 1850, 0.11, 'triangle', 0.04);
+    this.playNoise(0.14, 3800, 0.11, 'bandpass');
+  }
+
   playRadioBeep(urgent = false) {
     if (this.muted) return;
     // Classic WWII field radio static + Morse telegraph chirp

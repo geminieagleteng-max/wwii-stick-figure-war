@@ -93,6 +93,7 @@ class GameUI {
       upgradeList: document.getElementById('upgrade-list'),
       upgradeBadge: document.getElementById('upgrade-points-badge'),
       unlockedUnitsBadge: document.getElementById('unlocked-units-badge'),
+      totalUnitsBadge: document.getElementById('total-units-badge'),
       medalsBadge: document.getElementById('medals-badge'),
       mapMedalsBadge: document.getElementById('map-medals-badge'),
       barracksMedalsBadge: document.getElementById('barracks-medals-badge'),
@@ -100,6 +101,7 @@ class GameUI {
       recruitPityLabel: document.getElementById('recruit-pity-label'),
       recruitResults: document.getElementById('recruit-results'),
       recruitCollectionCount: document.getElementById('recruit-collection-count'),
+      recruitTotalCount: document.getElementById('recruit-total-count'),
       recruitCollectionGrid: document.getElementById('recruit-collection-grid'),
       btnTabUnits: document.getElementById('btn-tab-units'),
       btnTabTraits: document.getElementById('btn-tab-traits'),
@@ -844,7 +846,9 @@ class GameUI {
   renderCampaignAndUpgrades() {
     const save = this.engine.saveData;
     this.el.upgradeBadge.textContent = save.upgradePoints;
+    const totalUnits = Object.keys(window.WWIIStick.UNIT_TYPES || {}).length || 19;
     if (this.el.unlockedUnitsBadge) this.el.unlockedUnitsBadge.textContent = (save.unlockedUnits || []).length;
+    if (this.el.totalUnitsBadge) this.el.totalUnitsBadge.textContent = totalUnits;
     if (this.el.medalsBadge) this.el.medalsBadge.textContent = save.medals || 0;
     if (this.el.mapMedalsBadge) this.el.mapMedalsBadge.textContent = save.medals || 0;
     if (this.el.barracksMedalsBadge) this.el.barracksMedalsBadge.textContent = save.medals || 0;
@@ -1343,7 +1347,9 @@ class GameUI {
     const pityLeft = Math.max(1, cfg.pityThreshold - (save.pityCounter || 0));
 
     if (this.el.recruitMedalsBadge) this.el.recruitMedalsBadge.textContent = save.medals || 0;
+    const totalUnits = Object.keys(window.WWIIStick.UNIT_TYPES || {}).length || 19;
     if (this.el.recruitCollectionCount) this.el.recruitCollectionCount.textContent = unlockedCount;
+    if (this.el.recruitTotalCount) this.el.recruitTotalCount.textContent = totalUnits;
     if (this.el.recruitPityLabel) {
       this.el.recruitPityLabel.textContent = `距離 ${cfg.pityThreshold} 抽保底必出 SSR：還差 ${pityLeft} 抽`;
     }

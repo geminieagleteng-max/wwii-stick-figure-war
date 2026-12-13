@@ -147,6 +147,20 @@ class GameUI {
       bpXpText: document.getElementById('bp-xp-text'),
       bpXpFill: document.getElementById('bp-xp-fill'),
       btnBpClaimAll: document.getElementById('btn-bp-claim-all'),
+      btnBpToggleMissions: document.getElementById('btn-bp-toggle-missions'),
+      bpMissionDot: document.getElementById('bp-mission-dot'),
+      bpTrackView: document.getElementById('bp-track-view'),
+      bpMissionsView: document.getElementById('bp-missions-view'),
+      bpTrackScroll: document.getElementById('bp-track-scroll'),
+      bpMilestoneCol: document.getElementById('bp-milestone-col'),
+      bpShowcaseCanvas: document.getElementById('bp-showcase-canvas'),
+      bpPreviewBadge: document.getElementById('bp-preview-badge'),
+      bpPoseBar: document.getElementById('bp-pose-bar'),
+      bpPreviewTitle: document.getElementById('bp-preview-title'),
+      bpPreviewUnitTag: document.getElementById('bp-preview-unit-tag'),
+      bpPreviewSub: document.getElementById('bp-preview-sub'),
+      bpPreviewDesc: document.getElementById('bp-preview-desc'),
+      bpPreviewActionBtn: document.getElementById('bp-preview-action-btn'),
       bpMissionsGrid: document.getElementById('bp-missions-grid'),
       bpTiersGrid: document.getElementById('bp-tiers-grid'),
       barracksSkinStrip: document.getElementById('barracks-skin-strip'),
@@ -660,7 +674,12 @@ class GameUI {
           if (isTraits) this.rorschachClinic.start();
           else this.rorschachClinic.stop();
         }
-        if (isSkins) this.renderSkinRecruitCenter();
+        if (isSkins) {
+          this.renderSkinRecruitCenter();
+          this.startBpPreviewLoop();
+        } else {
+          this.stopBpPreviewLoop();
+        }
         this.engine.sound.playClick();
       };
       this.el.btnTabUnits.addEventListener('click', () => switchRecruitTab('units'));
@@ -670,9 +689,89 @@ class GameUI {
       }
     }
 
+    this.bpPreviewSkinId = 'roc_german_div';
+    this.bpPreviewPose = 'idle';
+    this.bpShowingMissions = false;
+    this.bpRafId = null;
+    this.bpTime = 0;
+    this.bpLastTs = 0;
+    this.bpTrackDragged = false;
+
+    if (this.el.bpPoseBar) {
+      this.el.bpPoseBar.querySelectorAll('[data-bp-pose]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.bpPreviewPose = btn.dataset.bpPose || 'idle';
+          this.el.bpPoseBar.querySelectorAll('[data-bp-pose]').forEach((b) =>
+            b.classList.toggle('active', b === btn)
+          );
+          this.engine.sound.playClick();
+        });
+      });
+    }
+
+    if (this.el.btnBpToggleMissions) {
+      this.el.btnBpToggleMissions.addEventListener('click', () => {
+        this.bpShowingMissions = !this.bpShowingMissions;
+        this.engine.sound.playClick();
+        this.renderSkinRecruitCenter();
+      });
+    }
+
+    if (this.el.bpTrackScroll) {
+      const scroller = this.el.bpTrackScroll;
+      let isDown = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+      let hasMoved = false;
+
+      scroller.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDown = true;
+        hasMoved = false;
+        startX = e.pageX;
+        startScrollLeft = scroller.scrollLeft;
+        scroller.classList.add('is-dragging');
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const dx = e.pageX - startX;
+        if (Math.abs(dx) > 5) hasMoved = true;
+        if (hasMoved) {
+          e.preventDefault();
+          scroller.scrollLeft = startScrollLeft - dx;
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        scroller.classList.remove('is-dragging');
+        if (hasMoved) {
+          this.bpTrackDragged = true;
+          setTimeout(() => {
+            this.bpTrackDragged = false;
+          }, 80);
+        }
+      });
+      scroller.addEventListener(
+        'wheel',
+        (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            scroller.scrollLeft += e.deltaY;
+          }
+        },
+        { passive: false }
+      );
+    }
+
     if (this.el.btnClaimGoogleSkin) {
       this.el.btnClaimGoogleSkin.addEventListener('click', () => {
         this.engine.sound.playClick();
+        if (this.bpPreviewSkinId !== 'roc_german_div') {
+          this.bpPreviewSkinId = 'roc_german_div';
+          this.renderSkinRecruitCenter();
+          return;
+        }
         const isLoggedIn = !!(this.cloud && this.cloud.user);
         if (isLoggedIn) {
           this.engine.unlockGoogleSpecialSkin();
@@ -684,6 +783,49 @@ class GameUI {
           this.cloud.signIn();
         } else {
           this.showToast('⚠️ 請先在主封面左上角登入 Google 帳號即可免費領取！');
+        }
+      });
+    }
+
+    if (this.el.bpPreviewActionBtn) {
+      this.el.bpPreviewActionBtn.addEventListener('click', () => {
+        const sid = this.bpPreviewSkinId || 'roc_german_div';
+        const skin = (window.WWIIStick.UNIT_SKINS || {})[sid];
+        if (!skin) return;
+        this.engine.sound.playClick();
+        const unlocked = this.engine.saveData.unlockedSkins || [];
+        if (sid === 'roc_german_div' && !unlocked.includes(sid)) {
+          const isLoggedIn = !!(this.cloud && this.cloud.user);
+          if (isLoggedIn) {
+            this.engine.unlockGoogleSpecialSkin();
+            this.engine.equipSkin('rifleman', 'roc_german_div');
+            this.showToast('🛡️ 已解鎖並裝備特典外觀「國軍德械師」！');
+            this.renderSkinRecruitCenter();
+            this.renderBarracks();
+          } else if (this.cloud && typeof this.cloud.signIn === 'function') {
+            this.cloud.signIn();
+          } else {
+            this.showToast('⚠️ 請先在主封面左上角登入 Google 帳號即可免費領取！');
+          }
+          return;
+        }
+        if (unlocked.includes(sid)) {
+          this.engine.equipSkin(skin.unitId, sid);
+          this.showToast(`✨ 已為「${(window.WWIIStick.UNIT_TYPES[skin.unitId] || {}).name || skin.unitId}」裝備 ${skin.name}！`);
+          this.renderSkinRecruitCenter();
+          this.renderBarracks();
+          return;
+        }
+        const tier = (window.WWIIStick.ENDLESS_PASS_TIERS || []).find((t) => t.kind === 'skin' && t.skinId === sid);
+        const info = this.engine.getEndlessPassInfo();
+        if (tier && info.level >= tier.level && !info.bp.claimedTiers.includes(tier.level)) {
+          const res = this.engine.claimEndlessPassTier(tier.level);
+          if (res.ok) {
+            this.engine.sound.playWhistle();
+            this.showToast(`🎁 已領取並裝備 Lv.${tier.level} 外觀：${skin.name}！`);
+            this.renderCampaignAndUpgrades();
+            this.renderSkinRecruitCenter();
+          }
         }
       });
     }
@@ -999,12 +1141,14 @@ class GameUI {
     if (target) target.classList.add('active');
     if (viewName === 'barracks') {
       this.stopLoadoutStageLoop();
+      this.stopBpPreviewLoop();
       this.barracksHoverSpec = null;
       this.barracksHoverSpec2 = null;
       this.renderCampaignAndUpgrades();
       this.startBarracksPreviewLoop();
     } else if (viewName === 'loadout') {
       this.stopBarracksPreviewLoop();
+      this.stopBpPreviewLoop();
       this.renderCampaignAndUpgrades();
       this.startLoadoutStageLoop();
     } else if (viewName === 'recruit') {
@@ -1012,13 +1156,18 @@ class GameUI {
       this.stopLoadoutStageLoop();
       this.renderCampaignAndUpgrades();
       this.renderRecruitCenter();
+      if (this.el.recruitPaneSkins && !this.el.recruitPaneSkins.classList.contains('hidden')) {
+        this.startBpPreviewLoop();
+      }
     } else if (viewName === 'leaderboard') {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
+      this.stopBpPreviewLoop();
       this.renderLeaderboard();
     } else {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
+      this.stopBpPreviewLoop();
       if (viewName === 'map' || viewName === 'armory') {
         this.renderCampaignAndUpgrades();
       }
@@ -1028,6 +1177,7 @@ class GameUI {
   launchLevelWithStory(levelId, subStage = 1) {
     this.stopBarracksPreviewLoop();
     this.stopLoadoutStageLoop();
+    this.stopBpPreviewLoop();
     this.buildUnitButtons();
     this.buildSupportButtons();
     this.el.menuModal.classList.add('hidden');
@@ -1460,6 +1610,7 @@ class GameUI {
   closeMenu() {
     this.stopBarracksPreviewLoop();
     this.stopLoadoutStageLoop();
+    this.stopBpPreviewLoop();
     if (this.rorschachClinic) this.rorschachClinic.stop();
     this.el.menuModal.classList.add('hidden');
     if (this.menuBg) this.menuBg.stop();
@@ -2661,11 +2812,14 @@ class GameUI {
     return `<svg viewBox="0 0 32 32" class="chevron-svg"><rect x="3" y="3" width="26" height="26" rx="6" fill="#322814" stroke="#fde047" stroke-width="2"/><polygon points="16,6 18.9,12.8 26,13.4 20.6,18 22.3,25 16,21.2 9.7,25 11.4,18 6,13.4 13.1,12.8" fill="#fde047"/></svg>`;
   }
 
-  createMockPreviewUnit(unitId, vetRank, vetSpec, pose = 'idle', time = 0, vetSpec2 = null) {
+  createMockPreviewUnit(unitId, vetRank, vetSpec, pose = 'idle', time = 0, vetSpec2 = null, skinIdOverride = undefined) {
     const isMoving = pose === 'move';
-    const skinId = this.barracksPreviewSkinId !== undefined && this.barracksPreviewUnitId === unitId
-      ? this.barracksPreviewSkinId
-      : this.engine.getEquippedSkin(unitId);
+    const skinId =
+      skinIdOverride !== undefined
+        ? skinIdOverride
+        : this.barracksPreviewSkinId !== undefined && this.barracksPreviewUnitId === unitId
+        ? this.barracksPreviewSkinId
+        : this.engine.getEquippedSkin(unitId);
     let shootAnim = 0;
     let bayonetAnim = 0;
     let katanaSlashAnim = 0;
@@ -3335,40 +3489,189 @@ class GameUI {
     }
   }
 
+  startBpPreviewLoop() {
+    if (this.bpRafId) return;
+    this.bpLastTs = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - this.bpLastTs) / 1000);
+      this.bpLastTs = now;
+      this.bpTime += dt;
+      this.renderBpShowcaseCanvas();
+      this.bpRafId = requestAnimationFrame(tick);
+    };
+    this.bpRafId = requestAnimationFrame(tick);
+  }
+
+  stopBpPreviewLoop() {
+    if (this.bpRafId) {
+      cancelAnimationFrame(this.bpRafId);
+      this.bpRafId = null;
+    }
+  }
+
+  renderBpShowcaseCanvas() {
+    const canvas = this.el.bpShowcaseCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 20 && rect.height > 20) {
+      const tw = Math.round(rect.width);
+      const th = Math.round(rect.height);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+    }
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const t = this.bpTime || 0;
+    const sid = this.bpPreviewSkinId || 'roc_german_div';
+    const skin = (window.WWIIStick.UNIT_SKINS || {})[sid] || (window.WWIIStick.UNIT_SKINS || {}).roc_german_div;
+    const unitId = (skin && skin.unitId) || 'rifleman';
+    const floorY = Math.floor(h * 0.8);
+
+    // 1. Dark hangar spotlight backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#0f161a');
+    bg.addColorStop(0.65, '#192421');
+    bg.addColorStop(1, '#101412');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle tactical blueprint grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < w; gx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, floorY);
+      ctx.stroke();
+    }
+    for (let gy = 0; gy < floorY; gy += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    // Overhead spotlight cone tinted by skin rarity
+    const rColors = {
+      R: 'rgba(96, 165, 250, 0.16)',
+      SR: 'rgba(168, 85, 247, 0.18)',
+      SSR: 'rgba(250, 204, 21, 0.19)',
+      SP: 'rgba(45, 212, 191, 0.2)',
+    };
+    const spotCol = rColors[(skin && skin.rarity) || 'SP'] || 'rgba(250, 204, 21, 0.16)';
+    const cone = ctx.createRadialGradient(w * 0.5, floorY - 70, 12, w * 0.5, floorY - 40, Math.max(w, h) * 0.55);
+    cone.addColorStop(0, spotCol);
+    cone.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cone;
+    ctx.fillRect(0, 0, w, h);
+
+    // Floor platform & glowing turntable ellipse
+    ctx.fillStyle = 'rgba(12, 16, 15, 0.85)';
+    ctx.fillRect(0, floorY, w, h - floorY);
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, floorY + 6, 66, 13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Render live animated unit wearing the selected skin!
+    const mock = this.createMockPreviewUnit(unitId, 5, null, this.bpPreviewPose || 'idle', t, null, sid);
+    ctx.save();
+    ctx.translate(w * 0.48, floorY + 2);
+    const scale = Math.min(2.45, Math.max(1.75, h / 108));
+    ctx.scale(scale, scale);
+    this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, t);
+    ctx.restore();
+  }
+
+  updateBpPreviewMeta(info) {
+    const sid = this.bpPreviewSkinId || 'roc_german_div';
+    const skin = (window.WWIIStick.UNIT_SKINS || {})[sid] || Object.values(window.WWIIStick.UNIT_SKINS || {})[0];
+    if (!skin) return;
+    const unitDef = (window.WWIIStick.UNIT_TYPES || {})[skin.unitId] || {};
+    const unlocked = this.engine.saveData.unlockedSkins || [];
+    const isUnlocked = unlocked.includes(sid);
+    const isEquipped = this.engine.getEquippedSkin(skin.unitId) === sid;
+    const tier = (window.WWIIStick.ENDLESS_PASS_TIERS || []).find((t) => t.kind === 'skin' && t.skinId === sid);
+    const rLabels = { R: '常規 R', SR: '稀有 SR', SSR: '珍藏 SSR', SP: '✨ 特典 SP' };
+
+    if (this.el.bpPreviewBadge) {
+      this.el.bpPreviewBadge.className = `skin-sc-badge rarity-${skin.rarity || 'R'} bp-stage-badge`;
+      this.el.bpPreviewBadge.textContent = `${rLabels[skin.rarity] || skin.rarity} • ${unitDef.name || skin.unitId}`;
+    }
+    if (this.el.bpPreviewTitle) this.el.bpPreviewTitle.textContent = `${skin.icon || '🎖️'} ${skin.name}`;
+    if (this.el.bpPreviewUnitTag) this.el.bpPreviewUnitTag.textContent = unitDef.name || skin.unitId;
+    if (this.el.bpPreviewSub) {
+      if (sid === 'roc_german_div') {
+        this.el.bpPreviewSub.textContent = 'Google 帳號綁定專屬特典 • 免費領取';
+      } else if (tier) {
+        this.el.bpPreviewSub.textContent = `無盡通行證 Lv.${tier.level} 獎勵 • ${skin.subtitle || ''}`;
+      } else {
+        this.el.bpPreviewSub.textContent = skin.subtitle || '';
+      }
+    }
+    if (this.el.bpPreviewDesc) this.el.bpPreviewDesc.textContent = skin.desc || '';
+
+    if (this.el.bpPreviewActionBtn) {
+      const btn = this.el.bpPreviewActionBtn;
+      btn.disabled = false;
+      if (isEquipped) {
+        btn.textContent = `✦ 已裝備中（${unitDef.name || ''}）`;
+        btn.disabled = true;
+      } else if (isUnlocked) {
+        btn.textContent = `👕 立即裝備此造型`;
+      } else if (sid === 'roc_german_div') {
+        const loggedIn = !!(this.cloud && this.cloud.user);
+        btn.textContent = loggedIn ? '🎁 免費領取並裝備國軍德械師' : '🔗 綁定 Google 帳號免費領取';
+      } else if (tier && info.level >= tier.level && !info.bp.claimedTiers.includes(tier.level)) {
+        btn.textContent = `🎁 立即領取 Lv.${tier.level} 造型`;
+      } else if (tier) {
+        btn.textContent = `🔒 需達通行證 Lv.${tier.level} 解鎖`;
+        btn.disabled = true;
+      }
+    }
+  }
+
   renderSkinRecruitCenter() {
     const skins = Object.values(window.WWIIStick.UNIT_SKINS || {});
     const unlocked = this.engine.saveData.unlockedSkins || [];
     if (this.el.skinCollectionCount) this.el.skinCollectionCount.textContent = unlocked.length;
     if (this.el.skinTotalCount) this.el.skinTotalCount.textContent = skins.length;
 
-    // 1. Update Google Special Edition Skin Banner (ROC German-Trained Division)
-    if (this.el.btnClaimGoogleSkin) {
-      const hasRoc = unlocked.includes('roc_german_div');
-      const eqRoc = this.engine.getEquippedSkin('rifleman') === 'roc_german_div';
-      const loggedIn = !!(this.cloud && this.cloud.user);
-      if (eqRoc) {
-        this.el.btnClaimGoogleSkin.textContent = '✦ 已領取並裝備中（步兵）';
-      } else if (hasRoc) {
-        this.el.btnClaimGoogleSkin.textContent = '🛡️ 已解鎖・點此立即裝備';
-      } else if (loggedIn) {
-        this.el.btnClaimGoogleSkin.textContent = '🎁 點此免費領取國軍德械師';
-      } else {
-        this.el.btnClaimGoogleSkin.textContent = '🔗 綁定 Google 帳號免費領取';
-      }
-    }
-
-    // 2. Update Endless Battle Pass Level & XP Progress Bar
     const info = this.engine.getEndlessPassInfo();
-    if (this.el.bpLevelText) this.el.bpLevelText.textContent = `Lv. ${info.level} / ${info.maxLvl}`;
+    const prevScrollLeft = this.el.bpTrackScroll ? this.el.bpTrackScroll.scrollLeft : 0;
+
+    // 1. Update Top Level & XP Bar
+    if (this.el.bpLevelText) this.el.bpLevelText.textContent = `LV.${info.level}`;
     if (this.el.bpXpText) {
       this.el.bpXpText.textContent =
-        info.level >= info.maxLvl ? 'MAX 滿級！' : `${info.curXp} / ${info.perLvl} XP`;
+        info.level >= info.maxLvl ? 'MAX 滿級' : `${info.curXp} / ${info.perLvl}`;
     }
     if (this.el.bpXpFill) {
-      this.el.bpXpFill.style.width = `${Math.min(100, (info.curXp / info.perLvl) * 100)}%`;
+      this.el.bpXpFill.style.width = `${info.level >= info.maxLvl ? 100 : Math.min(100, (info.curXp / info.perLvl) * 100)}%`;
     }
 
-    // 3. Render 8 Repeatable Endless Missions
+    // 2. Toggle Track vs Missions View
+    if (this.el.bpTrackView) this.el.bpTrackView.classList.toggle('hidden', !!this.bpShowingMissions);
+    if (this.el.bpMissionsView) this.el.bpMissionsView.classList.toggle('hidden', !this.bpShowingMissions);
+    let readyMissionCount = 0;
+    for (const m of window.WWIIStick.ENDLESS_PASS_MISSIONS || []) {
+      if (this.engine.getEndlessMissionProgress(m).canClaim) readyMissionCount++;
+    }
+    if (this.el.btnBpToggleMissions) {
+      this.el.btnBpToggleMissions.classList.toggle('is-active', !!this.bpShowingMissions);
+      const label = this.bpShowingMissions ? '🎁 返回獎勵軌道' : '📋 通行任務';
+      this.el.btnBpToggleMissions.innerHTML = `${label}<span id="bp-mission-dot" class="bp-alert-dot ${readyMissionCount > 0 ? '' : 'hidden'}"></span>`;
+      this.el.bpMissionDot = document.getElementById('bp-mission-dot');
+    }
+
+    // 3. Update Left Showcase Meta & Action Button
+    this.updateBpPreviewMeta(info);
+
+    // 4. Render 8 Repeatable Endless Missions
     if (this.el.bpMissionsGrid) {
       this.el.bpMissionsGrid.innerHTML = '';
       for (const m of window.WWIIStick.ENDLESS_PASS_MISSIONS || []) {
@@ -3403,35 +3706,114 @@ class GameUI {
       }
     }
 
-    // 4. Render 30-Tier Reward Track (15 Skins + Traits + Medals + Upgrade Points)
+    // 5. Render Horizontal Draggable 30-Tier Reward Strip
     if (this.el.bpTiersGrid) {
       const tierNames = { R: '常規', SR: '稀有', SSR: '珍藏' };
+      const kindLabels = { skin: '典藏造型', trait: '士兵特質', medals: '戰功勳章', points: '軍備點數' };
       this.el.bpTiersGrid.innerHTML = '';
       for (const t of window.WWIIStick.ENDLESS_PASS_TIERS || []) {
         const claimed = info.bp.claimedTiers.includes(t.level);
-        const unlockedTier = info.level >= t.level;
-        const canClaim = unlockedTier && !claimed;
+        const reached = info.level >= t.level;
+        const canClaim = reached && !claimed;
         const rKey = t.rarity || 'R';
-        const card = document.createElement('div');
-        card.className = `bp-tier-card rarity-${rKey} ${claimed ? 'is-claimed' : ''} ${canClaim ? 'is-claimable' : ''}`;
-        card.innerHTML = `
-          <div class="bp-t-lvl">Lv.${t.level} • <span class="skin-sc-badge rarity-${rKey}" style="font-size:9px;padding:1px 4px;">${tierNames[rKey] || rKey}</span></div>
-          <div class="bp-t-label">${t.label}</div>
-          <button class="bp-claim-btn" ${canClaim ? '' : 'disabled'}>${claimed ? '✓ 已領取' : canClaim ? '領取獎勵' : `需 Lv.${t.level}`}</button>
+        const isSkin = t.kind === 'skin' && t.skinId;
+        const isSelected = isSkin && this.bpPreviewSkinId === t.skinId;
+        const skinObj = isSkin ? (window.WWIIStick.UNIT_SKINS || {})[t.skinId] : null;
+        const iconMatch = (t.label || '').match(/^(\S+)\s+(.+)$/);
+        const tileIcon = skinObj ? skinObj.icon : iconMatch ? iconMatch[1] : '🎁';
+        const tileName = skinObj ? skinObj.name : iconMatch ? iconMatch[2] : t.label;
+
+        const col = document.createElement('div');
+        col.className = `bp-node-col ${reached ? 'is-reached' : ''} ${info.level === t.level ? 'is-current' : ''}`;
+        col.innerHTML = `
+          <div class="bp-reward-tile rarity-${rKey} ${isSkin ? 'is-skin-card' : ''} ${isSelected ? 'is-selected' : ''} ${canClaim ? 'is-claimable' : ''}">
+            <div class="bp-tile-icon">${tileIcon}</div>
+            <div class="bp-tile-name">${tileName}</div>
+            <span class="skin-sc-badge rarity-${rKey} bp-tile-rarity">${tierNames[rKey] || rKey}</span>
+            ${claimed ? '<div class="bp-claimed-stamp"><span>✓ 已領取</span></div>' : ''}
+          </div>
+          <div class="bp-lvl-connector">
+            <div class="bp-lvl-hex"><span>${t.level}</span></div>
+          </div>
+          <div class="bp-node-foot">
+            <span class="bp-node-kind-tag">${kindLabels[t.kind] || '獎勵'}</span>
+            ${
+              canClaim
+                ? '<button type="button" class="bp-claim-btn">領取獎勵</button>'
+                : claimed
+                ? '<span style="font-size:10.5px;color:#86efac;font-weight:900;">已入庫</span>'
+                : `<span style="font-size:10px;color:#64748b;">需 Lv.${t.level}</span>`
+            }
+          </div>
         `;
-        const btn = card.querySelector('.bp-claim-btn');
+
+        // Clicking a skin card previews it live in the Left Showcase Stage!
+        const tile = col.querySelector('.bp-reward-tile');
+        if (tile) {
+          tile.addEventListener('click', () => {
+            if (this.bpTrackDragged) return;
+            if (isSkin) {
+              this.bpPreviewSkinId = t.skinId;
+              this.engine.sound.playClick();
+              this.renderSkinRecruitCenter();
+            } else if (canClaim) {
+              const res = this.engine.claimEndlessPassTier(t.level);
+              if (res.ok) {
+                this.engine.sound.playWhistle();
+                this.showToast(`🎁 領取 Lv.${t.level} 通行證獎勵：${t.label}！`);
+                this.renderCampaignAndUpgrades();
+                this.renderSkinRecruitCenter();
+              }
+            }
+          });
+        }
+
+        const btn = col.querySelector('.bp-claim-btn');
         if (btn && canClaim) {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
             const res = this.engine.claimEndlessPassTier(t.level);
             if (res.ok) {
               this.engine.sound.playWhistle();
               this.showToast(`🎁 領取 Lv.${t.level} 通行證獎勵：${t.label}！`);
+              if (isSkin) this.bpPreviewSkinId = t.skinId;
               this.renderCampaignAndUpgrades();
               this.renderSkinRecruitCenter();
             }
           });
         }
-        this.el.bpTiersGrid.appendChild(card);
+        this.el.bpTiersGrid.appendChild(col);
+      }
+
+      if (this.el.bpTrackScroll) {
+        this.el.bpTrackScroll.scrollLeft = prevScrollLeft;
+      }
+    }
+
+    // 6. Sticky Right Milestone Column (Next upcoming SSR skin or Lv.30 Grand Prize)
+    if (this.el.bpMilestoneCol) {
+      const tiers = window.WWIIStick.ENDLESS_PASS_TIERS || [];
+      const nextMilestone =
+        tiers.find((t) => t.kind === 'skin' && t.rarity === 'SSR' && t.level > info.level) ||
+        tiers[tiers.length - 1];
+      if (nextMilestone) {
+        const msSkin = (window.WWIIStick.UNIT_SKINS || {})[nextMilestone.skinId];
+        this.el.bpMilestoneCol.innerHTML = `
+          <span class="bp-ms-kicker">★ 里程碑大獎</span>
+          <div class="bp-ms-card">
+            <span>${msSkin ? msSkin.icon : '⚔️'}</span>
+            <strong>${msSkin ? msSkin.name : nextMilestone.label}</strong>
+          </div>
+          <div class="bp-ms-lvl">${nextMilestone.level}</div>
+          <span style="font-size:10px;font-weight:900;color:#334155;">點擊左側試穿</span>
+        `;
+        this.el.bpMilestoneCol.onclick = () => {
+          if (nextMilestone.skinId) {
+            this.bpPreviewSkinId = nextMilestone.skinId;
+            this.engine.sound.playClick();
+            this.renderSkinRecruitCenter();
+          }
+        };
       }
     }
   }

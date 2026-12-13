@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=pass1" />
+  <link rel="stylesheet" href="styles.css?v=pass2" />
 </head>
 <body>
   <div id="game-shell">
@@ -573,48 +573,91 @@
             <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
           </div>
 
-          <!-- Tab 3: Endless Mode Battle Pass + Google Special Edition Skin -->
+          <!-- Tab 3: Endless Mode Battle Pass (Magrasea-Style Split Showcase + Draggable Horizontal Track) -->
           <div id="recruit-pane-skins" class="hidden">
-            <!-- Special Edition Google Binding Banner: ROC German-Trained Division -->
-            <div class="bp-special-banner">
-              <div class="bp-sp-left">
-                <span class="skin-sc-badge rarity-SP">✨ 特典品質 SP • 步兵</span>
-                <h3>🛡️ 國軍德械師（中央軍第 88 師精銳）</h3>
-                <p>青天白日 M35 德式鋼盔、藍灰中山領軍服、標誌性白手套與中正式步槍長刺刀（專屬蓄力突刺動作）！</p>
-              </div>
-              <div class="bp-sp-right">
-                <button id="btn-claim-google-skin" class="primary-btn bp-sp-btn">🔗 綁定 Google 帳號免費領取</button>
-              </div>
-            </div>
-
-            <!-- Endless Battle Pass Header & Level Bar -->
-            <div class="bp-header-card">
-              <div class="bp-hdr-top">
-                <div>
-                  <h2>🏆 無盡模式通行證（ENDLESS BATTLE PASS）</h2>
-                  <p>在「無盡生存防線」完成兵種擊殺、醫療量與傷害任務領取經驗，一路解鎖全部 <strong>15 套二戰歷史外觀、頂級身心特質與戰功勳章</strong>！</p>
+            <div class="bp-magrasea-shell">
+              <!-- LEFT COLUMN: Live Skin Showcase Stage + Pass Brand + Google Special Edition -->
+              <aside class="bp-showcase-col">
+                <div class="bp-stage-wrap">
+                  <canvas id="bp-showcase-canvas" width="380" height="250"></canvas>
+                  <span id="bp-preview-badge" class="skin-sc-badge rarity-SP bp-stage-badge">✨ 特典品質 SP • 步兵</span>
+                  <div class="bp-pose-bar" id="bp-pose-bar">
+                    <button type="button" class="bp-pose-btn active" data-bp-pose="idle">待命</button>
+                    <button type="button" class="bp-pose-btn" data-bp-pose="move">行軍</button>
+                    <button type="button" class="bp-pose-btn" data-bp-pose="shoot">開火</button>
+                    <button type="button" class="bp-pose-btn" data-bp-pose="melee">⚔️ 特殊</button>
+                  </div>
                 </div>
-                <div class="bp-level-pill">
-                  <span>目前等級</span>
-                  <strong id="bp-level-text">Lv. 0 / 30</strong>
-                  <small id="bp-xp-text">0 / 100 XP</small>
+
+                <div class="bp-preview-meta">
+                  <div class="bp-preview-title-row">
+                    <h3 id="bp-preview-title">🛡️ 國軍德械師</h3>
+                    <span id="bp-preview-unit-tag" class="bp-unit-pill">步兵</span>
+                  </div>
+                  <div id="bp-preview-sub" class="bp-preview-sub">綁定 Google 帳號免費領取</div>
+                  <p id="bp-preview-desc" class="bp-preview-desc">青天白日 M35 德式鋼盔、藍灰中山領軍服、標誌性白手套與中正式步槍長刺刀。</p>
+                  <button id="bp-preview-action-btn" class="primary-btn bp-preview-action-btn">🔗 綁定 Google 帳號免費領取</button>
+                </div>
+
+                <div class="bp-pass-brand-bar">
+                  <div class="bp-brand-titles">
+                    <strong>無盡通行證</strong>
+                    <span>ENDLESS BATTLE PASS • <b id="skin-collection-count">0</b>/<b id="skin-total-count">16</b> 外觀</span>
+                  </div>
+                  <button id="btn-claim-google-skin" class="bp-sp-mini-btn" title="點擊預覽或領取國軍德械師">
+                    <span>✨ 特典 SP</span>
+                    <strong>🛡️ 國軍德械師</strong>
+                  </button>
+                </div>
+              </aside>
+
+              <!-- RIGHT COLUMN: Level Header + Horizontal Draggable Reward Track / Missions Switcher -->
+              <div class="bp-track-col">
+                <header class="bp-topbar">
+                  <div class="bp-topbar-progress">
+                    <div class="bp-lvl-row">
+                      <span class="bp-lvl-label">通行證等級</span>
+                      <strong id="bp-level-text" class="bp-lvl-num">LV.0</strong>
+                      <span class="bp-lvl-max">/ 30</span>
+                    </div>
+                    <div class="bp-xp-track-lg">
+                      <div id="bp-xp-fill" class="bp-xp-fill-lg"></div>
+                      <span id="bp-xp-text" class="bp-xp-overlay-txt">0 / 100 XP</span>
+                    </div>
+                  </div>
+                  <div class="bp-topbar-actions">
+                    <button id="btn-bp-claim-all" class="bp-top-btn bp-top-btn-accent">✨ 一鍵領取</button>
+                    <button id="btn-bp-toggle-missions" class="bp-top-btn bp-top-btn-light">
+                      📋 通行任務
+                      <span id="bp-mission-dot" class="bp-alert-dot hidden"></span>
+                    </button>
+                  </div>
+                </header>
+
+                <!-- View A: Horizontal Draggable 30-Tier Reward Track -->
+                <div id="bp-track-view" class="bp-track-view">
+                  <div class="bp-track-stage">
+                    <div class="bp-track-scroll" id="bp-track-scroll">
+                      <div id="bp-tiers-grid" class="bp-tiers-strip"></div>
+                    </div>
+                    <!-- Sticky Right Milestone Column (like Lv.40 column in reference) -->
+                    <aside id="bp-milestone-col" class="bp-milestone-col" title="點擊預覽壓軸大獎外觀"></aside>
+                  </div>
+                  <div class="bp-track-hint">
+                    <span>↔ 按住拖曳或滾輪橫向滑動獎勵軌道</span>
+                    <span>👁️ 點擊右側任意外觀卡片，左側即時動態試穿展示</span>
+                  </div>
+                </div>
+
+                <!-- View B: Repeatable Missions Panel (Toggled by '📋 通行任務') -->
+                <div id="bp-missions-view" class="bp-missions-view hidden">
+                  <div class="bp-missions-subhdr">
+                    <span>📋 在「無盡生存防線」累計戰績即可無限進階領取 XP！</span>
+                  </div>
+                  <div id="bp-missions-grid" class="bp-missions-grid"></div>
                 </div>
               </div>
-              <div class="bp-xp-track"><div id="bp-xp-fill" class="bp-xp-fill"></div></div>
             </div>
-
-            <!-- Endless Pass Missions Grid -->
-            <div class="bp-section-hdr">
-              <h3>📋 無盡通行證任務（完成可重複進階領取 XP）</h3>
-              <button id="btn-bp-claim-all" class="secondary-btn" style="padding:5px 12px;font-size:12px;">✨ 一鍵領取全部已完成</button>
-            </div>
-            <div id="bp-missions-grid" class="bp-missions-grid"></div>
-
-            <!-- 30-Tier Battle Pass Reward Track -->
-            <div class="bp-section-hdr" style="margin-top:14px;">
-              <h3>🎁 30 級通行證獎勵軌道（外觀已解鎖 <span id="skin-collection-count">0</span> / <span id="skin-total-count">16</span>）</h3>
-            </div>
-            <div id="bp-tiers-grid" class="bp-tiers-grid"></div>
 
             <!-- Legacy hidden containers for compatibility -->
             <div id="skin-gacha-results" class="hidden"></div>
@@ -1108,11 +1151,11 @@
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=pass1"></script>
   <script defer src="src/renderer.js?v=pass1"></script>
-  <script defer src="src/engine.js?v=pass1"></script>
+  <script defer src="src/engine.js?v=pass2"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=pass1"></script>
+  <script defer src="src/ui.js?v=pass2"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

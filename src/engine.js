@@ -1445,7 +1445,12 @@ class GameEngine {
     this.state.waveTimer = 32;
     this.state.stance = 'defend';
     this.state.endlessTrenchChoice = 1; // Default: Trench #2 (Center Line); Z=1, X=2, C=3 (Front Flag Trench!)
-    // 3 Strategic Trenches aligned directly with the 3 flags — including the frontmost flag!
+    // Endless Mode uses 2 strategic flags (aligned with Trench #2 and Frontline Trench #3)
+    this.state.flags = [
+      { id: 0, x: 1090, progress: 0, owner: 'neutral' },
+      { id: 1, x: 1615, progress: 0, owner: 'neutral' },
+    ];
+    // 3 Strategic Trenches — Trench #1 is rear fallback, #2 & #3 guard the 2 strategic flags!
     this.state.trenches = [
       { id: 0, x: 550, halfWidth: 62 },
       { id: 1, x: 1090, halfWidth: 62 },

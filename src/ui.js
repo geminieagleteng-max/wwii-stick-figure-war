@@ -2603,6 +2603,7 @@ class GameUI {
     let reloadTime = 0;
     let _previewMelee = false;
     let _previewFlare = false;
+    let _previewFireSweep = false;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2617,6 +2618,13 @@ class GameUI {
       } else if (skinId === 'ger_officer') {
         _previewFlare = true;
         signalFlareAnim = Math.max(0.02, 1 - cycle);
+      } else if (skinId === 'obsidian_flamer') {
+        _previewFireSweep = true;
+        shootAnim = 0.85;
+        fireFlash = 0.12;
+      } else if (skinId === 'ger_panzerschreck') {
+        shootAnim = cycle < 0.65 ? 1 - cycle / 0.65 : 0;
+        fireFlash = cycle < 0.25 ? 0.12 : 0;
       } else {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       }
@@ -2664,6 +2672,7 @@ class GameUI {
       katanaDrawnTimer: _previewMelee ? 1 : 0,
       signalFlareAnim,
       _previewFlare,
+      _previewFireSweep,
       boltAnim,
       _previewMelee,
       fireFlash,

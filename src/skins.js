@@ -15,7 +15,10 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'soviet_ppsh' ||
       skinId === 'us_101st' ||
       skinId === 'uk_bren' ||
-      skinId === 'ger_officer'
+      skinId === 'ger_officer' ||
+      skinId === 'usmc_trench' ||
+      skinId === 'ger_panzerschreck' ||
+      skinId === 'obsidian_flamer'
     );
   },
 
@@ -43,6 +46,12 @@ window.WWIIStick.SkinRenderer = {
       this.drawUkBrenUniform(ctx, unit, pose);
     } else if (skinId === 'ger_officer') {
       this.drawGerOfficerUniform(ctx, unit, pose);
+    } else if (skinId === 'usmc_trench') {
+      this.drawUsmcTrenchUniform(ctx, unit, pose);
+    } else if (skinId === 'ger_panzerschreck') {
+      this.drawGerPanzerschreckUniform(ctx, unit, pose);
+    } else if (skinId === 'obsidian_flamer') {
+      this.drawObsidianFlamerUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -409,7 +418,425 @@ window.WWIIStick.SkinRenderer = {
       this.drawGerOfficerWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'usmc_trench') {
+      this.drawUsmcTrenchWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'ger_panzerschreck') {
+      this.drawGerPanzerschreckWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'obsidian_flamer') {
+      this.drawObsidianFlamerWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 2: USMC TRENCH (R), GER PANZERSCHRECK (SR), OBSIDIAN FLAMER (SSR)
+  // =========================================================================
+
+  /**
+   * 4. [Common R] USMC Pacific Trench Sweeper (Shotgunner)
+   * Frogskin Camo M1 Helmet, Rolled-Sleeve Tropical Tunic, Red 12G Shell Bandolier, M1897 Bayonet Trench Gun
+   */
+  drawUsmcTrenchUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Dark Tropical Green USMC Utility Shirt (墨綠熱帶野戰衫)
+    ctx.fillStyle = '#475c42';
+    ctx.strokeStyle = '#1f2b1d';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Diagonal Bandolier packed with Red 12-Gauge Shotgun Shells with Brass Heads (斜背紅色 12G 霰彈帶!)
+    ctx.strokeStyle = '#3b2b1a';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - dir * 3.0, shoulderY - 0.5);
+    ctx.lineTo(hipX + dir * 3.2, hipY + 1.0);
+    ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const t = 0.2 + i * 0.2;
+      const sx = shoulderX - dir * 3.0 + dir * 6.2 * t;
+      const sy = shoulderY - 0.5 + (hipY - shoulderY + 1.5) * t;
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx - 1.1, sy - 1.5, 2.2, 3.0);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(sx - 1.1, sy - 1.8, 2.2, 0.9);
+    }
+
+    // Canvas web belt & canvas leggings
+    ctx.strokeStyle = '#8b7d5b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.5, hipY + 0.5);
+    ctx.lineTo(hipX + 4.5, hipY + 0.5);
+    ctx.stroke();
+
+    // 2. Iconic Pacific Frogskin Camouflage M1 Steel Helmet (青蛙皮迷彩鋼盔罩)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#6c7c4a';
+    ctx.strokeStyle = '#252c18';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 6.5, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(dir * 7.2, -0.2);
+    ctx.lineTo(-dir * 7.2, -0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Frogskin camo mottled spots (tan + dark brown + forest green)
+    ctx.fillStyle = '#a68d5b';
+    ctx.beginPath();
+    ctx.arc(-dir * 2.2, -4.6, 1.8, 0, Math.PI * 2);
+    ctx.arc(dir * 2.8, -2.6, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3f2e1e';
+    ctx.beginPath();
+    ctx.arc(dir * 0.6, -5.5, 1.5, 0, Math.PI * 2);
+    ctx.arc(-dir * 3.6, -2.0, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawUsmcTrenchWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = unit.aimAngle || 0;
+    const rx = recoil * 4.2;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 1);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Rolled-sleeve tanned arms (捲袖古銅色手臂)
+    ctx.strokeStyle = '#b07d56';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, 0, 0, 13 - rx, 2.8, 8.5, 8.5, 1);
+    renderer.drawArmIK(ctx, -1, 0.5, 3.5 - rx, 3.2, 8.2, 8.2, 1);
+
+    // Winchester M1897 "Trench Broom" Shotgun (溫徹斯特戰壕掃帚＋散熱孔護木＋長刺刀)
+    ctx.strokeStyle = '#7c3f1d';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-5 - rx, 4.0);
+    ctx.lineTo(4.5 - rx, 1.4);
+    ctx.stroke();
+    // Receiver + perforated steel heat shield + tubular magazine
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(4 - rx, -0.8, 22, 2.4);
+    ctx.fillStyle = '#9ca3af';
+    for (const hx of [13, 16, 19, 22]) {
+      ctx.fillRect(hx - rx, -0.3, 1.4, 1.0);
+    }
+    // Pump wooden forend
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(10.5 - rx, 1.5, 6.5, 2.0);
+    // Iconic M1917 Long Trench Bayonet beneath muzzle!
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(23 - rx, 2.2);
+    ctx.lineTo(34 - rx, 2.2);
+    ctx.stroke();
+
+    if ((unit.fireFlash || 0) > 0.01) {
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.94)';
+      ctx.beginPath();
+      ctx.moveTo(26 - rx, 0.2);
+      ctx.lineTo(40 - rx, -6.5);
+      ctx.lineTo(35 - rx, 0.2);
+      ctx.lineTo(40 - rx, 6.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 5. [Rare SR] German Panzerschreck Anti-Tank Hunter (Bazooka)
+   * Splinter Camo M40 Helmet + Goggles, Smock, Square Blast-Shield Panzerschreck + Long Backblast Flame & Smoke!
+   */
+  drawGerPanzerschreckUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. German Splinter-Camo Smock (裂片迷彩罩衫)
+    ctx.fillStyle = '#5c6152';
+    ctx.strokeStyle = '#242820';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.8, shoulderY - 1, 9.6, hipY - shoulderY + 6.5, 2.2);
+    ctx.fill();
+    ctx.stroke();
+    // Angular splinter camo shards
+    ctx.fillStyle = '#3f3629';
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 3, shoulderY + 2);
+    ctx.lineTo(shoulderX + 1, shoulderY + 6);
+    ctx.lineTo(shoulderX - 3.5, shoulderY + 9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Anti-tank Teller mine disc slung at rear hip
+    ctx.fillStyle = '#3f453a';
+    ctx.strokeStyle = '#181b16';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(hipX - dir * 5.2, hipY + 1.5, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. M40 Steel Helmet with Splinter Cover & Dust Goggles (M40 裂片迷彩鋼盔＋護目鏡)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#555c4a';
+    ctx.strokeStyle = '#1b1e18';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 6.6, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.lineTo(dir * 7.6, 0.2);
+    ctx.lineTo(-dir * 7.6, 0.8); // classic deeper M40 neck skirt
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Dust goggles resting on helmet brow
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(dir > 0 ? 1.5 : -6.2, -3.5, 4.7, 2.2);
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillRect(dir > 0 ? 2.2 : -5.5, -3.1, 1.5, 1.4);
+    ctx.fillRect(dir > 0 ? 4.2 : -3.5, -3.1, 1.5, 1.4);
+    ctx.restore();
+  },
+
+  drawGerPanzerschreckWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil, shootAnim } = pose;
+    const aim = (unit.aimAngle || 0) * 0.7;
+    const rx = recoil * 3.2;
+
+    ctx.save();
+    // Signature SR Animation: braces slightly lower behind the steel blast shield when firing!
+    const braceDrop = shootAnim > 0.05 ? 2.5 : 0;
+    ctx.translate(shoulderX, shoulderY - 1.5 + braceDrop);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Arms supporting heavy over-shoulder launcher
+    ctx.strokeStyle = '#5c6152';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, 0, 1.5, 9 - rx, 1.5, 8.2, 8.2, 1);
+    renderer.drawArmIK(ctx, -1, 1.5, 2 - rx, 2.5, 8.0, 8.0, 1);
+
+    // Heavy Panzerschreck 88mm Launcher Tube (坦克殺手粗管身)
+    ctx.fillStyle = '#4b5346';
+    ctx.strokeStyle = '#181c16';
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(-13 - rx, -2.5, 39, 4.8);
+    ctx.strokeRect(-13 - rx, -2.5, 39, 4.8);
+    // Rear venturi ring
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-13.5 - rx, -3.6);
+    ctx.lineTo(-13.5 - rx, 3.6);
+    ctx.stroke();
+
+    // SIGNATURE SQUARE STEEL BLAST SHIELD WITH GLASS VIEWPORT (方形防焰鋼板＋觀察窗!)
+    ctx.fillStyle = '#5a6354';
+    ctx.strokeStyle = '#1b1f19';
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(10 - rx, -9.5, 4.2, 17.5);
+    ctx.strokeRect(10 - rx, -9.5, 4.2, 17.5);
+    // Glass viewport slot on blast shield
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(10.8 - rx, -7.2, 2.6, 3.2);
+
+    // SIGNATURE SR EFFECT: Dramatic Long Rear Backblast Flame + Smoke Rings on Fire!
+    if ((unit.fireFlash || 0) > 0.01 || shootAnim > 0.35) {
+      const f = Math.max(unit.fireFlash ? 1 : 0, (shootAnim - 0.35) / 0.65);
+      // Forward muzzle flash
+      ctx.fillStyle = `rgba(253, 224, 71, ${(f * 0.9).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(26 - rx, 0);
+      ctx.lineTo(35 - rx, -4.5);
+      ctx.lineTo(35 - rx, 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rear backblast fiery cone!
+      ctx.fillStyle = `rgba(249, 115, 22, ${(f * 0.92).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(-14 - rx, -1.5);
+      ctx.lineTo(-36 - rx - (1 - f) * 8, -7.5);
+      ctx.lineTo(-32 - rx, 0);
+      ctx.lineTo(-36 - rx - (1 - f) * 8, 7.5);
+      ctx.lineTo(-14 - rx, 1.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // White backblast smoke rings expanding backward
+      ctx.strokeStyle = `rgba(226, 232, 240, ${(f * 0.65).toFixed(2)})`;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(-26 - (1 - f) * 14, 0, 3.5, 7 + (1 - f) * 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 6. [Collector SSR] Obsidian Heavy-Armor Flamethrower (Flamethrower)
+   * Armored Fireproof Visor + Gas Mask, Asbestos Coat with Hazard Stripes, Triple Aluminum Tanks + Pressure Gauge,
+   * Blue Pilot Flame + 3-Layer Blue/Orange/Smoke Flame Jet & 60° Sweeping Firewall!
+   */
+  drawObsidianFlamerUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Triple High-Pressure Aluminum Fuel Tanks on Back with Red Pressure Gauge (背後三聯鋁色燃料罐＋壓力錶)
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.0;
+    for (let i = 0; i < 3; i++) {
+      const tx = shoulderX - dir * (6.2 + i * 2.5);
+      ctx.beginPath();
+      ctx.roundRect(tx - 1.5, shoulderY - 1.5, 3.0, 14.5, 1.4);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Yellow-black hazard warning band across fuel tanks
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(shoulderX - dir * 11.5 - (dir > 0 ? 1 : -1), shoulderY + 4, dir * 7.8, 2.2);
+    // Tiny pressure gauge dial on top tank
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(shoulderX - dir * 7.5, shoulderY - 2.6, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - dir * 7.5, shoulderY - 2.6);
+    ctx.lineTo(shoulderX - dir * 6.5, shoulderY - 3.6);
+    ctx.stroke();
+
+    // 2. Heavy Obsidian Fireproof Asbestos Coat (黑曜石防火重甲大衣)
+    ctx.fillStyle = '#1f2329';
+    ctx.strokeStyle = '#090b0d';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 5.2, shoulderY - 1.5, 10.4, hipY - shoulderY + 7.2, 2.4);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle industrial yellow-orange piping on shoulders
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 4.4, shoulderY + 0.5);
+    ctx.lineTo(shoulderX + 4.4, shoulderY + 0.5);
+    ctx.stroke();
+
+    // 3. Fireproof Metal Faceplate Helmet + Twin Reflective Goggles + Gas Mask Filter (防焰金屬面甲＋防毒面具)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#272c35';
+    ctx.strokeStyle = '#0b0d11';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -0.8, 6.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Metallic brow ridge
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(0, -2.0, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    // Glowing amber-reflective twin goggle lenses!
+    ctx.fillStyle = '#fb923c';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(dir * 2.4, -1.2, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Gas mask respirator snout
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(dir > 0 ? 3.2 : -6.6, 0.8, 3.4, 3.2, 1.0);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawObsidianFlamerWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, hipX, hipY, dir, recoil, shootAnim, time } = pose;
+    const isSweep = !!unit._previewFireSweep;
+    const sweepAngle = isSweep ? Math.sin((time || 0) * 5.2) * 0.48 : (unit.aimAngle || 0) * 0.7;
+    const rx = recoil * 2.2;
+
+    // Armored flexible fuel hose from back tanks to projector!
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(hipX - dir * 6, hipY - 2);
+    ctx.quadraticCurveTo(hipX, hipY + 7, shoulderX + dir * 7, shoulderY + 5);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 3.2);
+    ctx.scale(dir, 1);
+    ctx.rotate(sweepAngle);
+
+    // Heavy asbestos-gloved arms
+    ctx.strokeStyle = '#1f2329';
+    ctx.lineWidth = 2.9;
+    renderer.drawArmIK(ctx, 0, -1.5, 11 - rx, 1.8, 8.5, 8.5, 1);
+    renderer.drawArmIK(ctx, -1, -1.5, 3 - rx, 2.5, 8.2, 8.2, 1);
+
+    // Twin-Barrel Obsidian Heavy Flame Projector (重型雙管噴火槍)
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#090d14';
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(2 - rx, -2.0, 22, 4.2);
+    ctx.strokeRect(2 - rx, -2.0, 22, 4.2);
+    // Copper ignition tip nozzle
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(23.5 - rx, -1.6, 3.0, 3.4);
+
+    // CONSTANT JUMPING BLUE PILOT FLAME AT NOZZLE (常駐藍色母火點火苗!)
+    const flick = Math.sin((time || 0) * 26) * 1.4;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(28.5 - rx, 0.1 + flick * 0.25, 3.2 + Math.abs(flick) * 0.5, 1.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(27.8 - rx, 0.1, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // SIGNATURE SSR 3-LAYER FLAME JET (藍白高溫核 ➔ 橘紅烈焰 ➔ 黑煙火舌!)
+    if ((unit.fireFlash || 0) > 0.01 || shootAnim > 0.15 || isSweep) {
+      const len = 36 + Math.sin((time || 0) * 32) * 7;
+      // Outer orange-crimson inferno cone
+      const fGrad = ctx.createLinearGradient(26 - rx, 0, 26 - rx + len, 0);
+      fGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      fGrad.addColorStop(0.22, 'rgba(56, 189, 248, 0.92)');
+      fGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.88)');
+      fGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.moveTo(26 - rx, -1.2);
+      ctx.quadraticCurveTo(26 - rx + len * 0.55, -8.5 + flick, 26 - rx + len, -3 + flick * 1.5);
+      ctx.lineTo(26 - rx + len, 4 + flick * 1.2);
+      ctx.quadraticCurveTo(26 - rx + len * 0.55, 9.2 - flick, 26 - rx, 1.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   },
 
   // =========================================================================

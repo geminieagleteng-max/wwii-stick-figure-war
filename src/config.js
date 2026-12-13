@@ -2216,6 +2216,40 @@ window.WWIIStick.UNIT_SKINS = {
     desc: '【珍藏・全獨立動畫】高頂大簷軍官帽、物理飄擺原野灰長款皮革風衣、領口鐵十字勳章與雙筒望遠鏡。單手背身威嚴行軍、橫舉魯格 P08 肘節手槍點射，鼓舞時朝天發射金色空爆信號彈！',
     tags: ['物理長風衣大簷帽', '魯格 P08 肘節跳動', '朝天金色信號彈'],
   },
+  // === Batch 2: Trench, Anti-Tank & Heavy Flame ===
+  usmc_trench: {
+    id: 'usmc_trench',
+    unitId: 'shotgunner',
+    name: '美軍海軍陸戰隊清壕手',
+    subtitle: '太平洋島嶼突擊 • 青蛙皮迷彩盔 × M1897 戰壕掃帚',
+    icon: '🌴',
+    rarity: 'R',
+    color: '#60a5fa',
+    desc: '【常規・細緻歷史外觀】太平洋青蛙皮迷彩鋼盔罩、捲袖墨綠熱帶野戰衫、胸前斜背一排紅色 12 號霰彈子彈帶，手持帶散熱孔護木與長刺刀的 M1897「戰壕掃帚」霰彈槍。',
+    tags: ['青蛙皮迷彩盔', '紅色 12G 霰彈帶', 'M1897 刺刀霰彈'],
+  },
+  ger_panzerschreck: {
+    id: 'ger_panzerschreck',
+    unitId: 'bazooka',
+    name: '德軍反裝甲獵手「鐵拳小組」',
+    subtitle: '東線裝甲殺手 • 裂片迷彩盔 × 防焰鋼板坦克殺手',
+    icon: '🚀',
+    rarity: 'SR',
+    color: '#a855f7',
+    desc: '【稀有・招牌動作改動】M40 裂片迷彩鋼盔與護目鏡、迷彩罩衫與反坦地雷；裝備帶方形防焰鋼板與觀察窗的「坦克殺手（Panzerschreck）」，開火縮身防焰並自管尾噴出超長反噴尾焰與環狀白煙！',
+    tags: ['防焰鋼板護盾', '裂片迷彩鋼盔', '管尾反噴尾焰'],
+  },
+  obsidian_flamer: {
+    id: 'obsidian_flamer',
+    unitId: 'flamethrower',
+    name: '焦土煉獄噴火兵「黑曜石重甲」',
+    subtitle: '重裝清剿特種部隊 • 防焰面甲 × 三聯燃料罐 × 藍焰母火',
+    icon: '🔥',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【珍藏・全獨立動畫】防焰金屬面甲與雙圓護目防毒面具、黃黑警示防火石棉大衣、三聯式壓力錶鋁色燃料罐。槍口常駐跳動藍色母火，開火噴射藍白➔橘紅➔黑煙三層漸層烈焰流，近戰可掃出 60° 扇形火牆！',
+    tags: ['藍焰母火點火', '三層漸層烈焰流', '60° 扇形火牆'],
+  },
 };
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {

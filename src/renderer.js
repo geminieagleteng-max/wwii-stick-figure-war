@@ -1986,7 +1986,7 @@ class BattlefieldRenderer {
     // Arms + Distinct WWII Weapon Silhouette
     this.drawWeapon(ctx, unit, shoulderX, shoulderY, dir, recoil, shootAnim, hitAnim, isParachuting, blackCol);
 
-    // Subtle faction dot, HP bar & micro reload bar above head
+    // Subtle faction dot, HP bar, Stress bar & micro reload bar above head
     const uiTopY = headY - 17;
     if (unit.hp < unit.maxHp || isControlled) {
       const bw = 28;
@@ -2002,13 +2002,31 @@ class BattlefieldRenderer {
       ctx.fill();
     }
 
+    // Dynamic Combat Stress micro-bar (Yerkes-Dodson Inverted-U indicator)
+    const stVal = unit.stress || 0;
+    if (isAlly && (stVal >= 20 || unit.breakdownState)) {
+      const sw = 26;
+      const sy = uiTopY + 4.8;
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(-sw / 2, sy, sw, 2.4);
+      let sCol = '#9ca3af';
+      if (unit.breakdownState === 'berserk') sCol = '#facc15';
+      else if (unit.breakdownState === 'freeze') sCol = '#a855f7';
+      else if (unit.breakdownState === 'panic') sCol = '#ef4444';
+      else if (unit.breakdownState === 'cold_focus') sCol = '#38bdf8';
+      else if (stVal >= 72) sCol = '#f97316';
+      else if (stVal >= 30) sCol = '#facc15';
+      ctx.fillStyle = sCol;
+      ctx.fillRect(-sw / 2, sy, sw * Math.min(1, stVal / 100), 2.4);
+    }
+
     if (isReloading) {
       const rw = 24;
       const prog = 1 - unit.reloadTimer / unit.reloadTime;
       ctx.fillStyle = 'rgba(0,0,0,0.75)';
-      ctx.fillRect(-rw / 2, uiTopY + 5, rw, 2.5);
+      ctx.fillRect(-rw / 2, uiTopY + 8, rw, 2.2);
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(-rw / 2, uiTopY + 5, rw * prog, 2.5);
+      ctx.fillRect(-rw / 2, uiTopY + 8, rw * prog, 2.2);
     }
 
     // Veteran rank star badge / Boss crown above unit
@@ -2028,7 +2046,20 @@ class BattlefieldRenderer {
     }
 
     const statusY = isAlly && unit.vetRank >= 2 ? uiTopY - 13 : uiTopY - 6;
-    if (unit.burnTimer > 0) {
+    if (unit.breakdownState) {
+      const bLbl =
+        unit.breakdownState === 'berserk'
+          ? '⚡狂暴'
+          : unit.breakdownState === 'freeze'
+          ? '😶僵直'
+          : unit.breakdownState === 'cold_focus'
+          ? '🧊超頻'
+          : '💦潰逃';
+      ctx.fillStyle = unit.breakdownState === 'freeze' ? '#c084fc' : unit.breakdownState === 'panic' ? '#f87171' : '#fde047';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(bLbl, 0, statusY - 2);
+    } else if (unit.burnTimer > 0) {
       ctx.fillStyle = '#f97316';
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';

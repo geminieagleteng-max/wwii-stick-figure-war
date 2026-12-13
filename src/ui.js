@@ -2584,6 +2584,27 @@ class GameUI {
         ? `${u.ammo}/${u.magSize}`
         : '無限';
 
+    const stressVal = Math.round(u.stress || 0);
+    const stressPerf = this.engine.getStressCurveMultipliers ? this.engine.getStressCurveMultipliers(u) : null;
+    const stressCol =
+      stressPerf && stressPerf.zone === 'breakdown'
+        ? '#ef4444'
+        : stressPerf && stressPerf.zone === 'overload'
+        ? '#f97316'
+        : stressPerf && stressPerf.zone === 'optimal'
+        ? '#facc15'
+        : '#94a3b8';
+    const stressHtml =
+      isAlly && u.type !== 'tank' && stressPerf
+        ? `<div class="uhc-hp-wrap">
+            <div class="uhc-hp-meta">
+              <span>🧠 壓力 ${stressVal} / 100</span>
+              <span style="color:${stressCol};font-weight:800;">${stressPerf.label}</span>
+            </div>
+            <div class="uhc-hp-track"><div class="uhc-hp-fill" style="width:${stressVal}%;background:${stressCol};"></div></div>
+          </div>`
+        : '';
+
     card.className = `unit-hover-card ${isAlly ? '' : 'enemy-card'}`;
     card.innerHTML = `
       <div class="uhc-hdr">
@@ -2597,6 +2618,7 @@ class GameUI {
         </div>
         <div class="uhc-hp-track"><div class="uhc-hp-fill ${isAlly ? '' : 'enemy'}" style="width:${hpPct}%"></div></div>
       </div>
+      ${stressHtml}
       ${flagsHtml}
       <div class="uhc-stats-grid">
         <div class="uhc-stat-cell"><small>${u.isSupport ? '治療' : '火力'}</small><strong>${Math.round(u.isSupport ? u.healAmount : u.damage)}</strong></div>

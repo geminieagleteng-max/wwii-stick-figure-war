@@ -455,6 +455,103 @@ class GameEngine {
     });
   }
 
+  addUnitStress(u, rawAmount) {
+    if (!u || u.type === 'tank' || u.faction !== 'ally' || u.hp <= 0) return;
+    let amt = rawAmount;
+    const pid = u.psychDef ? u.psychDef.id : null;
+    if (amt > 0) {
+      if (pid === 'fatalism' || pid === 'thousand_yard' || pid === 'desensitized') amt *= 0.62;
+      else if (pid === 'acute_panic' || pid === 'hypervigilance') amt *= 1.25;
+    }
+    u.stress = Math.max(0, Math.min(100, (u.stress || 0) + amt));
+    if (u.stress >= 100 && !u.breakdownState) {
+      this.triggerStressBreakdown(u);
+    }
+  }
+
+  triggerStressBreakdown(u) {
+    const pid = u.psychDef ? u.psychDef.id : null;
+    u.bubbleCd = 0;
+
+    if (pid === 'desensitized') {
+      // Swank & Marchand 2% exception: pre-desensitized veteran does not break down
+      u.breakdownState = 'cold_focus';
+      u.breakdownTimer = 4.0;
+      u.stress = 62;
+      this.popTraitBubble(u, '🧊 毫無波動', '#facc15');
+      return;
+    }
+
+    if (pid === 'unit_cohesion') {
+      const nearbyAllies = this.state.units.filter(
+        (a) => a.faction === 'ally' && a.id !== u.id && a.hp > 0 && Math.abs(a.x - u.x) <= 135
+      ).length;
+      if (nearbyAllies >= 2) {
+        // Primary group cohesion buffers breakdown!
+        u.stress = 66;
+        this.popTraitBubble(u, '🤝 兄弟挺住！', '#facc15');
+        return;
+      }
+    }
+
+    if (pid === 'berserk' || pid === 'fear_of_shame' || pid === 'altruism') {
+      u.breakdownState = 'berserk';
+      u.breakdownTimer = 4.2;
+      this.popTraitBubble(u, '⚡ 狂暴失控！！', '#facc15');
+    } else if (pid === 'thousand_yard' || pid === 'battle_fatigue' || pid === 'fatalism') {
+      u.breakdownState = 'freeze';
+      u.breakdownTimer = 3.2;
+      this.popTraitBubble(u, '😶 千碼凝視...', '#a855f7');
+    } else {
+      u.breakdownState = 'panic';
+      u.breakdownTimer = 3.8;
+      this.popTraitBubble(u, '💦 撐不住了！撤！', '#60a5fa');
+    }
+  }
+
+  getStressCurveMultipliers(u) {
+    if (!u || u.type === 'tank' || u.faction !== 'ally') {
+      return { fireMult: 1, speedMult: 1, zone: 'calm', label: '穩定' };
+    }
+    if (u.breakdownState === 'berserk') {
+      return { fireMult: 1.45, speedMult: 1.22, zone: 'breakdown', label: '⚡ 狂暴失控' };
+    }
+    if (u.breakdownState === 'freeze') {
+      return { fireMult: 0, speedMult: 0, zone: 'breakdown', label: '😶 僵直解離' };
+    }
+    if (u.breakdownState === 'panic') {
+      return { fireMult: 0.5, speedMult: 1.24, zone: 'breakdown', label: '💦 恐慌潰逃' };
+    }
+    if (u.breakdownState === 'cold_focus') {
+      return { fireMult: 1.25, speedMult: 1.05, zone: 'optimal', label: '🧊 冷酷超頻' };
+    }
+
+    // Yerkes-Dodson Inverted-U Curve!
+    const st = u.stress || 0;
+    if (st < 30) {
+      return { fireMult: 1.0, speedMult: 1.0, zone: 'calm', label: '平靜期' };
+    }
+    if (st < 72) {
+      // Smooth inverted-U parabola peaking at stress = 51 (+16% fire rate, +8% move speed)
+      const norm = 1 - Math.pow((st - 51) / 21, 2);
+      const peak = Math.max(0, norm);
+      return {
+        fireMult: 1 + 0.16 * peak,
+        speedMult: 1 + 0.08 * peak,
+        zone: 'optimal',
+        label: '⚡ 最佳喚醒（倒U頂點）',
+      };
+    }
+    // Overload decline (72 -> 100)
+    const over = Math.min(1, (st - 72) / 28);
+    return {
+      fireMult: 1 - 0.18 * over,
+      speedMult: 1 - 0.1 * over,
+      zone: 'overload',
+      label: '⚠️ 壓力過載衰退',
+    };
+  }
+
   getGlobalStageIndex(levelId, subStage = 1) {
     return (levelId - 1) * 3 + subStage;
   }
@@ -1135,6 +1232,9 @@ class GameEngine {
       animSeed: Math.random() * 10,
       spawnTime: this.state.time || 0,
       bubbleCd: 2.2 + Math.random() * 2.2,
+      stress: 0,
+      breakdownState: null, // null | 'berserk' | 'freeze' | 'panic' | 'cold_focus'
+      breakdownTimer: 0,
       physDef: null,
       psychDef: null,
       traitDef: null,
@@ -2115,7 +2215,34 @@ class GameEngine {
         u.psychDef && u.psychDef.aiMode === 'berserk'
           ? 1 + Math.max(0, 1 - u.hp / u.maxHp) * 0.38
           : 1;
-      const fireRateMult = (u.suppressedTimer > 0 ? 0.68 : 1) * (1 + moralePower) * adrenMult * flareMult * berserkMult;
+
+      // Dynamic Combat Stress update & Yerkes-Dodson Inverted-U Curve
+      if (u.faction === 'ally' && u.type !== 'tank') {
+        if (u.breakdownTimer > 0) {
+          u.breakdownTimer = Math.max(0, u.breakdownTimer - dt);
+          if (u.breakdownTimer <= 0) {
+            u.breakdownState = null;
+            u.stress = 58; // Recover back into active zone after acute episode
+          }
+        } else {
+          let stressRate = 0;
+          if (u.suppressedTimer > 0) stressRate += 13;
+          if (s.blizzardActive || s.sandstormActive) stressRate += 2.2;
+          if (u.inTrench || u.inLowWall) stressRate -= 6.5;
+          if (u.inSmoke) stressRate -= 8.0;
+          if (u.moraleBuff) stressRate -= 9.5;
+          if (s.stance === 'retreat') stressRate -= 10.0;
+          if (stressRate !== 0) this.addUnitStress(u, stressRate * dt);
+        }
+      }
+      const stressPerf = this.getStressCurveMultipliers(u);
+      const fireRateMult =
+        (u.suppressedTimer > 0 ? 0.68 : 1) *
+        (1 + moralePower) *
+        adrenMult *
+        flareMult *
+        berserkMult *
+        stressPerf.fireMult;
       u.attackTimer = Math.max(0, u.attackTimer - dt * fireRateMult);
 
       // Terrain speed modifiers (soft sand, rubble, snow, Rhine riverbank mud, desert sandstorm)
@@ -2128,7 +2255,14 @@ class GameEngine {
           terrainSpeedMult *= s.level.mudZone.speedMult;
         }
       }
-      const moveSpeed = u.speed * terrainSpeedMult * (u.suppressedTimer > 0 ? 0.55 : 1) * (1 + moralePower) * adrenMult * flareMult;
+      const moveSpeed =
+        u.speed *
+        terrainSpeedMult *
+        (u.suppressedTimer > 0 ? 0.55 : 1) *
+        (1 + moralePower) *
+        adrenMult *
+        flareMult *
+        stressPerf.speedMult;
 
       u.inSmoke =
         u.faction === 'ally' &&
@@ -2467,6 +2601,41 @@ class GameEngine {
       if (s.sandstormActive && u.range > 100) effectiveRange *= 0.75;
       const isBayonetReady = u.type === 'rifleman' && target && target.kind === 'unit' && targetDist <= 58;
       const meetsMinRange = !u.minRange || targetDist >= u.minRange;
+
+      // === Stress-Driven Critical Breakdown AI Overrides ===
+      if (u.faction === 'ally' && u.breakdownState) {
+        if (u.breakdownState === 'freeze') {
+          // Thousand-Yard Stare: catatonic freeze in place!
+          u.isMoving = false;
+          continue;
+        }
+        if (u.breakdownState === 'panic') {
+          // Acute Combat Stress Flight: run back toward friendly bunker!
+          if (u.x > cfg.ALLY_BUNKER_X + 75) {
+            u.facing = -1;
+            u.x -= moveSpeed * dt;
+            u.isMoving = true;
+          } else {
+            u.isMoving = false;
+          }
+          continue;
+        }
+        if (u.breakdownState === 'berserk') {
+          // Combat Berserk State: reckless forward charge while firing!
+          u.facing = 1;
+          if (!target || targetDist > 55) {
+            u.x += moveSpeed * dt;
+            u.isMoving = true;
+          } else {
+            u.isMoving = false;
+          }
+          if (canFireNow && target && targetDist <= effectiveRange && u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
+            this.fireUnitWeapon(u, target, false);
+          }
+          continue;
+        }
+      }
+
       // === Infantry Behavior Trait AI Overrides ===
       const traitMode = u.traitDef ? u.traitDef.aiMode : null;
       if (traitMode && u.faction === 'ally' && u.type !== 'medic' && u.type !== 'officer' && u.type !== 'bugler') {
@@ -2635,6 +2804,14 @@ class GameEngine {
           }
         } else {
           s.stats.losses++;
+          // Witnessing a buddy fall in combat spikes stress for nearby allied infantry!
+          for (const buddy of s.units) {
+            if (buddy.faction === 'ally' && buddy.id !== u.id && buddy.type !== 'tank' && buddy.hp > 0) {
+              if (Math.abs(buddy.x - u.x) <= 115) {
+                this.addUnitStress(buddy, 18);
+              }
+            }
+          }
         }
 
         this.spawnExplosionParticles(u.x, s.groundY + u.zOffset - 22, u.type === 'tank' ? 24 : 10, u.type === 'tank');
@@ -2765,6 +2942,14 @@ class GameEngine {
       targetUnit.hp = Math.min(targetUnit.maxHp, targetUnit.hp + amount);
       targetUnit.suppressedTimer = 0;
       targetUnit.burnTimer = 0;
+      // WWII PIES Frontline Psychiatric Intervention: medic calms stress & snaps soldiers out of freeze/panic!
+      if (targetUnit.type !== 'tank') {
+        targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - 28);
+        if (targetUnit.breakdownState === 'freeze' || targetUnit.breakdownState === 'panic') {
+          targetUnit.breakdownState = null;
+          targetUnit.breakdownTimer = 0;
+        }
+      }
       if (u.vetSpec === 'adrenaline') {
         targetUnit.adrenalineTimer = 4.0;
       }
@@ -3356,6 +3541,9 @@ class GameEngine {
     }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
+    if (unit.faction === 'ally' && unit.type !== 'tank') {
+      this.addUnitStress(unit, isExplosive ? 18 : 9);
+    }
     unit.hitFlash = 0.08;
     unit.hitAnim = 1.0;
     unit.lastHitType = isExplosive ? 'blast' : isCrit ? 'crit' : 'bullet';

@@ -86,6 +86,7 @@ class GameUI {
       newspaperStarsSummary: document.getElementById('newspaper-stars-summary'),
       newspaperClearedStamp: document.getElementById('newspaper-cleared-stamp'),
       newspaperPhotoCanvas: document.getElementById('newspaper-photo-canvas'),
+      newspaperPhotoMini: document.getElementById('newspaper-photo-mini'),
       newspaperPhotoCaption: document.getElementById('newspaper-photo-caption'),
       btnPaperPrev: document.getElementById('btn-paper-prev'),
       btnPaperNext: document.getElementById('btn-paper-next'),
@@ -887,6 +888,16 @@ class GameUI {
         this.el.btnTogglePaperDrawer.textContent = isOpen ? '📰 期號速選 01–15 ▼' : '📰 期號速選 01–15 ▲';
       });
     }
+    // Bind click on each of the 5 asymmetric newspaper articles
+    document.querySelectorAll('.bs-article[data-sub]').forEach((art) => {
+      art.addEventListener('click', () => {
+        const sub = Number(art.dataset.sub) || 1;
+        if (!this.engine.isStageUnlocked(this.selectedLevelId, sub)) return;
+        this.selectedSubStage = sub;
+        this.engine.sound.playClick();
+        this.renderCampaignAndUpgrades();
+      });
+    });
   }
 
   showHQView(viewName) {
@@ -1254,11 +1265,92 @@ class GameUI {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // Press stamp badge in photo corner
-    ctx.fillStyle = 'rgba(235, 224, 198, 0.82)';
+    // Press stamp badge in photo corner + archival film scratches
+    ctx.strokeStyle = 'rgba(245, 236, 212, 0.2)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const sx = ((level.id * 97 + i * 113) % (w - 40)) + 20;
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx + (i % 2 ? 3 : -2), h);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(235, 224, 198, 0.85)';
     ctx.font = 'bold 10px monospace';
     ctx.fillText(`WIRE PHOTO #${String(level.id).padStart(2, '0')}-44`, 10, 16);
     ctx.restore();
+  }
+
+  renderNewspaperMiniPhoto(level) {
+    const canvas = this.el.newspaperPhotoMini;
+    if (!canvas || !level) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Vintage sepia trench/artillery close-up sketch
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#c8ba9a');
+    bg.addColorStop(0.65, '#8f8166');
+    bg.addColorStop(1, '#3b3326');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const gy = h * 0.68;
+    // Smoke plumes
+    ctx.fillStyle = 'rgba(30, 24, 17, 0.35)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(38 + i * 48, 26 + ((i + level.id) % 2) * 10, 18 + (i % 2) * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Sandbag parapet & artillery cannon silhouette
+    ctx.fillStyle = '#1f1912';
+    ctx.fillRect(0, gy, w, h - gy);
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.ellipse(14 + i * 22, gy, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Field gun / mortar silhouette
+    ctx.strokeStyle = '#16110b';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.56, gy + 2);
+    ctx.lineTo(w * 0.78, gy - 22);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w * 0.54, gy + 2, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#2c2419';
+    ctx.fill();
+    ctx.strokeStyle = '#d9ccb0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Two crouching observers in foreground
+    ctx.strokeStyle = '#efe3c6';
+    ctx.fillStyle = '#efe3c6';
+    ctx.lineWidth = 2;
+    for (const sx of [52, 86]) {
+      ctx.beginPath();
+      ctx.arc(sx, gy - 14, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(sx, gy - 10);
+      ctx.lineTo(sx - 2, gy + 2);
+      ctx.moveTo(sx, gy - 7);
+      ctx.lineTo(sx + 10, gy - 11);
+      ctx.stroke();
+    }
+
+    // Halftone dots
+    ctx.fillStyle = 'rgba(18, 14, 9, 0.16)';
+    for (let y = 0; y < h; y += 5) {
+      for (let x = (y % 10 === 0 ? 0 : 2); x < w; x += 5) {
+        ctx.fillRect(x, y, 1.4, 1.4);
+      }
+    }
   }
 
   closeMenu() {
@@ -1351,6 +1443,7 @@ class GameUI {
       this.el.newspaperPhotoCaption.textContent = `▲ 前線戰地記者實拍：${sel.name} — ${sel.terrainLabel || '核心戰區'}`;
     }
     this.renderNewspaperPhoto(sel);
+    this.renderNewspaperMiniPhoto(sel);
 
     // Update Prev / Next Newspaper Buttons
     if (this.el.btnPaperPrev) {
@@ -1386,34 +1479,30 @@ class GameUI {
     this.el.dossierTitle.textContent = `${sel.name}：${subTpl.titleSuffix}`;
     this.el.dossierDesc.textContent = subTpl.brief || sel.desc;
 
-    if (this.el.dossierSubstageList) {
-      this.el.dossierSubstageList.innerHTML = '';
-      for (const tpl of window.WWIIStick.SUBSTAGE_TEMPLATES) {
-        const subUnlocked = this.engine.isStageUnlocked(sel.id, tpl.sub);
-        const stCount = (save.stageStars && save.stageStars[`${sel.id}-${tpl.sub}`]) || 0;
-        const sBtn = document.createElement('button');
-        sBtn.className = `news-substage-btn ${tpl.sub === this.selectedSubStage ? 'active' : ''}`;
-        sBtn.disabled = !subUnlocked;
-        const stampHtml = stCount > 0 ? `<em class="ns-stamp">已攻克</em>` : '';
-        sBtn.innerHTML = `
-          <div class="ns-left">
-            <strong>${sel.id}-${tpl.sub} ${tpl.titleSuffix}</strong>
-            <small>${tpl.brief}</small>
-          </div>
-          <div class="ns-right">
-            ${stampHtml}
-            <span class="substage-stars">${subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒'}</span>
-          </div>
-        `;
-        if (subUnlocked) {
-          sBtn.addEventListener('click', () => {
-            this.selectedSubStage = tpl.sub;
-            this.engine.sound.playClick();
-            this.renderCampaignAndUpgrades();
-          });
-        }
-        this.el.dossierSubstageList.appendChild(sBtn);
-      }
+    // Populate the 5 Asymmetric Newspaper Article Blocks (1-1 through 1-5)
+    for (const tpl of window.WWIIStick.SUBSTAGE_TEMPLATES) {
+      const art = document.getElementById(`news-article-${tpl.sub}`);
+      if (!art) continue;
+      const subUnlocked = this.engine.isStageUnlocked(sel.id, tpl.sub);
+      const stCount = (save.stageStars && save.stageStars[`${sel.id}-${tpl.sub}`]) || 0;
+      const isSelected = tpl.sub === this.selectedSubStage;
+
+      art.classList.toggle('is-selected', isSelected);
+      art.classList.toggle('is-locked', !subUnlocked);
+
+      const codeEl = art.querySelector('[data-role="code"]');
+      const titleEl = art.querySelector('[data-role="title"]');
+      const briefEl = art.querySelector('[data-role="brief"]');
+      const starsEl = art.querySelector('[data-role="stars"]');
+      const stampEl = art.querySelector('[data-role="stamp"]');
+      const censorEl = art.querySelector('[data-role="censor"]');
+
+      if (codeEl) codeEl.textContent = `${sel.id}-${tpl.sub}`;
+      if (titleEl) titleEl.textContent = tpl.titleSuffix;
+      if (briefEl) briefEl.textContent = tpl.brief;
+      if (starsEl) starsEl.textContent = subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒';
+      if (stampEl) stampEl.classList.toggle('hidden', stCount <= 0);
+      if (censorEl) censorEl.classList.toggle('hidden', subUnlocked);
     }
 
     if (this.el.dossierTerrain) {

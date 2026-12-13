@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=news1" />
+  <link rel="stylesheet" href="styles.css?v=news2" />
 </head>
 <body>
   <div id="game-shell">
@@ -302,64 +302,172 @@
         <div class="newspaper-desk-stage">
           <button id="btn-paper-prev" class="paper-nav-btn paper-nav-prev" title="放下這份報紙，拿起上一期">◀<small>上一期</small></button>
 
-          <!-- Authentic 1944 WWII Frontline Newspaper Sheet -->
-          <article id="newspaper-sheet" class="newspaper-sheet">
+          <!-- Authentic 1944 WWII Wartime Broadsheet Newspaper -->
+          <article id="newspaper-sheet" class="newspaper-sheet broadsheet">
+            <div class="paper-fold-h" aria-hidden="true"></div>
+            <div class="paper-fold-v" aria-hidden="true"></div>
             <div id="newspaper-cleared-stamp" class="newspaper-cleared-stamp hidden">★ 戰役凱旋</div>
-            <header class="newspaper-masthead">
-              <div class="masthead-meta-row">
-                <span id="newspaper-issue-no">VOL. 01 • EXTRA EDITION</span>
-                <span class="masthead-motto">ALLIED EXPEDITIONARY FORCE DISPATCH</span>
-                <span id="newspaper-date">1944年6月6日</span>
+
+            <!-- Authentic Thin Wartime Broadsheet Header -->
+            <header class="broadsheet-masthead">
+              <div class="bs-meta-top">
+                <span id="newspaper-issue-no">第 01 號 • 戰地號外</span>
+                <span class="bs-paper-title">盟 軍 前 線 日 報</span>
+                <span id="newspaper-date">一九四四年六月六日</span>
               </div>
-              <div class="masthead-brand">盟軍前線日報 • ALLIED FRONT DAILY</div>
-              <div class="masthead-subbar">
+              <div class="bs-meta-sub">
                 <span id="dossier-level-tag">OPERATION 01 • 階段 1-1</span>
-                <span>戰地特派員急電 • 機密作戰號外</span>
+                <span>ALLIED FRONT DAILY • 軍事檢閱濟 • 戰地特派員急電</span>
                 <span id="newspaper-stars-summary">戰星 0 / 15 ★</span>
               </div>
             </header>
 
-            <div class="newspaper-headline-block">
-              <h2 id="dossier-title" class="newspaper-headline">第一關：諾曼第搶灘</h2>
-              <p id="dossier-desc" class="newspaper-deck">敵軍剛建立灘頭防線，主要以步兵與少量工兵應戰。</p>
-            </div>
+            <!-- Asymmetric Multi-Column Editorial Mosaic (5 Sub-Stages as 5 Distinct Articles) -->
+            <div class="broadsheet-mosaic">
+              <!-- Left Column: Stage 1 (Top) + Stage 2 with Mini Photo (Bottom) -->
+              <div class="bs-col-left">
+                <section id="news-article-1" class="bs-article bs-art-1" data-sub="1" role="button" tabindex="0">
+                  <div class="bs-art-kicker">【先鋒急電】</div>
+                  <div class="bs-art-head-row">
+                    <h3 class="bs-art-title-vert" data-role="title">先鋒偵察</h3>
+                    <div class="bs-art-copy">
+                      <div class="bs-art-meta">
+                        <span class="bs-stage-code" data-role="code">1-1</span>
+                        <span class="bs-stars" data-role="stars">☆☆☆</span>
+                      </div>
+                      <p data-role="brief">敵軍剛剛建立警戒，先鋒搶點打開戰線缺口。</p>
+                      <p class="bs-filler-copy">前哨斥候於拂曉時分滲透敵陣外圍，回報敵方第一道鐵絲網防線尚未合龍，司令部急令先遣分隊趁霧色搶佔制高點。</p>
+                    </div>
+                  </div>
+                  <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
+                  <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
+                </section>
 
-            <div class="newspaper-body-grid">
-              <!-- Left Column: Vintage Halftone War Photo + Enemy Intel Column -->
-              <div class="newspaper-col-left">
-                <figure class="newspaper-photo-frame">
-                  <canvas id="newspaper-photo-canvas" width="460" height="200"></canvas>
-                  <figcaption id="newspaper-photo-caption">▲ 前線戰地記者實拍：諾曼第奧馬哈灘頭登陸實況</figcaption>
-                </figure>
+                <section id="news-article-2" class="bs-article bs-art-2" data-sub="2" role="button" tabindex="0">
+                  <div class="bs-art-banner-sm">前哨激戰實況</div>
+                  <div class="bs-art-meta">
+                    <span class="bs-stage-code" data-role="code">1-2</span>
+                    <strong data-role="title">前哨交火</strong>
+                    <span class="bs-stars" data-role="stars">☆☆☆</span>
+                  </div>
+                  <figure class="bs-mini-photo-wrap">
+                    <canvas id="newspaper-photo-mini" width="210" height="92"></canvas>
+                    <figcaption>▲ 戰地隨軍速寫・前哨火力網</figcaption>
+                  </figure>
+                  <p data-role="brief">敵軍增援抵達前哨防線，穩住塹壕與側翼推進。</p>
+                  <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
+                  <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
+                </section>
+              </div>
 
-                <div class="newspaper-intel-column">
-                  <div class="news-col-hdr">【戰地氣象與敵情專欄】</div>
-                  <div class="news-intel-row"><span>地形與氣候</span><strong id="dossier-terrain">軟沙灘頭</strong></div>
-                  <div class="news-intel-row"><span>敵碉堡耐久</span><strong id="dossier-bunker">900 HP</strong></div>
-                  <div class="news-intel-row"><span>戰役過關賞</span><strong id="dossier-reward">+2 點數</strong></div>
-                  <div class="news-intel-row"><span>敵軍配置</span><strong id="dossier-units">步兵 / 工兵</strong></div>
+              <!-- Center Column: Black-Bar Feature Banner + Main Archival Photo + Stage 3 + Stage 4 & Intel -->
+              <div class="bs-col-center">
+                <div class="bs-lead-banner">
+                  <span class="bs-reverse-bar" id="dossier-title">第一關：諾曼第搶灘</span>
+                </div>
+                <p id="dossier-desc" class="bs-lead-deck">敵軍剛建立灘頭防線，主要以步兵與少量工兵應戰。</p>
+
+                <div class="bs-center-mid">
+                  <figure class="bs-main-photo-wrap">
+                    <canvas id="newspaper-photo-canvas" width="460" height="200"></canvas>
+                    <figcaption id="newspaper-photo-caption">▲ 前線戰地記者實拍：諾曼第奧馬哈灘頭登陸實況</figcaption>
+                  </figure>
+
+                  <section id="news-article-3" class="bs-article bs-art-3" data-sub="3" role="button" tabindex="0">
+                    <div class="bs-art-head-row">
+                      <h3 class="bs-art-title-vert" data-role="title">主力拉鋸</h3>
+                      <div class="bs-art-copy">
+                        <div class="bs-art-meta">
+                          <span class="bs-stage-code" data-role="code">1-3</span>
+                          <span class="bs-stars" data-role="stars">☆☆☆</span>
+                        </div>
+                        <p data-role="brief">雙方主力在中線展開正面拉鋸，善用克制兵種與控溫。</p>
+                        <p class="bs-filler-copy">砲火連天震徹戰區，兩軍於中央據點反覆爭奪，戰地醫療兵穿梭彈雨搶救傷患。</p>
+                      </div>
+                    </div>
+                    <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
+                    <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
+                  </section>
+                </div>
+
+                <div class="bs-center-bottom">
+                  <section id="news-article-4" class="bs-article bs-art-4" data-sub="4" role="button" tabindex="0">
+                    <div class="bs-art-meta">
+                      <span class="bs-stage-code" data-role="code">1-4</span>
+                      <strong class="bs-art-title-hz" data-role="title">縱深突破</strong>
+                      <span class="bs-stars" data-role="stars">☆☆☆</span>
+                    </div>
+                    <p data-role="brief">突破敵軍第二道防線，壓縮敵方陣地準備總攻。</p>
+                    <p class="bs-filler-copy">工兵爆破反戰車障礙後，裝甲與突擊群撕開縱深缺口，敵後補給線已陷入混亂。</p>
+                    <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
+                    <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
+                  </section>
+
+                  <aside class="bs-intel-box">
+                    <div class="bs-intel-hdr">【戰地氣象・敵情簡報】</div>
+                    <div class="bs-intel-row"><span>地形氣候</span><strong id="dossier-terrain">軟沙灘頭</strong></div>
+                    <div class="bs-intel-row"><span>碉堡耐久</span><strong id="dossier-bunker">900 HP</strong></div>
+                    <div class="bs-intel-row"><span>戰役賞格</span><strong id="dossier-reward">+2 點數</strong></div>
+                    <div class="bs-intel-row"><span>敵軍編組</span><strong id="dossier-units">步兵 / 工兵</strong></div>
+                  </aside>
                 </div>
               </div>
 
-              <!-- Right Column: 5 Sub-Stages Column + Squad Dispatch + Deploy Button -->
-              <div class="newspaper-col-right">
-                <div class="news-col-hdr">【本戰役五階段作戰行動（點選小關出擊）】</div>
-                <div id="dossier-substage-list" class="newspaper-substage-list"></div>
-
-                <div class="newspaper-loadout-box">
-                  <div class="news-loadout-hdr">
-                    <span>【已編列特遣小隊（5 兵種＋2 支援）】</span>
-                    <button class="news-edit-btn" data-nav="loadout">✎ 調整編隊</button>
+              <!-- Right Dominant Vertical Headline Column: Stage 5 (Decisive Final Assault) -->
+              <section id="news-article-5" class="bs-article bs-art-5 bs-col-right" data-sub="5" role="button" tabindex="0">
+                <div class="bs-art5-top-tag">特 報</div>
+                <div class="bs-art5-body">
+                  <div class="bs-art5-meta-col">
+                    <span class="bs-stage-code" data-role="code">1-5</span>
+                    <span class="bs-stars" data-role="stars">☆☆☆</span>
+                    <p class="bs-vert-copy" data-role="brief">敵軍精銳與王牌頭目死守核心碉堡，全軍總攻拿下這場戰役！</p>
                   </div>
-                  <div id="dossier-loadout-preview" class="dossier-loadout-preview"></div>
-                  <div id="dossier-skill-preview" class="dossier-skill-preview"></div>
+                  <h3 class="bs-art5-headline-vert" data-role="title">決戰總攻</h3>
                 </div>
+                <div class="bs-art5-footer">☠️ 核心碉堡決戰</div>
+                <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
+                <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
+              </section>
+            </div>
 
-                <button id="btn-deploy-selected" class="newspaper-deploy-btn">
-                  ⚔️ 下達出擊命令（投入前線）
+            <!-- Authentic 1940s Bottom Monochrome Wartime Ads & Mobilization Strip -->
+            <footer class="broadsheet-ads-strip">
+              <!-- Ad 1: Vintage Monochrome Squad Loadout Dispatch -->
+              <div class="bs-ad-box bs-ad-squad">
+                <div class="bs-ad-hdr">
+                  <span>【軍需處急徵・特遣編隊】</span>
+                  <button class="news-edit-btn" data-nav="loadout">✎ 調整編隊</button>
+                </div>
+                <div id="dossier-loadout-preview" class="bs-ink-loadout"></div>
+                <div id="dossier-skill-preview" class="bs-ink-skills"></div>
+              </div>
+
+              <!-- Ad 2: Authentic Period Classifieds Flavor (Clock & Radio School) -->
+              <div class="bs-ad-box bs-ad-vintage" aria-hidden="true">
+                <div class="bs-ad-clock">
+                  <div class="bs-clock-face">XII</div>
+                  <div class="bs-ad-clock-txt">
+                    <strong>精工軍用時計</strong>
+                    <span>防震夜光・將校必備</span>
+                  </div>
+                </div>
+                <div class="bs-ad-radio">
+                  <strong>盟軍無線電速成班</strong>
+                  <span>前線通訊兵急募中</span>
+                </div>
+              </div>
+
+              <!-- Ad 3: Bold Woodblock Mobilization Order (Deploy Button) -->
+              <div class="bs-ad-box bs-ad-deploy">
+                <button id="btn-deploy-selected" class="bs-deploy-seal">
+                  <span class="bs-deploy-kicker">最高司令部動員令</span>
+                  <strong class="bs-deploy-main">⚔️ 立即投入前線</strong>
                 </button>
               </div>
-            </div>
+            </footer>
+
+            <!-- Legacy hidden container for compatibility -->
+            <div id="dossier-substage-list" class="hidden"></div>
           </article>
 
           <button id="btn-paper-next" class="paper-nav-btn paper-nav-next" title="放下這份報紙，拿起下一期">▶<small>下一期</small></button>
@@ -918,16 +1026,16 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=news1"></script>
-  <script defer src="src/audio.js?v=news1"></script>
+  <script defer src="src/config.js?v=news2"></script>
+  <script defer src="src/audio.js?v=news2"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
-  <script defer src="src/cutscene.js?v=news1"></script>
+  <script defer src="src/cutscene.js?v=news2"></script>
   <script defer src="src/renderer.js?v=tut4"></script>
-  <script defer src="src/engine.js?v=news1"></script>
+  <script defer src="src/engine.js?v=news2"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=news1"></script>
+  <script defer src="src/ui.js?v=news2"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

@@ -6061,42 +6061,327 @@ button,
   cursor: not-allowed;
 }
 
-@media (max-width: 920px) {
+/* Portrait Phones Only: clean vertical stack with smooth scrolling */
+@media (max-width: 720px) and (orientation: portrait) {
   .newspaper-desk-stage {
-    padding: 8px 6px 38px;
+    padding: 8px 6px 46px;
     gap: 6px;
+    align-items: flex-start;
   }
   .paper-nav-btn {
-    width: 36px;
-    height: 66px;
+    width: 34px;
+    height: 64px;
     font-size: 14px;
   }
   .paper-nav-btn small { display: none; }
   .newspaper-sheet {
     width: 100%;
-    padding: 9px 10px 11px;
+    min-height: auto;
+    padding: 9px 10px 12px;
   }
-  .bs-paper-title { font-size: 14px; letter-spacing: 4px; }
-  .broadsheet-mosaic {
-    grid-template-columns: 1fr;
-  }
+  .bs-paper-title { font-size: 14px; letter-spacing: 3px; }
+  .broadsheet-mosaic { grid-template-columns: 1fr !important; }
   .bs-col-left, .bs-col-center, .bs-col-right {
-    border-right: none;
-    padding: 0;
+    border-right: none !important;
+    padding: 0 !important;
   }
   .bs-col-right {
     border-top: 1.5px solid #241e15;
-    padding-top: 6px;
+    padding-top: 6px !important;
     margin-top: 6px;
   }
   .bs-art5-headline-vert, .bs-vert-copy {
     writing-mode: horizontal-tb;
-    font-size: 18px;
+    font-size: 17px;
     border-left: none;
     padding-left: 0;
   }
   .bs-center-mid, .bs-center-bottom, .broadsheet-ads-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr !important;
   }
   .bs-ad-vintage { display: none; }
+}
+
+/* ============================================================================
+   MOBILE LANDSCAPE 1-SCREEN-FIT REDESIGN (ZERO SCROLL, ALL BUTTONS VISIBLE)
+   ============================================================================ */
+@media (max-height: 540px) {
+  /* 1. Title Cover: Complete 1-Screen Dashboard */
+  #view-title {
+    padding: 6px 10px !important;
+    overflow: hidden !important;
+  }
+  .google-account-bar {
+    top: 6px !important;
+    left: 8px !important;
+  }
+  .google-login-btn, .google-user-pill {
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
+  .google-login-copy small, .settings-btn-copy small {
+    display: none !important;
+  }
+  .google-login-copy strong, .settings-btn-copy strong {
+    font-size: 11px !important;
+  }
+  .settings-corner-btn {
+    top: 6px !important;
+    right: 8px !important;
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
+  .settings-icon-box {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .title-center {
+    width: min(760px, 94vw) !important;
+    max-height: calc(100vh - 14px) !important;
+    padding: 10px 16px 10px !important;
+    margin: 0 auto !important;
+    overflow: hidden !important;
+  }
+  .military-crest {
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 auto 2px !important;
+  }
+  .eyebrow {
+    font-size: 9px !important;
+    letter-spacing: 1.5px !important;
+    margin-bottom: 1px !important;
+  }
+  .hq-title {
+    font-size: 20px !important;
+    margin-bottom: 2px !important;
+  }
+  .hq-subtitle {
+    font-size: 10.5px !important;
+    margin-bottom: 7px !important;
+  }
+  .title-actions-clean {
+    gap: 6px !important;
+  }
+  .hq-btn-hero {
+    padding: 8px 14px !important;
+  }
+  .hq-btn-hero .hq-btn-icon { font-size: 18px !important; }
+  .hq-btn-hero strong { font-size: 14px !important; }
+  .hq-btn-hero small { font-size: 10px !important; }
+  .title-trio-row {
+    gap: 6px !important;
+  }
+  .hq-tile {
+    padding: 6px 8px !important;
+    gap: 2px !important;
+  }
+  .hq-tile-icon { font-size: 15px !important; }
+  .hq-tile strong { font-size: 11.5px !important; }
+  .hq-tile small { font-size: 9.5px !important; }
+  .title-utility-dock {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+  }
+  .dock-pill {
+    padding: 5px 8px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2. Newspaper Campaign Map: 1-Screen 3-Column Broadsheet + Always-Visible Deploy */
+  #view-map {
+    padding: 4px 6px 2px !important;
+    height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  #view-map .hq-topbar {
+    padding: 3px 8px !important;
+    margin-bottom: 4px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    min-height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  #view-map .hq-topbar button {
+    padding: 3px 7px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  #view-map .topbar-right {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  .newspaper-desk-stage {
+    flex: 1 !important;
+    min-height: 0 !important;
+    padding: 2px 2px 22px !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+  }
+  .paper-nav-btn {
+    width: 28px !important;
+    height: 64px !important;
+    font-size: 13px !important;
+    border-radius: 4px !important;
+  }
+  .paper-nav-btn small { display: none !important; }
+
+  .newspaper-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 4px 8px 5px !important;
+    overflow: hidden !important;
+  }
+  .newspaper-cleared-stamp {
+    top: 6px !important;
+    right: 84px !important;
+    font-size: 10px !important;
+    padding: 1px 6px !important;
+  }
+  .broadsheet-masthead {
+    padding: 1px 2px 2px !important;
+    margin-bottom: 3px !important;
+  }
+  .bs-meta-top { font-size: 9.5px !important; padding-bottom: 0 !important; border-bottom: none !important; }
+  .bs-paper-title { font-size: 13px !important; letter-spacing: 3px !important; }
+  .bs-meta-sub { display: none !important; }
+
+  .broadsheet-mosaic {
+    flex: 1 !important;
+    min-height: 0 !important;
+    grid-template-columns: 1.05fr 2.15fr 0.85fr !important;
+    margin-bottom: 4px !important;
+    overflow: hidden !important;
+  }
+  /* Keep compact 3-column flow regardless of desktop layout variant */
+  .newspaper-sheet.layout-mirror .broadsheet-mosaic,
+  .newspaper-sheet.layout-wide-hero .broadsheet-mosaic,
+  .newspaper-sheet.layout-extra-split .broadsheet-mosaic {
+    grid-template-columns: 1.05fr 2.15fr 0.85fr !important;
+  }
+  .bs-col-left { padding-right: 5px !important; }
+  .bs-col-center { padding: 0 6px !important; }
+  .bs-col-right { padding: 2px 2px 2px 5px !important; }
+
+  /* Hide decorative filler so all 5 stages + photo + intel + deploy fit in 1 screen */
+  .bs-filler-copy,
+  .bs-mini-photo-wrap,
+  .bs-lead-deck,
+  .bs-art-kicker,
+  .bs-art-banner-sm,
+  .bs-art5-footer,
+  .bs-ad-vintage,
+  .bs-main-photo-wrap figcaption {
+    display: none !important;
+  }
+  .bs-article {
+    padding: 3px 4px !important;
+  }
+  .bs-article p {
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .bs-art-head-row {
+    flex-direction: column !important;
+    gap: 1px !important;
+  }
+  .bs-art-title-vert,
+  .bs-art-title-hz,
+  .bs-art5-headline-vert {
+    writing-mode: horizontal-tb !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.5px !important;
+    border-left: none !important;
+    padding-left: 0 !important;
+    line-height: 1.15 !important;
+  }
+  .bs-art5-top-tag {
+    font-size: 9.5px !important;
+    letter-spacing: 3px !important;
+    padding: 1px 0 !important;
+    margin-bottom: 3px !important;
+  }
+  .bs-art5-body {
+    flex-direction: column-reverse !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+  }
+  .bs-art5-meta-col {
+    align-items: flex-start !important;
+    gap: 2px !important;
+  }
+  .bs-vert-copy {
+    writing-mode: horizontal-tb !important;
+    max-height: none !important;
+    font-size: 9.5px !important;
+  }
+  .bs-reverse-bar {
+    font-size: 12.5px !important;
+    padding: 2px 6px !important;
+    letter-spacing: 1px !important;
+  }
+  .bs-lead-banner { margin-bottom: 3px !important; }
+  .bs-center-mid {
+    grid-template-columns: 1.25fr 1fr !important;
+    gap: 5px !important;
+    padding-bottom: 3px !important;
+    margin-bottom: 3px !important;
+  }
+  #newspaper-photo-canvas {
+    height: 64px !important;
+    object-fit: cover !important;
+  }
+  .bs-center-bottom {
+    grid-template-columns: 1fr 1.15fr !important;
+    gap: 5px !important;
+  }
+  .bs-intel-box {
+    padding: 3px 5px !important;
+    font-size: 9px !important;
+  }
+  .bs-intel-hdr { font-size: 9.5px !important; margin-bottom: 1px !important; padding-bottom: 1px !important; }
+  .bs-intel-row { padding: 1px 0 !important; }
+
+  /* Bottom Mobilization Strip: Always Visible & Tappable! */
+  .broadsheet-ads-strip {
+    grid-template-columns: 1.65fr 1fr !important;
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+    padding-top: 0 !important;
+  }
+  .bs-ad-box { padding: 3px 5px !important; }
+  .bs-ad-hdr { font-size: 9.5px !important; margin-bottom: 2px !important; padding-bottom: 1px !important; }
+  .bs-ink-loadout { gap: 3px !important; margin-bottom: 0 !important; }
+  .bs-ink-loadout .loadout-slot-chip { font-size: 9px !important; padding: 1px 2px !important; flex-direction: row !important; justify-content: center !important; }
+  .bs-ink-skills { display: none !important; }
+  .bs-deploy-seal {
+    min-height: 36px !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+  }
+  .bs-deploy-kicker { font-size: 9px !important; letter-spacing: 0.5px !important; }
+  .bs-deploy-main { font-size: 13px !important; letter-spacing: 1px !important; }
+
+  .paper-drawer-handle {
+    padding: 2px 12px !important;
+    font-size: 9.5px !important;
+  }
+  .newspaper-drawer {
+    transform: translate(-50%, calc(100% - 20px)) !important;
+  }
+  .newspaper-drawer.is-open {
+    transform: translate(-50%, 0) !important;
+  }
 }

@@ -545,6 +545,10 @@ class GameEngine {
 
   addUnitStress(u, rawAmount, source = 'general') {
     if (!u || u.type === 'tank' || u.faction !== 'ally' || u.hp <= 0) return;
+    if (this.state && this.state.rogueMods && this.state.rogueMods.adrenalineLock) {
+      u.stress = Math.max(45, Math.min(75, u.stress || 55));
+      return;
+    }
     if (source === 'damage' && u.physDef && u.physDef.noDamageStress) return;
     let amt = rawAmount;
     const pid = u.psychDef ? u.psychDef.id : null;
@@ -552,6 +556,9 @@ class GameEngine {
       if (pid === 'fatalism' || pid === 'thousand_yard' || pid === 'desensitized') amt *= 0.62;
       else if (pid === 'acute_panic' || pid === 'hypervigilance') amt *= 1.25;
       if (u.physDef && u.physDef.stressGainMult) amt *= u.physDef.stressGainMult;
+      if (this.state && this.state.rogueMods && this.state.rogueMods.stressRateMult !== 1) {
+        amt *= this.state.rogueMods.stressRateMult;
+      }
     } else if (amt < 0) {
       if (u.physDef && u.physDef.stressDecayMult) amt *= u.physDef.stressDecayMult;
     }
@@ -801,6 +808,182 @@ class GameEngine {
     return total;
   }
 
+  getAllyPopCap() {
+    const base = window.WWIIStick.CONFIG.POP_CAP || 12;
+    const bonus = (this.state && this.state.rogueMods && this.state.rogueMods.popCapBonus) || 0;
+    return base + bonus;
+  }
+
+  createDefaultRogueMods() {
+    return {
+      dmgMult: 1,
+      hpMult: 1,
+      costMult: 1,
+      cdMult: 1,
+      rangeMult: 1,
+      critBonus: 0,
+      fireRateMult: 1,
+      reloadMult: 1,
+      speedMult: 1,
+      stressRateMult: 1,
+      skillCdMult: 1,
+      skillCostMult: 1,
+      incomeMult: 1,
+      bunkerDmgTakenMult: 1,
+      bunkerWaveHeal: 0,
+      waveHealPct: 0,
+      waveCalm: 0,
+      trenchRegen: 0,
+      popCapBonus: 0,
+      adrenalineLock: false,
+      deadeyeStress: false,
+      killMortarEvery: 0,
+    };
+  }
+
+  rollRogueChoices(count = 3) {
+    const pool = window.WWIIStick.ENDLESS_ROGUE_RELICS || [];
+    const ownedIds = new Set((this.state.rogueRelics || []).map((r) => r.id));
+    // Non-stackable unique relics are filtered out once owned; stat relics can be offered again if pool shrinks
+    const uniqueIds = new Set(['rogue_adrenaline', 'rogue_deadeye_stress', 'rogue_kill_mortar']);
+    const candidates = pool.filter((r) => !(uniqueIds.has(r.id) && ownedIds.has(r.id)));
+    const wave = this.state.endlessWave || 3;
+    const picked = [];
+    const used = new Set();
+
+    const pickOne = () => {
+      const roll = Math.random();
+      const ssrChance = wave >= 9 ? 0.34 : wave >= 6 ? 0.24 : 0.16;
+      const srChance = 0.44;
+      const targetRarity = roll < ssrChance ? 'SSR' : roll < ssrChance + srChance ? 'SR' : 'R';
+      let bucket = candidates.filter((c) => c.rarity === targetRarity && !used.has(c.id));
+      if (!bucket.length) bucket = candidates.filter((c) => !used.has(c.id));
+      if (!bucket.length) return null;
+      const item = bucket[Math.floor(Math.random() * bucket.length)];
+      used.add(item.id);
+      return item;
+    };
+
+    for (let i = 0; i < count; i++) {
+      const it = pickOne();
+      if (it) picked.push(it);
+    }
+    return picked;
+  }
+
+  openRogueOffer() {
+    const s = this.state;
+    if (!s.isEndless || s.result) return;
+    const choices = this.rollRogueChoices(3);
+    if (!choices.length) return;
+    s.pendingRogueOffer = {
+      wave: s.endlessWave,
+      choices,
+      rerolled: false,
+      rerollCost: 60,
+    };
+    this.setPaused(true);
+    this.sound.playWhistle();
+    this.onStateChange('rogue_offer', s.pendingRogueOffer);
+  }
+
+  rerollRogueOffer() {
+    const s = this.state;
+    const offer = s.pendingRogueOffer;
+    if (!offer || offer.rerolled) return false;
+    if (s.gold < offer.rerollCost) {
+      this.onStateChange('toast', `⚠️ 軍費不足（需要 ★${offer.rerollCost} 才能重骰空投）`);
+      return false;
+    }
+    s.gold -= offer.rerollCost;
+    offer.rerolled = true;
+    offer.choices = this.rollRogueChoices(3);
+    this.sound.playClick();
+    this.onStateChange('rogue_offer', offer);
+    return true;
+  }
+
+  applyRogueRelic(relicId) {
+    const s = this.state;
+    const relic = (window.WWIIStick.ENDLESS_ROGUE_RELICS || []).find((r) => r.id === relicId);
+    if (!relic) {
+      s.pendingRogueOffer = null;
+      this.setPaused(false);
+      return;
+    }
+    s.rogueRelics.push(relic);
+    const m = s.rogueMods;
+    const e = relic.effects || {};
+
+    if (e.dmgMult) m.dmgMult *= e.dmgMult;
+    if (e.hpMult) m.hpMult *= e.hpMult;
+    if (e.costMult) m.costMult = Math.max(0.45, m.costMult * e.costMult);
+    if (e.cdMult) m.cdMult = Math.max(0.4, m.cdMult * e.cdMult);
+    if (e.rangeMult) m.rangeMult *= e.rangeMult;
+    if (e.critBonus) m.critBonus += e.critBonus;
+    if (e.fireRateMult) m.fireRateMult *= e.fireRateMult;
+    if (e.reloadMult) m.reloadMult = Math.max(0.4, m.reloadMult * e.reloadMult);
+    if (e.speedMult) m.speedMult *= e.speedMult;
+    if (e.stressRateMult) m.stressRateMult *= e.stressRateMult;
+    if (e.skillCdMult) m.skillCdMult = Math.max(0.35, m.skillCdMult * e.skillCdMult);
+    if (e.skillCostMult) m.skillCostMult = Math.max(0.5, m.skillCostMult * e.skillCostMult);
+    if (e.incomeMult) m.incomeMult *= e.incomeMult;
+    if (e.bunkerDmgTakenMult) m.bunkerDmgTakenMult *= e.bunkerDmgTakenMult;
+    if (e.bunkerWaveHeal) m.bunkerWaveHeal += e.bunkerWaveHeal;
+    if (e.waveHealPct) m.waveHealPct += e.waveHealPct;
+    if (e.waveCalm) m.waveCalm += e.waveCalm;
+    if (e.trenchRegen) m.trenchRegen += e.trenchRegen;
+    if (e.popCapBonus) m.popCapBonus += e.popCapBonus;
+    if (e.adrenalineLock) m.adrenalineLock = true;
+    if (e.deadeyeStress) m.deadeyeStress = true;
+    if (e.killMortarEvery) m.killMortarEvery = e.killMortarEvery;
+
+    if (e.instantGold) {
+      s.gold = Math.min(window.WWIIStick.CONFIG.MAX_GOLD, s.gold + e.instantGold);
+    }
+    if (e.bunkerMaxMult) {
+      const addMax = Math.round(s.allyBunker.maxHp * (e.bunkerMaxMult - 1));
+      s.allyBunker.maxHp += addMax;
+      s.allyBunker.hp = Math.min(s.allyBunker.maxHp, s.allyBunker.hp + addMax);
+    }
+    // Retroactively apply stat boosts to currently alive allied units!
+    for (const u of s.units) {
+      if (u.faction !== 'ally') continue;
+      if (e.dmgMult) u.damage *= e.dmgMult;
+      if (e.hpMult) {
+        const ratio = u.hp / Math.max(1, u.maxHp);
+        u.maxHp = Math.max(10, Math.round(u.maxHp * e.hpMult));
+        u.hp = Math.max(1, Math.round(u.maxHp * ratio));
+      }
+      if (e.rangeMult) u.range *= e.rangeMult;
+      if (e.critBonus) u.critChance = (u.critChance || 0) + e.critBonus;
+      if (e.fireRateMult) u.attackCooldown /= e.fireRateMult;
+      if (e.reloadMult) u.reloadTime *= e.reloadMult;
+      if (e.speedMult) u.speed *= e.speedMult;
+      if (e.adrenalineLock) u.stress = Math.max(45, Math.min(75, u.stress || 55));
+    }
+
+    s.pendingRogueOffer = null;
+    this.setPaused(false);
+    this.sound.playClick();
+    this.onStateChange('rogue_updated', s.rogueRelics);
+    this.onStateChange('toast', `📦 已裝備戰術空投：${relic.icon} ${relic.name}！`);
+  }
+
+  applyEndlessMutator(mutId) {
+    const s = this.state;
+    const list = window.WWIIStick.ENDLESS_MUTATORS || [];
+    const mut = list.find((x) => x.id === mutId) || list[0];
+    if (!mut || !s.level) return;
+    s.endlessMutator = mut;
+    s.blizzardActive = mut.id === 'blizzard';
+    s.sandstormActive = mut.id === 'sandstorm';
+    s.level.plagueRate = mut.id === 'plague' ? 2.6 : 0;
+    s.level.terrainLabel = mut.label;
+    s.level.terrainDesc = mut.desc;
+    this.sendTelegram(`【戰局突變】${mut.label}：${mut.desc}`, mut.id !== 'clear', '無盡前線氣象台');
+  }
+
   createEmptyState() {
     const cfg = window.WWIIStick.CONFIG;
     return {
@@ -817,6 +1000,11 @@ class GameEngine {
       isEndless: false,
       endlessWave: 1,
       waveTimer: 32,
+      rogueRelics: [],
+      rogueMods: this.createDefaultRogueMods(),
+      pendingRogueOffer: null,
+      endlessMutator: null,
+      rogueKillCounter: 0,
       gold: cfg.STARTING_GOLD,
       enemyGold: cfg.STARTING_GOLD,
       incomeRate: cfg.BASE_INCOME_PER_SEC,
@@ -1477,17 +1665,23 @@ class GameEngine {
     const def = window.WWIIStick.UNIT_TYPES[typeId];
     if (!def) return false;
     const popNeed = def.popCost || 1;
-    if (this.getAllyPop() + popNeed > window.WWIIStick.CONFIG.POP_CAP) {
-      this.onStateChange('toast', `⚠️ 已達人口上限（${window.WWIIStick.CONFIG.POP_CAP}），無法再徵召！`);
+    const popCap = this.getAllyPopCap();
+    if (this.getAllyPop() + popNeed > popCap) {
+      this.onStateChange('toast', `⚠️ 已達人口上限（${popCap}），無法再徵召！`);
       return false;
     }
-    if (s.gold < def.cost || (s.unitCooldowns[typeId] || 0) > 0) return false;
+    const rMods = s.rogueMods || {};
+    const unitCost = Math.max(10, Math.round(def.cost * (rMods.costMult || 1)));
+    if (s.gold < unitCost || (s.unitCooldowns[typeId] || 0) > 0) return false;
 
-    s.gold -= def.cost;
+    s.gold -= unitCost;
     const vet = this.getUnitVet(typeId);
     const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
     s.unitCooldowns[typeId] =
-      def.cooldown * (rankInfo.recruitCdMult || 1) * (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1);
+      def.cooldown *
+      (rankInfo.recruitCdMult || 1) *
+      (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1) *
+      (rMods.cdMult || 1);
     const x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
     this.spawnUnit(typeId, 'ally', x);
     s.stats.spawned++;
@@ -1509,7 +1703,13 @@ class GameEngine {
       return false;
     }
 
-    if (s.gold < skill.cost || (s.skillCooldowns[skillId] || 0) > 0) return false;
+    const rMods = s.rogueMods || {};
+    const skillCost = Math.max(15, Math.round(skill.cost * (rMods.skillCostMult || 1)));
+    if (s.gold < skillCost || (s.skillCooldowns[skillId] || 0) > 0) return false;
+    if (skillId === 'paratroopers' && this.getAllyPop() >= this.getAllyPopCap()) {
+      this.onStateChange('toast', `⚠️ 已達人口上限（${this.getAllyPopCap()}），空投傘兵無法超額增兵！`);
+      return false;
+    }
 
     s.pendingSkill = skillId;
     this.sound.playClick();
@@ -1528,16 +1728,26 @@ class GameEngine {
     const s = this.state;
     const skill = window.WWIIStick.SUPPORT_SKILLS[skillId];
     if (!skill) return false;
-    if (s.gold < skill.cost || (s.skillCooldowns[skillId] || 0) > 0) {
+    const rMods = s.rogueMods || {};
+    const skillCost = Math.max(15, Math.round(skill.cost * (rMods.skillCostMult || 1)));
+    if (s.gold < skillCost || (s.skillCooldowns[skillId] || 0) > 0) {
       s.pendingSkill = null;
       return false;
     }
+    if (skillId === 'paratroopers') {
+      const avail = this.getAllyPopCap() - this.getAllyPop();
+      if (avail <= 0) {
+        s.pendingSkill = null;
+        this.onStateChange('toast', `⚠️ 已達人口上限（${this.getAllyPopCap()}），空投傘兵無法超額增兵！`);
+        return false;
+      }
+    }
 
     s.pendingSkill = null;
-    s.gold -= skill.cost;
+    s.gold -= skillCost;
     if (s.isTutorial) s.tutorialUsedSkill = true;
     const supportLvl = this.saveData.upgrades.support || 0;
-    const cdScale = Math.max(0.5, 1 - supportLvl * 0.08);
+    const cdScale = Math.max(0.5, 1 - supportLvl * 0.08) * (rMods.skillCdMult || 1);
     s.skillCooldowns[skillId] = skill.cooldown * cdScale;
     const clampedX = Math.max(220, Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 160, targetX));
 
@@ -1549,14 +1759,20 @@ class GameEngine {
       this.onStateChange('toast', '💣 砲兵轟炸已鎖定指定座標！');
     } else if (skillId === 'paratroopers') {
       const paraHpMult = 1 + supportLvl * 0.15;
-      for (let i = 0; i < 3; i++) {
+      const dropCount = Math.min(3, Math.max(0, this.getAllyPopCap() - this.getAllyPop()));
+      for (let i = 0; i < dropCount; i++) {
         const u = this.spawnUnit('rifleman', 'ally', clampedX + (i - 1) * 48);
         u.hp = Math.round(u.hp * paraHpMult);
         u.maxHp = u.hp;
         u.yOffset = -230 - i * 35;
       }
-      s.stats.spawned += 3;
-      this.onStateChange('toast', '🪂 傘兵小隊正空降至指定區域！');
+      s.stats.spawned += dropCount;
+      this.onStateChange(
+        'toast',
+        dropCount < 3
+          ? `🪂 受人口上限限制，本次空降 ${dropCount} 名傘兵至指定區域！`
+          : '🪂 傘兵小隊正空降至指定區域！'
+      );
     } else if (skillId === 'smoke') {
       s.smokeZones.push({
         x: clampedX,
@@ -1653,10 +1869,10 @@ class GameEngine {
       zOffset: typeId === 'tank' ? 20 + Math.random() * 44 : 12 + Math.random() * 64,
       inTrench: false,
       facing: faction === 'ally' ? 1 : -1,
-      hp: Math.round(def.hp * hpMult),
-      maxHp: Math.round(def.hp * hpMult),
-      speed: def.speed,
-      range: def.range,
+      hp: Math.round(def.hp * hpMult * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.hpMult : 1)),
+      maxHp: Math.round(def.hp * hpMult * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.hpMult : 1)),
+      speed: def.speed * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.speedMult : 1),
+      range: def.range * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.rangeMult : 1),
       minRange: def.minRange || 0,
       healAmount:
         faction === 'ally' && def.healAmount
@@ -1672,9 +1888,11 @@ class GameEngine {
       moralePower: 0,
       triageBuff: false,
       adrenalineTimer: 0,
-      attackCooldown: def.attackCooldown * fireCdMult,
+      attackCooldown:
+        (def.attackCooldown * fireCdMult) /
+        (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.fireRateMult || 1 : 1),
       attackTimer: Math.random() * 0.3,
-      damage: def.damage * dmgMult,
+      damage: def.damage * dmgMult * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.dmgMult || 1 : 1),
       splashRadius: def.splashRadius || 0,
       antiArmorMult: def.antiArmorMult || 1,
       knockback: def.knockback || 0,
@@ -1682,7 +1900,7 @@ class GameEngine {
       skillCdBoost: def.skillCdBoost || 0,
       markTarget: !!def.markTarget,
       evasion: def.evasion || 0,
-      critChance: def.critChance || 0,
+      critChance: (def.critChance || 0) + (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.critBonus || 0 : 0),
       critMult: def.critMult || 1.75,
       markedTimer: 0,
       markedMult: 1,
@@ -1696,7 +1914,10 @@ class GameEngine {
       spread: def.spread || 0.05,
       magSize: def.magSize || 0,
       ammo: def.magSize || 0,
-      reloadTime: (def.reloadTime || 0) * fireCdMult,
+      reloadTime:
+        (def.reloadTime || 0) *
+        fireCdMult *
+        (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.reloadMult || 1 : 1),
       reloadTimer: 0,
       crouchAmount: 0,
       peekAmount: 1,
@@ -2236,6 +2457,35 @@ class GameEngine {
           const pickBoss = bossCycle[(Math.floor(s.endlessWave / 5) - 1) % bossCycle.length];
           this.spawnBoss(pickBoss);
         }
+
+        // Apply per-wave Roguelike passive bonuses (heal / calm / bunker repair / partisans)
+        const rm = s.rogueMods || {};
+        if (rm.bunkerWaveHeal > 0) {
+          s.allyBunker.hp = Math.min(s.allyBunker.maxHp, s.allyBunker.hp + Math.round(s.allyBunker.maxHp * rm.bunkerWaveHeal));
+        }
+        if (rm.waveHealPct > 0 || rm.waveCalm > 0) {
+          for (const u of s.units) {
+            if (u.faction !== 'ally') continue;
+            if (rm.waveHealPct > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * rm.waveHealPct));
+            if (rm.waveCalm > 0 && !rm.adrenalineLock) u.stress = Math.max(0, (u.stress || 0) - rm.waveCalm);
+          }
+        }
+        if (s.endlessMutator && s.endlessMutator.id === 'partisans') {
+          const slots = Math.max(0, this.getAllyPopCap() - this.getAllyPop());
+          const addCnt = Math.min(2, slots);
+          for (let i = 0; i < addCnt; i++) {
+            this.spawnUnit('rifleman', 'ally', window.WWIIStick.CONFIG.ALLY_BUNKER_X + 95 + i * 28);
+          }
+          if (addCnt > 0) this.onStateChange('toast', `🤝 當地游擊隊派出 ${addCnt} 名志願兵支援前線！`);
+        }
+
+        // Every 3 Waves: Rotate Dynamic Battlefield Mutator + Open 3-Choice Tactical Airdrop!
+        if (s.endlessWave % 3 === 0) {
+          const muts = window.WWIIStick.ENDLESS_MUTATORS || [];
+          const pickMut = muts[Math.floor(Math.random() * muts.length)];
+          if (pickMut) this.applyEndlessMutator(pickMut.id);
+          this.openRogueOffer();
+        }
       }
     }
 
@@ -2406,7 +2656,8 @@ class GameEngine {
     });
 
     const upIncome = 1 + this.saveData.upgrades.income * 0.15;
-    s.incomeRate = (cfg.BASE_INCOME_PER_SEC + allyFlagWeight * cfg.FLAG_INCOME_BONUS) * upIncome * globalMult;
+    const rogueIncMult = (s.rogueMods && s.rogueMods.incomeMult) || 1;
+    s.incomeRate = (cfg.BASE_INCOME_PER_SEC + allyFlagWeight * cfg.FLAG_INCOME_BONUS) * upIncome * globalMult * rogueIncMult;
     s.gold = Math.min(cfg.MAX_GOLD, s.gold + s.incomeRate * dt);
 
     const enemyRate =
@@ -2975,6 +3226,17 @@ class GameEngine {
           if (u.inSmoke) stressRate -= 8.0;
           if (u.moraleBuff) stressRate -= 9.5;
           if (s.stance === 'retreat') stressRate -= 10.0;
+          if (u.faction === 'ally' && s.rogueMods) {
+            if (s.rogueMods.adrenalineLock) {
+              u.stress = Math.max(45, Math.min(75, u.stress || 55));
+              stressRate = 0;
+            } else if (stressRate > 0 && s.rogueMods.stressRateMult !== 1) {
+              stressRate *= s.rogueMods.stressRateMult;
+            }
+            if (s.rogueMods.trenchRegen > 0 && (u.inTrench || u.inLowWall || u.inCrater) && u.hp < u.maxHp) {
+              u.hp = Math.min(u.maxHp, u.hp + u.maxHp * s.rogueMods.trenchRegen * dt);
+            }
+          }
           if (stressRate !== 0) this.addUnitStress(u, stressRate * dt);
         }
       }
@@ -3535,6 +3797,22 @@ class GameEngine {
         }
         if (u.faction === 'enemy') {
           s.stats.kills++;
+          if (s.isEndless && s.rogueMods && s.rogueMods.killMortarEvery > 0) {
+            s.rogueKillCounter = (s.rogueKillCounter || 0) + 1;
+            if (s.rogueKillCounter >= s.rogueMods.killMortarEvery) {
+              s.rogueKillCounter = 0;
+              const dropX = Math.max(300, Math.min(cfg.WORLD_WIDTH - 140, u.x));
+              for (let m = 0; m < 3; m++) {
+                s.artilleryMarkers.push({
+                  x: dropX + (m - 1) * 55,
+                  ttl: 0.45 + m * 0.16,
+                  fired: false,
+                  faction: 'ally',
+                });
+              }
+              this.onStateChange('toast', '☄️ 【殺敵呼叫】自動迫擊砲齊射覆蓋敵陣！');
+            }
+          }
           if (u.isBoss) {
             if (s.activeBossId === u.id) s.activeBossId = null;
             const bounty = u.bountyGold || 130;
@@ -4112,9 +4390,15 @@ class GameEngine {
     // Commando native/spec crit override
     let shotIsCrit = isCrit;
     let shotDmg = dmg;
-    if (!shotIsCrit && u.critChance > 0 && Math.random() < u.critChance) {
+    let effCrit = u.critChance || 0;
+    if (u.faction === 'ally' && s.rogueMods && s.rogueMods.deadeyeStress) {
+      const stacks = Math.floor((u.stress || 0) / 10);
+      effCrit += stacks * 0.04;
+      shotDmg = Math.round(shotDmg * (1 + stacks * 0.03));
+    }
+    if (!shotIsCrit && effCrit > 0 && Math.random() < effCrit) {
       shotIsCrit = true;
-      shotDmg = Math.round(dmg * (u.critMult || 1.85));
+      shotDmg = Math.round(shotDmg * (u.critMult || 1.85));
     }
 
     const pellets = u.pelletCount || 1;
@@ -4496,7 +4780,9 @@ class GameEngine {
   }
 
   applyDamageToBunker(bunker, rawDmg, antiArmorMult, attackerType = null) {
-    const finalDmg = Math.max(1, Math.round(rawDmg * (antiArmorMult > 1 ? antiArmorMult : 1)));
+    const bunkerMult =
+      bunker === this.state.allyBunker && this.state.rogueMods ? this.state.rogueMods.bunkerDmgTakenMult || 1 : 1;
+    const finalDmg = Math.max(1, Math.round(rawDmg * (antiArmorMult > 1 ? antiArmorMult : 1) * bunkerMult));
     bunker.hp = Math.max(0, bunker.hp - finalDmg);
     if (bunker === this.state.allyBunker && bunker.hp > 0 && bunker.hp / bunker.maxHp < 0.35) {
       if (this.sound && this.sound.playBunkerAlarm) this.sound.playBunkerAlarm();

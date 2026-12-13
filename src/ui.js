@@ -63,6 +63,11 @@ class GameUI {
       bossHpText: document.getElementById('boss-hp-text'),
       bossHpFill: document.getElementById('boss-hp-fill'),
       tacticalPauseBanner: document.getElementById('tactical-pause-banner'),
+      hudRogueBar: document.getElementById('hud-rogue-bar'),
+      rogueModal: document.getElementById('rogue-modal'),
+      rogueModalTitle: document.getElementById('rogue-modal-title'),
+      rogueChoicesGrid: document.getElementById('rogue-choices-grid'),
+      btnRogueReroll: document.getElementById('btn-rogue-reroll'),
       radioTelegram: document.getElementById('radio-telegram'),
       radioSender: document.getElementById('radio-sender'),
       radioText: document.getElementById('radio-text'),
@@ -886,6 +891,11 @@ class GameUI {
         if (nextId <= window.WWIIStick.CAMPAIGN_LEVELS.length && this.engine.isStageUnlocked(nextId, 1)) {
           this.switchNewspaperIssue(nextId, 1);
         }
+      });
+    }
+    if (this.el.btnRogueReroll) {
+      this.el.btnRogueReroll.addEventListener('click', () => {
+        this.engine.rerollRogueOffer();
       });
     }
     if (this.el.btnTogglePaperDrawer && this.el.newspaperDrawer) {
@@ -3209,7 +3219,7 @@ class GameUI {
     const allyFlags = s.flags.filter((f) => f.owner === 'ally').length;
     this.el.flags.textContent = `${allyFlags} / ${s.flags.length}`;
     const allyPop = this.engine.getAllyPop();
-    const popCap = window.WWIIStick.CONFIG.POP_CAP;
+    const popCap = this.engine.getAllyPopCap();
     if (this.el.pop) this.el.pop.textContent = `${allyPop} / ${popCap}`;
     if (this.el.popPill) this.el.popPill.classList.toggle('pop-full', allyPop >= popCap);
     this.el.levelName.textContent = s.level.name;
@@ -3408,6 +3418,8 @@ class GameUI {
     if (event === 'level_start') {
       this.setStanceUI('attack');
       this.el.controlBanner.classList.add('hidden');
+      if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
+      this.renderRogueHudBar(payload.rogueRelics || []);
       if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       if (this.el.tutorialHud) this.el.tutorialHud.classList.toggle('hidden', !payload.isTutorial);
       if (payload.isTutorial && Array.isArray(payload.tutorialLoadout)) {
@@ -3439,6 +3451,10 @@ class GameUI {
       this.renderCampaignAndUpgrades();
     } else if (event === 'toast') {
       this.showToast(payload);
+    } else if (event === 'rogue_offer') {
+      this.showRogueModal(payload);
+    } else if (event === 'rogue_updated') {
+      this.renderRogueHudBar(payload || []);
     } else if (event === 'telegram') {
       this.showTelegram(payload.sender, payload.text, payload.urgent);
     } else if (event === 'battle_end') {
@@ -3515,6 +3531,8 @@ class GameUI {
       this.el.btnResultNext.textContent = hasNextTut ? `前往第 ${(state.tutorialChapter || 1) + 1} 課 ▸` : '下一關卡';
       this.el.btnResultNext.classList.toggle('hidden', !hasNext);
       if (this.el.radioTelegram) this.el.radioTelegram.classList.add('hidden');
+      if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
+      if (this.el.hudRogueBar) this.el.hudRogueBar.classList.add('hidden');
       if (this.el.tutorialHud) this.el.tutorialHud.classList.add('hidden');
       if (this.el.touchControls) this.el.touchControls.classList.add('hidden');
       this.el.resultModal.classList.remove('hidden');
@@ -3678,6 +3696,63 @@ class GameUI {
         `;
       })
       .join('');
+  }
+
+  showRogueModal(offer) {
+    if (!this.el.rogueModal || !this.el.rogueChoicesGrid || !offer) return;
+    if (this.el.rogueModalTitle) {
+      this.el.rogueModalTitle.textContent = `第 ${offer.wave} 波戰術空投：三選一強化`;
+    }
+    this.el.rogueChoicesGrid.innerHTML = '';
+    for (const relic of offer.choices || []) {
+      const card = document.createElement('button');
+      card.className = `rogue-card rarity-${relic.rarity || 'R'}`;
+      card.innerHTML = `
+        <div class="rogue-card-top">
+          <span class="rogue-arch-tag">${relic.archetype || '戰術補給'}</span>
+          <span class="rogue-rarity-pill">${relic.rarity || 'R'}</span>
+        </div>
+        <div class="rogue-card-icon">${relic.icon || '📦'}</div>
+        <h3>${relic.name}</h3>
+        <p>${relic.desc}</p>
+        <div class="rogue-card-cta">點擊領取此補給 ▸</div>
+      `;
+      card.addEventListener('click', () => {
+        this.el.rogueModal.classList.add('hidden');
+        this.engine.applyRogueRelic(relic.id);
+      });
+      this.el.rogueChoicesGrid.appendChild(card);
+    }
+    if (this.el.btnRogueReroll) {
+      this.el.btnRogueReroll.disabled = !!offer.rerolled || this.engine.state.gold < (offer.rerollCost || 60);
+      this.el.btnRogueReroll.textContent = offer.rerolled
+        ? '🎲 本次已重骰'
+        : `🎲 重骰空投（★${offer.rerollCost || 60}）`;
+    }
+    this.el.rogueModal.classList.remove('hidden');
+  }
+
+  renderRogueHudBar(relics) {
+    const bar = this.el.hudRogueBar;
+    if (!bar) return;
+    const list = Array.isArray(relics) ? relics : [];
+    if (!list.length || !this.engine.state.isEndless) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = '';
+    for (const r of list) {
+      const chip = document.createElement('button');
+      chip.className = `rogue-hud-chip rarity-${r.rarity || 'R'}`;
+      chip.title = `${r.name}：${r.desc}`;
+      chip.innerHTML = `<span>${r.icon}</span><span>${r.name}</span>`;
+      chip.addEventListener('click', () => {
+        this.showToast(`${r.icon} ${r.name}：${r.desc}`);
+      });
+      bar.appendChild(chip);
+    }
   }
 
   showToast(msg) {

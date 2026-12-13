@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=mob1" />
+  <link rel="stylesheet" href="styles.css?v=rogue1" />
 </head>
 <body>
   <div id="game-shell">
@@ -109,6 +109,9 @@
           <button id="btn-touch-release" class="touch-pad-btn touch-release-btn">✕ 解除</button>
         </div>
       </div>
+
+      <!-- Live Endless Roguelike Relic Strip (Visible only in Endless Mode when relics > 0) -->
+      <div id="hud-rogue-bar" class="hud-rogue-bar hidden"></div>
 
       <!-- In-Battle Commander Radio Telegram Dispatch -->
       <div id="radio-telegram" class="radio-telegram hidden">
@@ -1007,6 +1010,22 @@
       </div>
     </div>
 
+    <!-- Endless Roguelike Tactical Airdrop 3-Choice Modal -->
+    <div id="rogue-modal" class="modal-backdrop hidden">
+      <div class="modal-card rogue-modal-card">
+        <div class="rogue-modal-hdr">
+          <div class="rogue-kicker">📦 ALLIED TACTICAL AIRDROP • 每 3 波戰術補給</div>
+          <h2 id="rogue-modal-title">第 3 波戰術空投：三選一強化</h2>
+          <p id="rogue-modal-sub">請選擇一項本局永久生效的戰地遺物／指令，打造專屬流派</p>
+        </div>
+        <div id="rogue-choices-grid" class="rogue-choices-grid"></div>
+        <div class="rogue-modal-footer">
+          <button id="btn-rogue-reroll" class="secondary-btn rogue-reroll-btn">🎲 重骰空投（★60）</button>
+          <span class="rogue-tip">R 藍 / SR 紫 / SSR 金 • 效果於本局無盡模式全程疊加</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Victory / Defeat Modal -->
     <div id="result-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card">
@@ -1026,16 +1045,16 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=news3"></script>
+  <script defer src="src/config.js?v=rogue1"></script>
   <script defer src="src/audio.js?v=news3"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/renderer.js?v=tut4"></script>
-  <script defer src="src/engine.js?v=news4"></script>
+  <script defer src="src/engine.js?v=rogue1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=news3"></script>
+  <script defer src="src/ui.js?v=rogue1"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

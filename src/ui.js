@@ -998,6 +998,18 @@ class GameUI {
     }
   }
 
+  updateStanceButtonLabels(isEndless) {
+    const labels = isEndless
+      ? { defend: '🛡️ 駐防 1 壕', attack: '🛡️ 駐防 2 壕', retreat: '🛡️ 駐防 3 壕' }
+      : { defend: '🛡️ 防守', attack: '⚔️ 進攻', retreat: '🏃 撤退' };
+    this.el.stanceBtns.forEach((b) => {
+      const keyEl = b.querySelector('.key-badge');
+      const keyHtml = keyEl ? keyEl.outerHTML : '';
+      const txt = labels[b.dataset.stance] || b.textContent;
+      b.innerHTML = `${keyHtml}<span>${txt}</span>`;
+    });
+  }
+
   setStanceUI(stance) {
     this.engine.setStance(stance);
     this.el.stanceBtns.forEach((b) => {
@@ -1422,7 +1434,11 @@ class GameUI {
     const anyPromotable = this.engine.hasAnyPromotableUnit();
     if (this.el.barracksAlertDot) this.el.barracksAlertDot.classList.toggle('hidden', !anyPromotable);
     if (this.el.mapBarracksDot) this.el.mapBarracksDot.classList.toggle('hidden', !anyPromotable);
-    if (this.el.bestWaveBadge) this.el.bestWaveBadge.textContent = save.bestEndlessWave || 0;
+    if (this.el.bestWaveBadge) {
+      const bw = save.bestEndlessWave || 0;
+      const rk = typeof window.WWIIStick.getEndlessRank === 'function' ? window.WWIIStick.getEndlessRank(bw) : null;
+      this.el.bestWaveBadge.textContent = rk ? `${bw} 波・${rk.icon}${rk.title}` : `${bw}`;
+    }
     if (this.el.tutorialBtnSub) {
       this.el.tutorialBtnSub.textContent = save.tutorialDone ? '已完成 ✓（可重溫）' : '首通贈 +3 勳章';
     }
@@ -3703,7 +3719,9 @@ class GameUI {
 
   onEngineEvent(event, payload) {
     if (event === 'level_start') {
-      this.setStanceUI(payload && payload.isEndless ? 'defend' : 'attack');
+      const isEnd = !!(payload && payload.isEndless);
+      this.updateStanceButtonLabels(isEnd);
+      this.setStanceUI(isEnd ? 'attack' : 'attack'); // Endless 'attack'(X) = Trench #2 default!
       this.el.controlBanner.classList.add('hidden');
       if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
       this.renderRogueHudBar(payload.rogueRelics || []);
@@ -3970,11 +3988,15 @@ class GameUI {
           r.photoURL ||
           'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%232b362b"/><text x="16" y="21" text-anchor="middle" fill="%23d4a64a" font-size="16">★</text></svg>';
         const safeName = String(r.displayName || '盟軍指揮官').replace(/[<>&"]/g, '');
+        const rk =
+          typeof window.WWIIStick.getEndlessRank === 'function'
+            ? window.WWIIStick.getEndlessRank(r.bestWave || 0)
+            : { icon: '🪖', title: '列兵', color: '#94a3b8' };
         return `
           <div class="lb-row ${myUid && r.uid === myUid ? 'me' : ''}">
             <span class="lb-rank">${medal}</span>
             <img class="lb-avatar" src="${avatar}" alt="" />
-            <span class="lb-name">${safeName}</span>
+            <span class="lb-name">${safeName} <small style="color:${rk.color};font-weight:900;margin-left:4px;">[${rk.icon} ${rk.title}]</small></span>
             <div class="lb-stats">
               <span class="lb-wave">♾️ 第 ${r.bestWave || 0} 波</span>
               <span>★ ${r.totalStars || 0} 星</span>

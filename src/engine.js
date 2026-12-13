@@ -968,7 +968,10 @@ class GameEngine {
     const ownedIds = new Set((this.state.rogueRelics || []).map((r) => r.id));
     // Non-stackable unique relics are filtered out once owned; stat relics can be offered again if pool shrinks
     const uniqueIds = new Set(['rogue_adrenaline', 'rogue_deadeye_stress', 'rogue_kill_mortar']);
-    const candidates = pool.filter((r) => !(uniqueIds.has(r.id) && ownedIds.has(r.id)));
+    const expandStacks = (this.state.rogueRelics || []).filter((r) => r.id === 'rogue_expand_div').length;
+    const candidates = pool.filter(
+      (r) => !(uniqueIds.has(r.id) && ownedIds.has(r.id)) && !(r.id === 'rogue_expand_div' && expandStacks >= 3)
+    );
     const wave = this.state.endlessWave || 3;
     const picked = [];
     const used = new Set();
@@ -1334,12 +1337,13 @@ class GameEngine {
     this.state.isEndless = true;
     this.state.endlessWave = 1;
     this.state.waveTimer = 32;
-    this.state.stance = 'defend'; // Scheme A: Endless Mode defaults to Auto-Trench Defense!
+    this.state.stance = 'defend';
+    this.state.endlessTrenchChoice = 1; // Default: Trench #2 (Center Line); Z=1, X=2, C=3 (Front Flag Trench!)
+    // 3 Strategic Trenches aligned directly with the 3 flags — including the frontmost flag!
     this.state.trenches = [
-      { id: 0, x: 420, halfWidth: 58 },
-      { id: 1, x: 690, halfWidth: 58 },
-      { id: 2, x: 960, halfWidth: 58 },
-      { id: 3, x: 1260, halfWidth: 58 },
+      { id: 0, x: 560, halfWidth: 60 },
+      { id: 1, x: 1100, halfWidth: 60 },
+      { id: 2, x: 1580, halfWidth: 60 },
     ];
     this.state.running = true;
     this.state.paused = false;
@@ -1830,6 +1834,15 @@ class GameEngine {
   }
 
   setStance(stance) {
+    if (this.state.isEndless) {
+      // In Endless Mode, Z / X / C select Garrison Trench #1 / #2 / #3 instead of attack/defend/retreat!
+      const idx = stance === 'defend' ? 0 : stance === 'attack' ? 1 : 2;
+      this.state.endlessTrenchChoice = idx;
+      this.state.stance = 'defend';
+      this.sound.playWhistle();
+      this.onStateChange('toast', `🛡️ 全軍調防：駐防第 ${idx + 1} 道塹壕防線！`);
+      return;
+    }
     this.state.stance = stance;
     if (stance === 'defend') {
       if (this.state.defendX === null) {
@@ -2035,9 +2048,12 @@ class GameEngine {
     } else {
       const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
       if (this.state.isEndless) {
-        const wScale = 1 + (this.state.endlessWave - 1) * 0.045;
-        hpMult = 0.8 * wScale * diff.enemyMult;
-        dmgMult = 0.82 * wScale * diff.enemyMult;
+        // Exponential late-game Endless scaling so enemies keep pace with stacked Roguelike builds!
+        const w = this.state.endlessWave || 1;
+        const hpScale = w <= 10 ? 1 + (w - 1) * 0.085 : 1.765 * Math.pow(1.082, w - 10);
+        const dmgScale = w <= 10 ? 1 + (w - 1) * 0.06 : 1.54 * Math.pow(1.055, w - 10);
+        hpMult = 0.85 * hpScale * diff.enemyMult;
+        dmgMult = 0.85 * dmgScale * diff.enemyMult;
       } else {
         // Asymmetric Horde Rule: enemies rely on 2x+ numbers, NOT inflated bullet-sponge stats!
         const lvlIdx = Math.max(0, (this.state.level.id || 1) - 1);
@@ -2430,9 +2446,19 @@ class GameEngine {
     const s = this.state;
     const cfg = window.WWIIStick.CONFIG;
     const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
-    const waveScale = s.isEndless ? 1 + Math.max(0, s.endlessWave - 5) * 0.06 : 1;
-    const hpVal = Math.round(bossDef.hp * diff.enemyMult * waveScale);
-    const dmgVal = bossDef.damage * diff.enemyMult * waveScale;
+    const ew = s.endlessWave || 1;
+    const bossHpScale = s.isEndless
+      ? ew <= 10
+        ? 1 + Math.max(0, ew - 5) * 0.1
+        : 1.5 * Math.pow(1.085, ew - 10)
+      : 1;
+    const bossDmgScale = s.isEndless
+      ? ew <= 10
+        ? 1 + Math.max(0, ew - 5) * 0.07
+        : 1.35 * Math.pow(1.055, ew - 10)
+      : 1;
+    const hpVal = Math.round(bossDef.hp * diff.enemyMult * bossHpScale);
+    const dmgVal = bossDef.damage * diff.enemyMult * bossDmgScale;
 
     const boss = {
       id: this.nextUnitId++,
@@ -2751,25 +2777,29 @@ class GameEngine {
         s.endlessWave++;
         s.waveTimer = 32;
         lvl.name = `無盡生存防線 • 第 ${s.endlessWave} 波`;
-        lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.14;
-        lvl.aiInterval = Math.max(1.15, 2.8 - (s.endlessWave - 1) * 0.16);
+        lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.22 + (s.endlessWave > 10 ? Math.pow(s.endlessWave - 10, 1.25) * 0.12 : 0);
+        lvl.aiInterval = Math.max(0.55, 2.6 - (s.endlessWave - 1) * 0.12);
         if (s.endlessWave === 2) lvl.allowedUnits.push('sniper', 'mg', 'medic');
         else if (s.endlessWave === 3) lvl.allowedUnits.push('flamethrower', 'bazooka');
         else if (s.endlessWave === 4) lvl.allowedUnits.push('mortar', 'officer', 'tank');
+        else if (s.endlessWave === 8) lvl.allowedUnits.push('commando', 'shotgunner');
 
         if (s.endlessWave % 3 === 1) {
           this.saveData.upgradePoints += 1;
           this.persistSave();
           this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波來襲！堅守獎勵 +1 軍備點數！`);
         } else {
-          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波敵軍攻勢增強！`);
+          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波敵軍攻勢大幅增強！`);
         }
 
-        // Endless Mode Boss every 5 waves!
+        // Endless Mode Boss every 5 waves (Multi-Boss surges from Wave 15+!)
         if (s.endlessWave % 5 === 0) {
           const bossCycle = ['tiger_boss', 'flamer_boss', 'maus_boss'];
-          const pickBoss = bossCycle[(Math.floor(s.endlessWave / 5) - 1) % bossCycle.length];
-          this.spawnBoss(pickBoss);
+          const bossCount = s.endlessWave >= 30 ? 3 : s.endlessWave >= 15 ? 2 : 1;
+          for (let b = 0; b < bossCount; b++) {
+            const pickBoss = bossCycle[(Math.floor(s.endlessWave / 5) - 1 + b) % bossCycle.length];
+            this.spawnBoss(pickBoss);
+          }
         }
 
         // Apply per-wave Roguelike passive bonuses (heal / calm / bunker repair / partisans)
@@ -3017,11 +3047,13 @@ class GameEngine {
       }
     }
 
-    // 2. Coordinated Enemy Assault Wave Formations (Asymmetric Numerical Tide vs Elite Allied Squad)
-    const enemyCap = cfg.ENEMY_POP_CAP || 26;
+    // 2. Coordinated Enemy Assault Wave Formations (Scales dynamically in late-game Endless!)
+    const enemyCap = s.isEndless
+      ? Math.min(62, 26 + Math.floor((s.endlessWave || 1) * 0.75))
+      : cfg.ENEMY_POP_CAP || 26;
     s.aiWaveTimer = (s.aiWaveTimer || 20) - dt;
     if (s.aiWaveTimer <= 0 && enemyPop <= enemyCap - 4) {
-      s.aiWaveTimer = (21 + Math.random() * 6) * diff.aiIntervalMult;
+      s.aiWaveTimer = (s.isEndless ? Math.max(9, 19 - (s.endlessWave || 1) * 0.25) : 21 + Math.random() * 6) * diff.aiIntervalMult;
       const templates = [
         { name: '步兵人海突擊營', units: ['conscript', 'rifleman', 'rifleman', 'rifleman', 'assault'] },
         { name: '塹壕壓制聯隊', units: ['mg', 'rifleman', 'rifleman', 'conscript', 'sniper'] },
@@ -5395,52 +5427,28 @@ class GameEngine {
     const trenches = s.trenches || [];
     if (!trenches.length) return cfg.ALLY_BUNKER_X + 420 + (u.laneJitter || 0);
 
-    // Scheme A: In Attack stance, advance to capture unowned flags for extra gold, then hold furthest trench (never suicide into spawn!)
-    if (s.stance === 'attack') {
-      const unowned = s.flags.filter((f) => f.owner !== 'ally');
-      if (unowned.length > 0) {
-        unowned.sort((a, b) => a.x - b.x);
-        return unowned[0].x + Math.max(-18, Math.min(18, (u.laneJitter || 0) * 0.4));
-      }
-      const fwd = trenches[trenches.length - 1];
-      return u.type === 'tank' ? fwd.x + 56 : fwd.x + Math.max(-24, Math.min(24, (u.laneJitter || 0) * 0.55));
-    }
+    // Player selects which Trench Line to garrison (0 = Trench #1, 1 = Trench #2, 2 = Frontline Flag Trench #3!)
+    const choice = Math.max(0, Math.min(trenches.length - 1, s.endlessTrenchChoice !== undefined ? s.endlessTrenchChoice : 1));
+    const mainT = trenches[choice];
 
-    // Default Defend Stance: Smart Layered Auto-Trench Defense!
-    if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp * 0.95) {
+    if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp * 0.92) {
       return cfg.ALLY_BUNKER_X + 75;
     }
     if (u.type === 'tank') {
-      // Armor parks just ahead of the forward trench line to shield infantry
-      const frontT = trenches[Math.min(trenches.length - 1, 2)];
-      return frontT.x + 52 + Math.max(-16, Math.min(16, (u.laneJitter || 0) * 0.4));
+      // Armor parks right in front of the chosen trench line to shield infantry
+      return mainT.x + 54 + Math.max(-16, Math.min(16, (u.laneJitter || 0) * 0.4));
     }
 
-    // Assign a balanced trench index once per soldier so they spread evenly instead of clumping
-    if (u.assignedTrenchIdx === undefined || u.assignedTrenchIdx >= trenches.length) {
-      const isRear =
-        u.type === 'sniper' ||
-        u.type === 'mortar' ||
-        u.type === 'at_rifle' ||
-        u.type === 'bazooka' ||
-        u.type === 'radio_op';
-      const preferredOrder = isRear ? [1, 0, 2, 3] : [2, 3, 1, 0];
-      let bestIdx = preferredOrder[0];
-      let bestCount = Infinity;
-      for (const idx of preferredOrder) {
-        if (idx >= trenches.length) continue;
-        const cnt = s.units.filter((a) => a.faction === 'ally' && a.assignedTrenchIdx === idx && a.hp > 0).length;
-        if (cnt < bestCount) {
-          bestCount = cnt;
-          bestIdx = idx;
-        }
-        if (cnt < 3) break;
-      }
-      u.assignedTrenchIdx = bestIdx;
-    }
+    const isRear =
+      u.type === 'sniper' ||
+      u.type === 'mortar' ||
+      u.type === 'at_rifle' ||
+      u.type === 'bazooka' ||
+      u.type === 'radio_op';
 
-    const t = trenches[u.assignedTrenchIdx] || trenches[0];
-    return t.x + Math.max(-26, Math.min(26, (u.laneJitter || 0) * 0.6));
+    // Rear support units stay in the chosen trench OR 1 trench behind when defending Trench #2/#3
+    const targetT = isRear && choice > 0 ? trenches[choice - 1] : mainT;
+    return targetT.x + Math.max(-32, Math.min(32, (u.laneJitter || 0) * 0.72));
   }
 
   checkWinLoss() {

@@ -2244,6 +2244,31 @@ window.WWIIStick.ENDLESS_MUTATORS = [
   { id: 'partisans', label: '🤝 游擊隊馳援', desc: '當地抗戰游擊隊每波免費派遣 2 名志願步兵加入戰線！' },
 ];
 
+// Endless Mode 11-Tier WWII Military Rank System (1~100+ waves, promoted every 10 waves!)
+window.WWIIStick.ENDLESS_MILITARY_RANKS = [
+  { minWave: 0, title: '列兵', en: 'PVT', icon: '🪖', color: '#94a3b8' },
+  { minWave: 10, title: '下士', en: 'CPL', icon: '🎖️', color: '#cbd5e1' },
+  { minWave: 20, title: '中士', en: 'SGT', icon: '🎖️', color: '#60a5fa' },
+  { minWave: 30, title: '少尉', en: '2LT', icon: '⭐', color: '#38bdf8' },
+  { minWave: 40, title: '上尉', en: 'CPT', icon: '⭐', color: '#34d399' },
+  { minWave: 50, title: '少校', en: 'MAJ', icon: '🌟', color: '#a855f7' },
+  { minWave: 60, title: '上校', en: 'COL', icon: '🌟', color: '#c084fc' },
+  { minWave: 70, title: '准將', en: 'BG', icon: '🦅', color: '#fb923c' },
+  { minWave: 80, title: '少將', en: 'MG', icon: '🦅', color: '#f97316' },
+  { minWave: 90, title: '上將', en: 'GEN', icon: '👑', color: '#facc15' },
+  { minWave: 100, title: '五星元帥', en: 'GA', icon: '🏆', color: '#fef08a' },
+];
+
+window.WWIIStick.getEndlessRank = function (wave) {
+  const w = Math.max(0, Number(wave) || 0);
+  const list = window.WWIIStick.ENDLESS_MILITARY_RANKS || [];
+  let rank = list[0] || { minWave: 0, title: '列兵', icon: '🪖', color: '#94a3b8' };
+  for (const r of list) {
+    if (w >= r.minWave) rank = r;
+  }
+  return rank;
+};
+
 // Collectible Historical Unit Skins (Scheme 1: Pure Cosmetics + Bespoke Animations & VFX)
 // Rarity colors strictly obey Art Invariants: R = #60a5fa, SR = #a855f7, SSR = #facc15
 window.WWIIStick.UNIT_SKINS = {

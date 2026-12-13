@@ -1960,6 +1960,25 @@ class BattlefieldRenderer {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('◂ ⚠️ 敵軍湧入方向', edgeX - 57, groundY - 81);
+
+    // Draw numbered Garrison Trench badges (#1 / #2 / #3) above each Endless trench!
+    const trenches = state.trenches || [];
+    const activeChoice = state.endlessTrenchChoice !== undefined ? state.endlessTrenchChoice : 1;
+    for (let i = 0; i < trenches.length; i++) {
+      const tr = trenches[i];
+      const isActive = i === activeChoice;
+      const by = groundY - 46;
+      ctx.fillStyle = isActive ? 'rgba(20, 34, 22, 0.92)' : 'rgba(18, 20, 18, 0.72)';
+      ctx.strokeStyle = isActive ? '#facc15' : 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = isActive ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.roundRect(tr.x - 32, by, 64, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isActive ? '#fef08a' : '#cbd5e1';
+      ctx.font = 'bold 10.5px sans-serif';
+      ctx.fillText(isActive ? `★ 第 ${i + 1} 壕` : `第 ${i + 1} 壕`, tr.x, by + 13);
+    }
     ctx.restore();
   }
 

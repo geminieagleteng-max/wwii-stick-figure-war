@@ -108,6 +108,14 @@ class GameUI {
       flagShopShelf: document.getElementById('flag-shop-shelf'),
       physInventoryGrid: document.getElementById('phys-inventory-grid'),
       psychInventoryGrid: document.getElementById('psych-inventory-grid'),
+      rorschachCanvas: document.getElementById('rorschach-canvas'),
+      btnClinicPsych: document.getElementById('btn-clinic-psych'),
+      btnClinicPhys: document.getElementById('btn-clinic-phys'),
+      btnClinicNewPlate: document.getElementById('btn-clinic-new-plate'),
+      clinicPromptLabel: document.getElementById('clinic-prompt-label'),
+      clinicChoicesPsych: document.getElementById('clinic-choices-psych'),
+      clinicChoicesPhys: document.getElementById('clinic-choices-phys'),
+      clinicResultStrip: document.getElementById('clinic-result-strip'),
       barracksTraitSection: document.getElementById('barracks-trait-section'),
       barracksFlagDesk: document.getElementById('barracks-flag-desk'),
       psychEncGrid: document.getElementById('psych-enc-grid'),
@@ -507,7 +515,11 @@ class GameUI {
       });
     }
 
-    // Recruit Center Tab Switcher (Units vs Behavior Traits)
+    // Recruit Center Tab Switcher (Units vs Rorschach Clinic & Flag Shop)
+    if (this.el.rorschachCanvas && window.WWIIStick.RorschachClinic) {
+      this.rorschachClinic = new window.WWIIStick.RorschachClinic(this.el.rorschachCanvas);
+    }
+
     if (this.el.btnTabUnits && this.el.btnTabTraits) {
       const switchRecruitTab = (tab) => {
         const isUnits = tab === 'units';
@@ -515,11 +527,69 @@ class GameUI {
         this.el.btnTabTraits.classList.toggle('active', !isUnits);
         if (this.el.recruitPaneUnits) this.el.recruitPaneUnits.classList.toggle('hidden', !isUnits);
         if (this.el.recruitPaneTraits) this.el.recruitPaneTraits.classList.toggle('hidden', isUnits);
+        if (this.rorschachClinic) {
+          if (!isUnits) this.rorschachClinic.start();
+          else this.rorschachClinic.stop();
+        }
         this.engine.sound.playClick();
       };
       this.el.btnTabUnits.addEventListener('click', () => switchRecruitTab('units'));
       this.el.btnTabTraits.addEventListener('click', () => switchRecruitTab('traits'));
     }
+
+    if (this.el.btnClinicPsych && this.el.btnClinicPhys) {
+      const setClinicMode = (mode) => {
+        const isPsych = mode === 'psych';
+        this.el.btnClinicPsych.classList.toggle('active', isPsych);
+        this.el.btnClinicPhys.classList.toggle('active', !isPsych);
+        if (this.el.clinicChoicesPsych) this.el.clinicChoicesPsych.classList.toggle('hidden', !isPsych);
+        if (this.el.clinicChoicesPhys) this.el.clinicChoicesPhys.classList.toggle('hidden', isPsych);
+        if (this.el.clinicPromptLabel) {
+          this.el.clinicPromptLabel.textContent = isPsych
+            ? '軍醫：「注視墨跡，憑第一直覺回答你看見了什麼？」（每次鑑定 🎖️2 勳章）'
+            : '軍醫：「選擇新兵體檢重點項目，檢定其生理體格特徵！」（每次體檢 🎖️2 勳章）';
+        }
+        if (this.el.btnClinicNewPlate) this.el.btnClinicNewPlate.classList.toggle('hidden', !isPsych);
+        if (this.rorschachClinic) this.rorschachClinic.setMode(mode);
+        this.engine.sound.playClick();
+      };
+      this.el.btnClinicPsych.addEventListener('click', () => setClinicMode('psych'));
+      this.el.btnClinicPhys.addEventListener('click', () => setClinicMode('phys'));
+    }
+
+    if (this.el.btnClinicNewPlate) {
+      this.el.btnClinicNewPlate.addEventListener('click', () => {
+        if (this.rorschachClinic) this.rorschachClinic.newPlate();
+        this.engine.sound.playClick();
+      });
+    }
+
+    document.querySelectorAll('.clinic-choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.examKind || 'psych';
+        const bias = btn.dataset.examBias || 'fire';
+        const res = this.engine.conductMedicalExam(kind, bias);
+        if (!res.ok) {
+          this.showToast(`⚠️ ${res.error}`);
+          return;
+        }
+        if (this.rorschachClinic) {
+          this.rorschachClinic.triggerStamp(res.def);
+        }
+        if (this.el.clinicResultStrip) {
+          this.el.clinicResultStrip.classList.remove('hidden');
+          this.el.clinicResultStrip.style.borderColor = res.def.color;
+          this.el.clinicResultStrip.innerHTML = `
+            <div>
+              <strong style="color:${res.def.color};font-size:14px;">${res.def.icon} ${res.def.name} [${res.def.rarity}]</strong>
+              <span style="font-size:11px;color:#fde047;margin-left:6px;">${res.isNew ? '🆕 首次檢出！' : `庫存 +1（共 ${res.ownedCount}）`}</span>
+            </div>
+            ${this.formatFlagPills(res.def)}
+          `;
+        }
+        this.renderCampaignAndUpgrades();
+      });
+    });
 
     const btnShopRefresh = document.getElementById('btn-flag-shop-refresh');
     if (btnShopRefresh) {
@@ -739,6 +809,7 @@ class GameUI {
   closeMenu() {
     this.stopBarracksPreviewLoop();
     this.stopLoadoutStageLoop();
+    if (this.rorschachClinic) this.rorschachClinic.stop();
     this.el.menuModal.classList.add('hidden');
     if (this.menuBg) this.menuBg.stop();
     if (this.engine.state.running && !this.engine.state.result) {
@@ -1272,6 +1343,32 @@ class GameUI {
     this.renderTraitRecruitCenter();
   }
 
+  formatFlagPills(def) {
+    if (!def) return '';
+    const pills = [];
+    const push = (txt, isPos) => pills.push(`<span class="stat-micro-pill ${isPos ? 'pos' : 'neg'}">${txt}</span>`);
+    if (def.hpMult && def.hpMult !== 1) push(`❤️${def.hpMult > 1 ? '+' : ''}${Math.round((def.hpMult - 1) * 100)}%`, def.hpMult > 1);
+    if (def.speedMult && def.speedMult !== 1) push(`🏃${def.speedMult > 1 ? '+' : ''}${Math.round((def.speedMult - 1) * 100)}%`, def.speedMult > 1);
+    if (def.dmgMult && def.dmgMult !== 1) push(`⚔️${def.dmgMult > 1 ? '+' : ''}${Math.round((def.dmgMult - 1) * 100)}%`, def.dmgMult > 1);
+    if (def.fireRateMult && def.fireRateMult !== 1) push(`⚡${def.fireRateMult > 1 ? '+' : ''}${Math.round((def.fireRateMult - 1) * 100)}%`, def.fireRateMult > 1);
+    if (def.rangeAdd) push(`🎯+${def.rangeAdd}`, true);
+    if (def.rangeMult && def.rangeMult !== 1) push(`🎯${Math.round((def.rangeMult - 1) * 100)}%`, def.rangeMult > 1);
+    if (def.critBonus) push(`💥+${Math.round(def.critBonus * 100)}%`, true);
+    if (def.armorAdd) push(`🛡️+${Math.round(def.armorAdd * 100)}%`, true);
+    if (def.coverBonus) push(`🧱${def.coverBonus > 0 ? '+' : ''}${Math.round(def.coverBonus * 100)}%`, def.coverBonus > 0);
+    if (def.captureMult && def.captureMult !== 1) push(`🚩+${Math.round((def.captureMult - 1) * 100)}%`, true);
+    if (def.spreadMult && def.spreadMult !== 1) push(`📐${def.spreadMult < 1 ? '準度+' : '散布+'}${Math.abs(Math.round((def.spreadMult - 1) * 100))}%`, def.spreadMult < 1);
+    if (def.reloadMult && def.reloadMult !== 1) push(`🔄${def.reloadMult < 1 ? '' : '+'}${Math.round((def.reloadMult - 1) * 100)}%`, def.reloadMult < 1);
+    if (def.dmgTakenMult && def.dmgTakenMult > 1) push(`💔承傷+${Math.round((def.dmgTakenMult - 1) * 100)}%`, false);
+    if (def.immuneSuppress) push('🚫免壓制', true);
+    if (def.immuneKnockback) push('🚫免擊退', true);
+    if (def.aiMode === 'timid') push('💦殘血逃跑', false);
+    if (def.aiMode === 'berserk') push('⚡殘血狂速', true);
+    if (def.aiMode === 'unit_cohesion') push('🤝同袍增傷', true);
+    if (def.aiMode === 'skirmisher') push('💨拉打', true);
+    return `<div class="stat-pill-row">${pills.slice(0, 4).join('')}</div>`;
+  }
+
   renderTraitRecruitCenter() {
     if (!this.el.flagShopShelf) return;
     const shop = this.engine.ensureFlagShop();
@@ -1284,17 +1381,15 @@ class GameUI {
       const card = document.createElement('div');
       card.className = `shop-flag-card ${slot.bought ? 'bought' : ''}`;
       card.style.borderColor = slot.bought ? '#333' : def.color;
+      card.title = `＋${def.pros} | －${def.cons}`;
       card.innerHTML = `
         <div class="shop-flag-top">
-          <strong style="font-size:14px;">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></strong>
-          <span class="shop-flag-kind">${slot.kind === 'phys' ? '🧬 身理' : '🧠 心理'}</span>
+          <strong style="font-size:13.5px;">${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></strong>
+          <span class="shop-flag-kind">${slot.kind === 'phys' ? '🧬 身理' : '🧠 心理'} • 庫${owned}</span>
         </div>
-        ${def.enName ? `<div style="font-size:10px;color:#9ca3af;font-style:italic;">${def.enName}</div>` : ''}
-        <div class="trait-pros">＋ ${def.pros}</div>
-        <div class="trait-cons">－ ${def.cons}</div>
-        <div style="font-size:10px;color:var(--text-dim);">目前庫存：${owned} 個</div>
+        ${this.formatFlagPills(def)}
         <button class="primary-btn shop-buy-btn" ${slot.bought ? 'disabled' : ''}>
-          ${slot.bought ? '✓ 已購買' : `購買（🎖️${def.price} 勳章）`}
+          ${slot.bought ? '✓ 已購' : `購買 🎖️${def.price}`}
         </button>
       `;
       if (!slot.bought) {
@@ -1320,13 +1415,13 @@ class GameUI {
         const card = document.createElement('div');
         card.className = `trait-inv-card ${owned > 0 ? '' : 'locked'}`;
         card.style.borderColor = owned > 0 ? def.color : '';
+        card.title = `＋${def.pros} | －${def.cons}`;
         card.innerHTML = `
           <div class="trait-inv-hdr">
             <span>${def.icon} ${def.name} <small style="color:${def.color};">[${def.rarity}]</small></span>
-            <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">可用 ${avail} / ${owned}</span>
+            <span style="font-size:11px;color:${avail > 0 ? '#fde047' : '#9ca3af'};">${avail}/${owned}</span>
           </div>
-          <div class="trait-pros">＋ ${def.pros}</div>
-          <div class="trait-cons">－ ${def.cons}</div>
+          ${this.formatFlagPills(def)}
         `;
         container.appendChild(card);
       }

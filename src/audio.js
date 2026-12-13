@@ -446,6 +446,15 @@ class SoundManager {
       });
     }
   }
+
+  playStampSlam(rarity) {
+    if (this.muted) return;
+    // Heavy vintage rubber stamp impact thud on wooden desk
+    this.playTone(135, 42, 0.14, 'triangle', 0.22);
+    this.playNoise(0.09, 950, 0.14, 'lowpass');
+    // Subtle rarity chime right after the stamp lands
+    setTimeout(() => this.playGachaReveal(rarity || 'R'), 110);
+  }
 }
 
 window.WWIIStick.SoundManager = SoundManager;

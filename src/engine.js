@@ -392,6 +392,55 @@ class GameEngine {
     return { ok: true, def };
   }
 
+  /**
+   * WWII Army Psychiatrist Rorschach / Physical Induction Screening Exam.
+   * Player's intuitive choice biases the resulting psychological or physical dimension.
+   */
+  conductMedicalExam(kind = 'psych', biasKey = 'fire') {
+    const cost = 2;
+    if ((this.saveData.medals || 0) < cost) {
+      return { ok: false, error: `戰功勳章不足（鑑定需 🎖️${cost}）` };
+    }
+    const dict = this.getFlagDict(kind);
+    const all = Object.values(dict);
+    if (all.length === 0) return { ok: false, error: '無可用特質池' };
+
+    const biasMap = {
+      fire: ['berserk', 'hypervigilance', 'acute_panic', 'fear_of_shame', 'desensitized'],
+      eye: ['tunnel_vision', 'thousand_yard', 'fatalism', 'hypervigilance', 'battle_fatigue'],
+      bond: ['unit_cohesion', 'altruism', 'kill_resistance', 'fear_of_shame', 'battle_fatigue'],
+      power: ['iron_body', 'brawny', 'fat', 'tall'],
+      agility: ['stamina', 'thin', 'short', 'limp'],
+      vision: ['eagle_eye', 'blind', 'tall', 'short'],
+    };
+    const favored = new Set(biasMap[biasKey] || []);
+
+    const roll = Math.random() * 100;
+    const rarity = roll < 7 ? 'SSR' : roll < 32 ? 'SR' : 'R';
+    let pool = all.filter((it) => it.rarity === rarity);
+    if (pool.length === 0) pool = all;
+
+    // Weighted pick: favored traits matching player's Rorschach projection get 2.8x weight!
+    const weighted = [];
+    for (const it of pool) {
+      const w = favored.has(it.id) ? 3 : 1;
+      for (let k = 0; k < w; k++) weighted.push(it);
+    }
+    const chosen = weighted[Math.floor(Math.random() * weighted.length)];
+
+    this.saveData.medals -= cost;
+    if (!this.saveData.flagInventory) this.saveData.flagInventory = { phys: {}, psych: {} };
+    if (!this.saveData.flagInventory[kind]) this.saveData.flagInventory[kind] = {};
+    const prev = this.saveData.flagInventory[kind][chosen.id] || 0;
+    this.saveData.flagInventory[kind][chosen.id] = prev + 1;
+    this.persistSave();
+
+    if (typeof this.sound.playStampSlam === 'function') this.sound.playStampSlam(chosen.rarity);
+    else this.sound.playFlagCapture(true);
+
+    return { ok: true, def: chosen, isNew: prev === 0, ownedCount: prev + 1 };
+  }
+
   popTraitBubble(u, text, color) {
     if (!u || (u.bubbleCd || 0) > 0) return;
     u.bubbleCd = 5.5 + Math.random() * 2.5;

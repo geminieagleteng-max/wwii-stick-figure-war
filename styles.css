@@ -3792,6 +3792,156 @@ body {
   text-align: right;
 }
 
+/* === Realistic Rorschach Army Psychiatrist Clinic & Compact Stat Pills === */
+.clinic-stage-card {
+  background: linear-gradient(180deg, #1b1612 0%, #110e0b 100%);
+  border: 1.5px solid #6b5638;
+  border-radius: 13px;
+  padding: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.clinic-hdr-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.clinic-mode-toggle {
+  display: flex;
+  gap: 8px;
+}
+
+.clinic-mode-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid #4d4233;
+  background: #1b1713;
+  color: #b8afa0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.clinic-mode-btn.active,
+.clinic-mode-btn:hover {
+  border-color: var(--brass);
+  background: #332917;
+  color: #fde047;
+}
+
+.clinic-canvas-wrap {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 166, 74, 0.32);
+  background: #140f0b;
+}
+
+#rorschach-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.clinic-prompt-label {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e6dec8;
+  margin: 10px 0 8px;
+}
+
+.clinic-choices-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.clinic-choice-btn {
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #594b36;
+  background: linear-gradient(180deg, #2b241b 0%, #1a1510 100%);
+  color: #f5efe0;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clinic-choice-btn small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b5aa97;
+}
+
+.clinic-choice-btn:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
+  box-shadow: 0 6px 18px rgba(212, 166, 74, 0.25);
+}
+
+.clinic-result-strip {
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: rgba(24, 21, 16, 0.92);
+  border: 1.5px solid var(--brass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clinic-shop-hdr {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #e5e7eb;
+}
+
+/* Compact Visual Stat Pills (Replaces Long Text Walls!) */
+.stat-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.stat-micro-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.stat-micro-pill.pos {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.28);
+}
+
+.stat-micro-pill.neg {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

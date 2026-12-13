@@ -3529,9 +3529,26 @@ class GameUI {
     this.el.allyHpText.textContent = `${Math.ceil(s.allyBunker.hp)}`;
     this.el.allyHpFill.style.width = `${allyRatio * 100}%`;
     if (this.el.allyHpFill.parentElement) this.el.allyHpFill.parentElement.classList.toggle('hp-critical', allyRatio < 0.35);
-    this.el.enemyHpText.textContent = `${Math.ceil(s.enemyBunker.hp)}`;
-    this.el.enemyHpFill.style.width = `${enemyRatio * 100}%`;
-    if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.toggle('hp-critical', enemyRatio < 0.35);
+    if (s.isEndless) {
+      const waveSec = Math.max(0, Math.ceil(s.waveTimer || 0));
+      const nextAirdropIn = 3 - (s.endlessWave % 3);
+      const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
+      if (labelEl && labelEl.firstChild) {
+        labelEl.firstChild.textContent = `🌊 第 ${s.endlessWave} 波 • 下波 `;
+      }
+      this.el.enemyHpText.textContent = `${waveSec}s (空投:${nextAirdropIn}波)`;
+      const wavePct = Math.max(0, Math.min(100, ((32 - (s.waveTimer || 0)) / 32) * 100));
+      this.el.enemyHpFill.style.width = `${wavePct}%`;
+      if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.remove('hp-critical');
+    } else {
+      const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
+      if (labelEl && labelEl.firstChild) {
+        labelEl.firstChild.textContent = '敵軍碉堡 ';
+      }
+      this.el.enemyHpText.textContent = `${Math.ceil(s.enemyBunker.hp)}`;
+      this.el.enemyHpFill.style.width = `${enemyRatio * 100}%`;
+      if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.toggle('hp-critical', enemyRatio < 0.35);
+    }
 
     for (const [id, ref] of Object.entries(this.unitBtnRefs)) {
       const cd = s.unitCooldowns[id] || 0;
@@ -3686,7 +3703,7 @@ class GameUI {
 
   onEngineEvent(event, payload) {
     if (event === 'level_start') {
-      this.setStanceUI('attack');
+      this.setStanceUI(payload && payload.isEndless ? 'defend' : 'attack');
       this.el.controlBanner.classList.add('hidden');
       if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
       this.renderRogueHudBar(payload.rogueRelics || []);

@@ -1334,12 +1334,20 @@ class GameEngine {
     this.state.isEndless = true;
     this.state.endlessWave = 1;
     this.state.waveTimer = 32;
+    this.state.stance = 'defend'; // Scheme A: Endless Mode defaults to Auto-Trench Defense!
+    this.state.trenches = [
+      { id: 0, x: 420, halfWidth: 58 },
+      { id: 1, x: 690, halfWidth: 58 },
+      { id: 2, x: 960, halfWidth: 58 },
+      { id: 3, x: 1260, halfWidth: 58 },
+    ];
     this.state.running = true;
     this.state.paused = false;
     this.state.allyBunker.hp = allyBunkerHp;
     this.state.allyBunker.maxHp = allyBunkerHp;
-    this.state.enemyBunker.hp = 99999;
-    this.state.enemyBunker.maxHp = 99999;
+    this.state.enemyBunker.disabled = true;
+    this.state.enemyBunker.hp = 999999;
+    this.state.enemyBunker.maxHp = 999999;
 
     this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 70);
     this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 110);
@@ -2540,7 +2548,7 @@ class GameEngine {
     this.updateSupportEffects(dt);
     this.updateMines(dt);
     this.updateBunkerTurret(s.allyBunker, 'ally', dt);
-    this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
+    if (!s.isEndless) this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
@@ -3804,10 +3812,12 @@ class GameEngine {
         }
       }
 
-      const bunkerDist = Math.abs(enemyBunker.x - u.x) - 48;
-      if (bunkerDist < targetDist) {
-        targetDist = bunkerDist;
-        target = { kind: 'bunker', ref: enemyBunker, x: enemyBunker.x };
+      if (!(s.isEndless && u.faction === 'ally')) {
+        const bunkerDist = Math.abs(enemyBunker.x - u.x) - 48;
+        if (bunkerDist < targetDist) {
+          targetDist = bunkerDist;
+          target = { kind: 'bunker', ref: enemyBunker, x: enemyBunker.x };
+        }
       }
 
       // Retreat logic for ally
@@ -4135,7 +4145,9 @@ class GameEngine {
 
       // Determine march destination
       let destX = u.faction === 'ally' ? cfg.ENEMY_BUNKER_X : cfg.ALLY_BUNKER_X;
-      if (u.requiresTrench && targetTrench) {
+      if (s.isEndless && u.faction === 'ally') {
+        destX = this.getEndlessTrenchDestX(u);
+      } else if (u.requiresTrench && targetTrench) {
         // Follow troops to the target trench and walk well inside it
         destX = targetTrench.x + Math.max(-22, Math.min(22, u.laneJitter * 0.45));
       } else if (u.traitDef && u.traitDef.aiMode === 'flag_zealot') {
@@ -5375,6 +5387,60 @@ class GameEngine {
       h.ttl -= dt;
       if (h.ttl <= 0) s.helmets.splice(i, 1);
     }
+  }
+
+  getEndlessTrenchDestX(u) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const trenches = s.trenches || [];
+    if (!trenches.length) return cfg.ALLY_BUNKER_X + 420 + (u.laneJitter || 0);
+
+    // Scheme A: In Attack stance, advance to capture unowned flags for extra gold, then hold furthest trench (never suicide into spawn!)
+    if (s.stance === 'attack') {
+      const unowned = s.flags.filter((f) => f.owner !== 'ally');
+      if (unowned.length > 0) {
+        unowned.sort((a, b) => a.x - b.x);
+        return unowned[0].x + Math.max(-18, Math.min(18, (u.laneJitter || 0) * 0.4));
+      }
+      const fwd = trenches[trenches.length - 1];
+      return u.type === 'tank' ? fwd.x + 56 : fwd.x + Math.max(-24, Math.min(24, (u.laneJitter || 0) * 0.55));
+    }
+
+    // Default Defend Stance: Smart Layered Auto-Trench Defense!
+    if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp * 0.95) {
+      return cfg.ALLY_BUNKER_X + 75;
+    }
+    if (u.type === 'tank') {
+      // Armor parks just ahead of the forward trench line to shield infantry
+      const frontT = trenches[Math.min(trenches.length - 1, 2)];
+      return frontT.x + 52 + Math.max(-16, Math.min(16, (u.laneJitter || 0) * 0.4));
+    }
+
+    // Assign a balanced trench index once per soldier so they spread evenly instead of clumping
+    if (u.assignedTrenchIdx === undefined || u.assignedTrenchIdx >= trenches.length) {
+      const isRear =
+        u.type === 'sniper' ||
+        u.type === 'mortar' ||
+        u.type === 'at_rifle' ||
+        u.type === 'bazooka' ||
+        u.type === 'radio_op';
+      const preferredOrder = isRear ? [1, 0, 2, 3] : [2, 3, 1, 0];
+      let bestIdx = preferredOrder[0];
+      let bestCount = Infinity;
+      for (const idx of preferredOrder) {
+        if (idx >= trenches.length) continue;
+        const cnt = s.units.filter((a) => a.faction === 'ally' && a.assignedTrenchIdx === idx && a.hp > 0).length;
+        if (cnt < bestCount) {
+          bestCount = cnt;
+          bestIdx = idx;
+        }
+        if (cnt < 3) break;
+      }
+      u.assignedTrenchIdx = bestIdx;
+    }
+
+    const t = trenches[u.assignedTrenchIdx] || trenches[0];
+    return t.x + Math.max(-26, Math.min(26, (u.laneJitter || 0) * 0.6));
   }
 
   checkWinLoss() {

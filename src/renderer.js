@@ -51,7 +51,11 @@ class BattlefieldRenderer {
     this.drawTrenchesBack(ctx, groundY, state.trenches);
     this.drawFlags(ctx, groundY, state.flags, state.time, state.level);
     this.drawBunker(ctx, state.allyBunker, groundY, true, state.time);
-    this.drawBunker(ctx, state.enemyBunker, groundY, false, state.time);
+    if (state.isEndless) {
+      this.drawEndlessInvasionEdge(ctx, groundY, state);
+    } else {
+      this.drawBunker(ctx, state.enemyBunker, groundY, false, state.time);
+    }
 
     // Depth-sort corpses, tank wrecks, and units back-to-front by zOffset
     const sortedCorpses = [...state.corpses].sort((a, b) => (a.zOffset || 0) - (b.zOffset || 0));
@@ -1928,6 +1932,35 @@ class BattlefieldRenderer {
         ctx.fillText('★2x 軍費', x, groundY - 116);
       }
     }
+  }
+
+  drawEndlessInvasionEdge(ctx, groundY, state) {
+    const edgeX = window.WWIIStick.CONFIG.WORLD_WIDTH - 40;
+    const t = state.time || 0;
+    const pulse = 0.65 + 0.35 * Math.sin(t * 4.2);
+
+    ctx.save();
+    // Menacing crimson-smoke invasion breach haze on the right edge (replaces enemy bunker!)
+    const haze = ctx.createLinearGradient(edgeX - 150, 0, edgeX + 40, 0);
+    haze.addColorStop(0, 'rgba(127, 29, 29, 0)');
+    haze.addColorStop(0.65, `rgba(127, 29, 29, ${(0.28 * pulse).toFixed(2)})`);
+    haze.addColorStop(1, 'rgba(24, 12, 12, 0.78)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(edgeX - 150, groundY - 140, 190, 230);
+
+    // Tactical warning sign at right border
+    ctx.fillStyle = 'rgba(24, 12, 12, 0.88)';
+    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.8 * pulse).toFixed(2)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(edgeX - 108, groundY - 96, 102, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('◂ ⚠️ 敵軍湧入方向', edgeX - 57, groundY - 81);
+    ctx.restore();
   }
 
   drawBunker(ctx, bunker, groundY, isAlly, bunkerTime = 0) {

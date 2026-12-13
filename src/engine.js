@@ -1122,6 +1122,18 @@ class GameEngine {
       isEndless: false,
       endlessWave: 1,
       waveTimer: 32,
+      victoryMode: 'destroy_bunker',
+      victoryCfg: null,
+      objectiveHoldSec: 0,
+      objectiveCounterWaveFired: false,
+      objectiveSurviveLeft: 0,
+      objectiveSurge60Fired: false,
+      objectiveSurge25Fired: false,
+      objectiveHvtKilled: 0,
+      objectiveHvtSpawned: 0,
+      objectiveHvtNextAt: 12,
+      objectiveBreakthrough: 0,
+      breakthroughLineX: cfg.ENEMY_BUNKER_X - 120,
       rogueRelics: [],
       rogueMods: this.createDefaultRogueMods(),
       pendingRogueOffer: null,
@@ -1223,14 +1235,63 @@ class GameEngine {
     this.state.paused = false;
     this.state.allyBunker.hp = allyBunkerHp;
     this.state.allyBunker.maxHp = allyBunkerHp;
+    const vCfg =
+      typeof window.WWIIStick.getStageVictoryConfig === 'function'
+        ? window.WWIIStick.getStageVictoryConfig(baseLevel.id, subTpl.sub)
+        : { mode: 'destroy_bunker', badge: '💥 摧毀核心碉堡', allowBoss: subTpl.allowBoss };
+    this.state.victoryMode = vCfg.mode;
+    this.state.victoryCfg = vCfg;
+
     const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
-    this.state.enemyBunker.hp = Math.round(level.enemyBunkerHp * 0.72 * diff.enemyMult);
-    this.state.enemyBunker.maxHp = Math.round(level.enemyBunkerHp * 0.72 * diff.enemyMult);
+    let enemyBunkerBase = Math.round(level.enemyBunkerHp * 0.72 * diff.enemyMult);
+    if (vCfg.mode === 'capture_hold' || vCfg.mode === 'assassinate' || vCfg.mode === 'breakthrough') {
+      enemyBunkerBase = Math.round(enemyBunkerBase * 1.45);
+    } else if (vCfg.mode === 'survive_timer') {
+      enemyBunkerBase = 99999;
+      this.state.objectiveSurviveLeft = vCfg.targetSec || 75;
+      level.enemyIncomeMult *= 1.18;
+      this.state.enemyGold = 175;
+    }
+    this.state.enemyBunker.hp = enemyBunkerBase;
+    this.state.enemyBunker.maxHp = enemyBunkerBase;
 
     // Spawn 1 starting engineer & rifleman for both sides so battle begins briskly
     this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 70);
     this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 110);
     this.spawnUnit('engineer', 'enemy', cfg.ENEMY_BUNKER_X - 70);
+
+    // Anti-Cheese Per-Mode Opening Garrisons (guarantees real combat before victory!)
+    if (vCfg.mode === 'capture_hold') {
+      // Center & right flags start enemy-held with defenders so player must fight for them!
+      for (let fi = 1; fi < this.state.flags.length; fi++) {
+        this.state.flags[fi].owner = 'enemy';
+        this.state.flags[fi].progress = -1;
+      }
+      const midFlag = this.state.flags[1];
+      if (midFlag) {
+        this.spawnUnit('rifleman', 'enemy', midFlag.x + 25);
+        this.spawnUnit('rifleman', 'enemy', midFlag.x + 65);
+      }
+    } else if (vCfg.mode === 'survive_timer') {
+      // Vanguard siege wave pushes immediately so survival feels urgent from second 1!
+      this.spawnUnit('rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 180);
+      this.spawnUnit('rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 240);
+      this.spawnUnit('assault', 'enemy', cfg.ENEMY_BUNKER_X - 210);
+    } else if (vCfg.mode === 'assassinate') {
+      this.state.objectiveHvtNextAt = 12;
+      this.spawnUnit('rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 220);
+      this.spawnUnit('rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 260);
+    } else if (vCfg.mode === 'breakthrough') {
+      this.state.breakthroughLineX = cfg.ENEMY_BUNKER_X - 120;
+      // Rear-guard defense protecting the extraction line so troops must genuinely break through!
+      this.spawnUnit('rifleman', 'enemy', this.state.breakthroughLineX - 45);
+      this.spawnUnit('rifleman', 'enemy', this.state.breakthroughLineX - 95);
+      if (level.allowedUnits && level.allowedUnits.includes('mg')) {
+        this.spawnUnit('mg', 'enemy', this.state.breakthroughLineX - 140);
+      } else {
+        this.spawnUnit('assault', 'enemy', this.state.breakthroughLineX - 140);
+      }
+    }
 
     this.onStateChange('level_start', this.state);
     this.sound.startBGM(this.state.level.theme);
@@ -1888,6 +1949,7 @@ class GameEngine {
         u.hp = Math.round(u.hp * paraHpMult);
         u.maxHp = u.hp;
         u.yOffset = -230 - i * 35;
+        u.isParatrooper = true;
       }
       s.stats.spawned += dropCount;
       this.onStateChange(
@@ -2483,7 +2545,124 @@ class GameEngine {
     this.updateProjectiles(dt);
     this.updateParticles(dt);
     this.updateTutorialProgress(dt);
+    this.updateVictoryObjectives(dt);
     this.checkWinLoss();
+  }
+
+  spawnHvtTarget(idx) {
+    const s = this.state;
+    const cfg = window.WWIIStick.CONFIG;
+    const lvlId = (s.level && s.level.id) || 1;
+    const allowed = (s.level && s.level.allowedUnits) || ['rifleman'];
+    const useTank = idx === 2 && allowed.includes('tank');
+    const hvtType = useTank ? 'tank' : allowed.includes('officer') ? 'officer' : 'assault';
+    const u = this.spawnUnit(hvtType, 'enemy', cfg.ENEMY_BUNKER_X - 85);
+    u.isHvt = true;
+    u.hvtIndex = idx;
+    const hvtHp = useTank ? Math.round(640 + lvlId * 36) : Math.round(360 + lvlId * 26);
+    u.hp = hvtHp;
+    u.maxHp = hvtHp;
+    u.damage *= 1.15;
+    // Spawn 3 bodyguard escorts so the HVT cannot be cheesed solo!
+    for (let k = 0; k < 3; k++) {
+      this.spawnUnit(k === 0 && allowed.includes('assault') ? 'assault' : 'rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 115 - k * 24);
+    }
+    s.objectiveHvtSpawned++;
+    this.sound.playWhistle();
+    this.sendTelegram(
+      `🎯 高價值目標 #${idx}（${useTank ? '敵軍王牌指揮戰車' : '敵軍前線指揮官'}）已率護衛隊進場！全軍鎖定紅標斬首！`,
+      true,
+      '戰場情報官'
+    );
+  }
+
+  updateVictoryObjectives(dt) {
+    const s = this.state;
+    if (s.isEndless || s.isTutorial || s.result) return;
+    const cfg = window.WWIIStick.CONFIG;
+    const vCfg = s.victoryCfg || {};
+    const mode = s.victoryMode || 'destroy_bunker';
+
+    if (mode === 'capture_hold') {
+      const needFlags = Math.max(2, Math.ceil(s.flags.length * 0.67));
+      const allyFlags = s.flags.filter((f) => f.owner === 'ally').length;
+      if (allyFlags >= needFlags) {
+        s.objectiveHoldSec = (s.objectiveHoldSec || 0) + dt;
+        const targetSec = vCfg.holdTarget || 28;
+        if (!s.objectiveCounterWaveFired && s.objectiveHoldSec >= targetSec * 0.5) {
+          s.objectiveCounterWaveFired = true;
+          // Mandatory enemy counter-attack wave at 50% hold so player must defend!
+          const allowed = (s.level && s.level.allowedUnits) || ['rifleman'];
+          for (let k = 0; k < 4; k++) {
+            const pick = allowed[k % allowed.length];
+            this.spawnUnit(pick === 'tank' ? 'assault' : pick, 'enemy', cfg.ENEMY_BUNKER_X - 80 - k * 25);
+          }
+          this.sound.playWhistle();
+          this.sendTelegram('⚠️ 據點固守進度過半！敵軍發動全力反撲，守住陣地！', true, '前線警戒');
+        }
+      }
+    } else if (mode === 'survive_timer') {
+      const total = vCfg.targetSec || 75;
+      s.objectiveSurviveLeft = Math.max(0, (s.objectiveSurviveLeft || 0) - dt);
+      const ratio = s.objectiveSurviveLeft / total;
+      const allowed = (s.level && s.level.allowedUnits) || ['rifleman'];
+
+      if (!s.objectiveSurge60Fired && ratio <= 0.6) {
+        s.objectiveSurge60Fired = true;
+        for (let k = 0; k < 4; k++) {
+          this.spawnUnit(allowed[k % allowed.length], 'enemy', cfg.ENEMY_BUNKER_X - 80 - k * 24);
+        }
+        this.sound.playWhistle();
+        this.sendTelegram('⚠️ 敵軍第一波總攻猛撲而來！穩住防線撐住倒數！', true, '碉堡防禦官');
+      }
+      if (!s.objectiveSurge25Fired && ratio <= 0.25) {
+        s.objectiveSurge25Fired = true;
+        for (let k = 0; k < 5; k++) {
+          this.spawnUnit(allowed[k % allowed.length], 'enemy', cfg.ENEMY_BUNKER_X - 80 - k * 22);
+        }
+        this.sound.playWhistle();
+        this.sendTelegram('🔥 援軍即將抵達！敵軍孤注一擲發動最後猛攻，死守到底！', true, '前線總部');
+      }
+      // Custom Boss trigger for 12-5 Battle of Britain & 15-5 Dunkirk Finale!
+      if (vCfg.allowBoss && s.level && s.level.boss && !s.bossSpawned && ratio <= 0.45) {
+        s.bossSpawned = true;
+        this.spawnBoss(s.level.boss);
+      }
+    } else if (mode === 'assassinate') {
+      const targetCnt = vCfg.hvtTarget || 2;
+      if (s.objectiveHvtSpawned < targetCnt && s.time >= (s.objectiveHvtNextAt || 12)) {
+        this.spawnHvtTarget(s.objectiveHvtSpawned + 1);
+        s.objectiveHvtNextAt = s.time + 22;
+      }
+    } else if (mode === 'breakthrough') {
+      const lineX = s.breakthroughLineX || cfg.ENEMY_BUNKER_X - 120;
+      for (let i = s.units.length - 1; i >= 0; i--) {
+        const u = s.units[i];
+        if (u.faction !== 'ally' || u.yOffset < -8) continue;
+        if (u.x >= lineX) {
+          if (u.isParatrooper) {
+            if (!u._paraWarned) {
+              u._paraWarned = true;
+              this.onStateChange('toast', '🪂 空降傘兵不可直接偷家計分，請掩護地面部隊突破敵線！');
+            }
+            continue;
+          }
+          s.objectiveBreakthrough = (s.objectiveBreakthrough || 0) + 1;
+          if (s.controlledUnitId === u.id) s.controlledUnitId = null;
+          s.floatingTexts.push({
+            x: lineX - 15,
+            y: s.groundY + (u.zOffset || 20) - 52,
+            text: `🏃 突圍成功 (${s.objectiveBreakthrough}/${vCfg.breakthroughTarget || 3})！`,
+            color: '#4ade80',
+            big: true,
+            life: 1.5,
+            maxLife: 1.5,
+          });
+          s.units.splice(i, 1);
+          this.sound.playWhistle();
+        }
+      }
+    }
   }
 
   updateCamera(dt) {
@@ -4004,6 +4183,23 @@ class GameEngine {
         }
         if (u.faction === 'enemy') {
           s.stats.kills++;
+          if (u.isHvt) {
+            s.objectiveHvtKilled = (s.objectiveHvtKilled || 0) + 1;
+            // If HVT #1 dies early, accelerate HVT #2 arrival to 3s later!
+            if (s.objectiveHvtSpawned < ((s.victoryCfg && s.victoryCfg.hvtTarget) || 2)) {
+              s.objectiveHvtNextAt = Math.min(s.objectiveHvtNextAt || s.time + 3, s.time + 3.2);
+            }
+            s.floatingTexts.push({
+              x: u.x,
+              y: s.groundY + u.zOffset - 62,
+              text: `🎯 斬首成功 (${s.objectiveHvtKilled}/${(s.victoryCfg && s.victoryCfg.hvtTarget) || 2})！`,
+              color: '#facc15',
+              big: true,
+              life: 1.6,
+              maxLife: 1.6,
+            });
+            this.sound.playWhistle();
+          }
           if (s.isEndless && s.rogueMods && s.rogueMods.killMortarEvery > 0) {
             s.rogueKillCounter = (s.rogueKillCounter || 0) + 1;
             if (s.rogueKillCounter >= s.rogueMods.killMortarEvery) {
@@ -5184,10 +5380,32 @@ class GameEngine {
   checkWinLoss() {
     const s = this.state;
     if (s.isTutorial && s.tutorialPhase === 'demo') return;
+    if (s.allyBunker.hp <= 0) {
+      this.finishBattle(false);
+      return;
+    }
+    if (!s.isEndless && !s.isTutorial) {
+      const mode = s.victoryMode || 'destroy_bunker';
+      const vCfg = s.victoryCfg || {};
+      if (mode === 'capture_hold' && (s.objectiveHoldSec || 0) >= (vCfg.holdTarget || 28)) {
+        this.finishBattle(true);
+        return;
+      }
+      if (mode === 'survive_timer' && (s.objectiveSurviveLeft || 0) <= 0) {
+        this.finishBattle(true);
+        return;
+      }
+      if (mode === 'assassinate' && (s.objectiveHvtKilled || 0) >= (vCfg.hvtTarget || 2)) {
+        this.finishBattle(true);
+        return;
+      }
+      if (mode === 'breakthrough' && (s.objectiveBreakthrough || 0) >= (vCfg.breakthroughTarget || 3)) {
+        this.finishBattle(true);
+        return;
+      }
+    }
     if (s.enemyBunker.hp <= 0) {
       this.finishBattle(true);
-    } else if (s.allyBunker.hp <= 0) {
-      this.finishBattle(false);
     }
   }
 

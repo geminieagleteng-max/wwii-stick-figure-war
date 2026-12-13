@@ -63,6 +63,9 @@ class GameUI {
       bossHpText: document.getElementById('boss-hp-text'),
       bossHpFill: document.getElementById('boss-hp-fill'),
       tacticalPauseBanner: document.getElementById('tactical-pause-banner'),
+      hudObjectivePill: document.getElementById('hud-objective-pill'),
+      hudObjectiveText: document.getElementById('hud-objective-text'),
+      hudObjectiveFill: document.getElementById('hud-objective-fill'),
       hudRogueBar: document.getElementById('hud-rogue-bar'),
       rogueModal: document.getElementById('rogue-modal'),
       rogueModalTitle: document.getElementById('rogue-modal-title'),
@@ -1580,9 +1583,17 @@ class GameUI {
       const stampEl = art.querySelector('[data-role="stamp"]');
       const censorEl = art.querySelector('[data-role="censor"]');
 
+      const vCfg =
+        typeof window.WWIIStick.getStageVictoryConfig === 'function'
+          ? window.WWIIStick.getStageVictoryConfig(sel.id, tpl.sub)
+          : null;
       if (codeEl) codeEl.textContent = `${sel.id}-${tpl.sub}`;
       if (titleEl) titleEl.textContent = tpl.titleSuffix;
-      if (briefEl) briefEl.textContent = tpl.brief;
+      if (briefEl) {
+        briefEl.innerHTML = vCfg
+          ? `<span class="bs-win-tag">${vCfg.badge}</span> ${vCfg.desc}`
+          : tpl.brief;
+      }
       if (starsEl) starsEl.textContent = subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒';
       if (stampEl) stampEl.classList.toggle('hidden', stCount <= 0);
       if (censorEl) censorEl.classList.toggle('hidden', subUnlocked);
@@ -3441,6 +3452,47 @@ class GameUI {
     if (this.el.pop) this.el.pop.textContent = `${allyPop} / ${popCap}`;
     if (this.el.popPill) this.el.popPill.classList.toggle('pop-full', allyPop >= popCap);
     this.el.levelName.textContent = s.level.name;
+
+    // Update Dynamic Stage Victory Objective Pill in Campaign Battles
+    if (this.el.hudObjectivePill && this.el.hudObjectiveText && this.el.hudObjectiveFill) {
+      if (s.isEndless || s.isTutorial) {
+        this.el.hudObjectivePill.classList.add('hidden');
+      } else {
+        this.el.hudObjectivePill.classList.remove('hidden');
+        const mode = s.victoryMode || 'destroy_bunker';
+        const vCfg = s.victoryCfg || {};
+        let txt = '💥 總攻目標：摧毀敵軍核心碉堡';
+        let pct = Math.max(0, Math.min(100, (1 - s.enemyBunker.hp / Math.max(1, s.enemyBunker.maxHp)) * 100));
+
+        if (mode === 'capture_hold') {
+          const tgt = vCfg.holdTarget || 28;
+          const cur = Math.min(tgt, s.objectiveHoldSec || 0);
+          const need = Math.max(2, Math.ceil(s.flags.length * 0.67));
+          const holding = allyFlags >= need;
+          txt = `🚩 奪點固守：${cur.toFixed(1)}s / ${tgt}s ${holding ? '（計時中！）' : `（需佔 ${need} 據點）`}`;
+          pct = (cur / tgt) * 100;
+        } else if (mode === 'survive_timer') {
+          const tgt = vCfg.targetSec || 75;
+          const left = Math.max(0, s.objectiveSurviveLeft || 0);
+          const mm = String(Math.floor(left / 60)).padStart(2, '0');
+          const ss = String(Math.ceil(left % 60)).padStart(2, '0');
+          txt = `🛡️ 死守防線倒數：${mm}:${ss}`;
+          pct = ((tgt - left) / tgt) * 100;
+        } else if (mode === 'assassinate') {
+          const tgt = vCfg.hvtTarget || 2;
+          const cur = s.objectiveHvtKilled || 0;
+          txt = `🎯 斬首敵軍王牌目標：${cur} / ${tgt}`;
+          pct = (cur / tgt) * 100;
+        } else if (mode === 'breakthrough') {
+          const tgt = vCfg.breakthroughTarget || 3;
+          const cur = s.objectiveBreakthrough || 0;
+          txt = `🏃 地面部隊突圍：${cur} / ${tgt} 人衝過接應線`;
+          pct = (cur / tgt) * 100;
+        }
+        this.el.hudObjectiveText.textContent = txt;
+        this.el.hudObjectiveFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      }
+    }
 
     if (s.controlledUnitId && this.el.controlledAmmo) {
       const cu = s.units.find((u) => u.id === s.controlledUnitId);

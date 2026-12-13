@@ -908,6 +908,104 @@ window.WWIIStick.BOSS_TYPES = {
 
 window.WWIIStick.STAGES_PER_CAMPAIGN = 5;
 
+window.WWIIStick.VICTORY_MODES = {
+  capture_hold: {
+    id: 'capture_hold',
+    icon: '🚩',
+    shortLabel: '奪點固守',
+    desc: '搶佔至少 2 座前線據點並累計固守 28 秒（敵軍將於進度過半時反撲！）',
+  },
+  survive_timer: {
+    id: 'survive_timer',
+    icon: '🛡️',
+    shortLabel: '限時死守',
+    desc: '敵軍猛烈進攻，死守我軍碉堡撐過倒數時間直到援軍抵達！',
+  },
+  assassinate: {
+    id: 'assassinate',
+    icon: '🎯',
+    shortLabel: '斬首王牌',
+    desc: '擊殺分批投入前線的 2 名紅標敵軍高價值目標（指揮官／王牌裝甲）！',
+  },
+  breakthrough: {
+    id: 'breakthrough',
+    icon: '🏃',
+    shortLabel: '突圍滲透',
+    desc: '掩護 3 名地面突擊士兵突破敵線衝過右側接應線（空降兵不可直接空投計分）！',
+  },
+  destroy_bunker: {
+    id: 'destroy_bunker',
+    icon: '💥',
+    shortLabel: '摧毀碉堡',
+    desc: '正面突破防線、擊敗守關頭目並徹底炸毀敵軍核心碉堡！',
+  },
+};
+
+window.WWIIStick.getStageVictoryConfig = function (levelId, subStage) {
+  const sub = Number(subStage) || 1;
+  // Historical Finale Overrides: Battle of Britain (12-5) & Dunkirk Evacuation (15-5)
+  if ((levelId === 12 || levelId === 15) && sub === 5) {
+    return {
+      mode: 'survive_timer',
+      icon: '🛡️',
+      badge: levelId === 15 ? '🛡️ 死守撤離 105s' : '🛡️ 倫敦防空 105s',
+      targetSec: 105,
+      allowBoss: true,
+      desc:
+        levelId === 15
+          ? '死守敦克爾克海灘 105 秒並擊退德軍頭目，掩護最後一艘撤離船起航！'
+          : '在夜間空襲與頭目猛攻下死守倫敦防線 105 秒直到黎明！',
+    };
+  }
+  if (sub === 1) {
+    return {
+      mode: 'capture_hold',
+      icon: '🚩',
+      badge: '🚩 奪點固守 28s',
+      holdTarget: 28,
+      allowBoss: false,
+      desc: '搶佔至少 2/3 戰略據點並累計固守 28 秒（過半時敵軍將發動反撲）！',
+    };
+  }
+  if (sub === 2) {
+    return {
+      mode: 'survive_timer',
+      icon: '🛡️',
+      badge: '🛡️ 限時死守 75s',
+      targetSec: 75,
+      allowBoss: false,
+      desc: '死守我軍碉堡抵擋敵軍猛攻 75 秒直到援軍抵達！',
+    };
+  }
+  if (sub === 3) {
+    return {
+      mode: 'assassinate',
+      icon: '🎯',
+      badge: '🎯 斬首 2 名王牌',
+      hvtTarget: 2,
+      allowBoss: false,
+      desc: '擊殺分批增援前線的 2 名紅標敵軍高價值目標（指揮官／王牌裝甲）！',
+    };
+  }
+  if (sub === 4) {
+    return {
+      mode: 'breakthrough',
+      icon: '🏃',
+      badge: '🏃 突圍 3 人',
+      breakthroughTarget: 3,
+      allowBoss: false,
+      desc: '掩護 3 名從前線推進的我軍士兵衝過右側紅金接應線（空降傘兵不可偷家計分）！',
+    };
+  }
+  return {
+    mode: 'destroy_bunker',
+    icon: '💥',
+    badge: '💥 摧毀核心碉堡',
+    allowBoss: true,
+    desc: '全軍總攻、擊敗守關頭目並徹底炸毀敵軍核心指揮碉堡！',
+  };
+};
+
 window.WWIIStick.SUBSTAGE_TEMPLATES = [
   {
     sub: 1,

@@ -83,6 +83,7 @@ class BattlefieldRenderer {
     this.drawMines(ctx, groundY, state.mines, state.cameraX, width);
     this.drawHelmets(ctx, groundY, state.helmets, state.cameraX, width);
     this.drawDefendMarker(ctx, groundY, state);
+    this.drawVictoryFieldMarkers(ctx, groundY, state);
     this.drawControlledRangeIndicator(ctx, groundY, state);
     this.drawSkillTargetingOverlay(ctx, groundY, state);
 
@@ -3870,6 +3871,85 @@ class BattlefieldRenderer {
     }
 
     ctx.restore();
+  }
+
+  drawVictoryFieldMarkers(ctx, groundY, state) {
+    if (!state || state.isEndless || state.isTutorial) return;
+    const mode = state.victoryMode;
+    const t = state.time || 0;
+
+    // 1. Breakthrough Mode: Glowing Red-Gold Extraction Line across the right flank!
+    if (mode === 'breakthrough') {
+      const lx = state.breakthroughLineX || window.WWIIStick.CONFIG.ENEMY_BUNKER_X - 120;
+      const pulse = 0.65 + 0.35 * Math.sin(t * 5);
+      ctx.save();
+      const grad = ctx.createLinearGradient(lx - 18, 0, lx + 18, 0);
+      grad.addColorStop(0, 'rgba(74, 222, 128, 0)');
+      grad.addColorStop(0.5, `rgba(74, 222, 128, ${(0.28 * pulse).toFixed(2)})`);
+      grad.addColorStop(1, 'rgba(74, 222, 128, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(lx - 18, groundY - 95, 36, 175);
+
+      ctx.strokeStyle = `rgba(74, 222, 128, ${(0.85 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(lx, groundY - 78);
+      ctx.lineTo(lx, groundY + 78);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(12, 22, 16, 0.88)';
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(lx - 48, groundY - 104, 96, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#86efac';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🏃 突圍接應線 ▸', lx, groundY - 89);
+      ctx.restore();
+    }
+
+    // 2. Assassinate Mode: Pulsing Crimson Crosshair & Overhead Tag on every living HVT!
+    if (mode === 'assassinate') {
+      for (const u of state.units) {
+        if (!u.isHvt || u.hp <= 0) continue;
+        const ux = u.x;
+        const uy = groundY + (u.zOffset || 24) - (u.type === 'tank' ? 68 : 66);
+        const pulse = 1 + Math.sin(t * 7) * 0.14;
+        ctx.save();
+        // Ground target ring
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(ux, groundY + (u.zOffset || 24) + 2, 22 * pulse, 6.5 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Overhead pulsing crimson crosshair + label
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ux, uy, 10 * pulse, 0, Math.PI * 2);
+        ctx.moveTo(ux - 14 * pulse, uy);
+        ctx.lineTo(ux + 14 * pulse, uy);
+        ctx.moveTo(ux, uy - 14 * pulse);
+        ctx.lineTo(ux, uy + 14 * pulse);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(ux - 38, uy - 29, 76, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎯 斬首目標', ux, uy - 18);
+        ctx.restore();
+      }
+    }
   }
 
   drawDefendMarker(ctx, groundY, state) {

@@ -310,4 +310,51 @@
   if (btnTouchRelease) {
     btnTouchRelease.addEventListener('click', () => engine.releaseControl());
   }
+
+  // === PWA Service Worker Registration & Native Install Prompt ===
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  const btnInstallPwa = document.getElementById('btn-install-pwa');
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (btnInstallPwa && isStandalone) {
+    btnInstallPwa.classList.add('hidden');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
+    ui.showToast('📲 已成功安裝《火柴人戰爭：二戰前線》至桌面！');
+  });
+
+  if (btnInstallPwa) {
+    btnInstallPwa.addEventListener('click', async () => {
+      engine.sound.playClick();
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+        }
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        ui.showToast(
+          isIOS
+            ? '📲 iPhone 請點底部「分享 ⬆️」→「加入主畫面」即可全螢幕安裝！'
+            : '📲 請點瀏覽器右上選單（⋮）→「安裝應用程式／加到主畫面」即可安裝！'
+        );
+      }
+    });
+  }
 })();

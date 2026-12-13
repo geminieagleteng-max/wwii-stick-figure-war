@@ -22,6 +22,17 @@ class BattlefieldRenderer {
     state.groundY = groundY;
 
     ctx.save();
+    // Smooth tutorial AI Demo spotlight zoom-in around focal point
+    const demoZoom = state.isTutorial && state.tutorialPhase === 'demo' && state.demoZoom > 1.005 ? state.demoZoom : 1;
+    let demoScreenX = width * 0.5;
+    let demoScreenY = groundY;
+    if (demoZoom > 1.005 && state.demoFocus) {
+      demoScreenX = Math.max(80, Math.min(width - 80, state.demoFocus.x - state.cameraX));
+      demoScreenY = groundY + (state.demoFocus.yOffset || -16);
+      ctx.translate(demoScreenX, demoScreenY);
+      ctx.scale(demoZoom, demoZoom);
+      ctx.translate(-demoScreenX, -demoScreenY);
+    }
     if (state.shake > 0.2) {
       const sx = (Math.random() - 0.5) * state.shake;
       const sy = (Math.random() - 0.5) * state.shake;
@@ -115,8 +126,77 @@ class BattlefieldRenderer {
 
     ctx.restore();
 
+    if (state.isTutorial && state.tutorialPhase === 'demo' && state.demoFocus) {
+      this.drawDemoSpotlight(ctx, width, height, demoScreenX, demoScreenY, demoZoom, state.demoFocus, state.time);
+    }
+
     this.drawMinimap(ctx, width, state);
     this.drawManualReticle(ctx, state);
+  }
+
+  drawDemoSpotlight(ctx, width, height, fx, fy, zoom, focus, time) {
+    const r = (focus.radius || 76) * Math.max(1, zoom * 0.92);
+    const pulse = 1 + Math.sin(time * 5.5) * 0.045;
+    const pr = r * pulse;
+
+    ctx.save();
+    // Dim outer battlefield with bright spotlight cutout around the demonstrated mechanic
+    const mask = ctx.createRadialGradient(fx, fy, pr * 0.78, fx, fy, Math.max(width, height) * 0.72);
+    mask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    mask.addColorStop(0.24, 'rgba(8, 12, 10, 0.22)');
+    mask.addColorStop(0.45, 'rgba(8, 12, 10, 0.56)');
+    mask.addColorStop(1, 'rgba(5, 8, 7, 0.72)');
+    ctx.fillStyle = mask;
+    ctx.fillRect(0, 0, width, height);
+
+    // Outer brass dashed targeting circle
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.92)';
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([10, 6]);
+    ctx.lineDashOffset = -time * 28;
+    ctx.beginPath();
+    ctx.arc(fx, fy, pr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Inner soft glow ring
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.32)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(fx, fy, pr - 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Callout pill above the spotlight circle
+    if (focus.label) {
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      const tw = ctx.measureText(focus.label).width;
+      const boxW = tw + 26;
+      const boxH = 30;
+      const bx = Math.max(14, Math.min(width - boxW - 14, fx - boxW / 2));
+      const by = Math.max(96, fy - pr - 46);
+
+      // Leader line from pill to circle top
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx, by + boxH);
+      ctx.lineTo(fx, fy - pr);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(20, 18, 14, 0.92)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(focus.label, bx + boxW / 2, by + boxH / 2 + 1);
+    }
+    ctx.restore();
   }
 
   drawWeatherOverlay(ctx, width, height, time, theme, blizzardActive = false, sandstormActive = false) {

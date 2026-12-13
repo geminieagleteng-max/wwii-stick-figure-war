@@ -971,7 +971,7 @@ class GameEngine {
         allowed: ['rifleman'],
         aiInterval: 6.8,
         rewardMedals: 1,
-        demoDur: 7.4,
+        demoDur: 14.8,
       },
       2: {
         name: '教學第二課：兵種搭配與克制',
@@ -983,7 +983,7 @@ class GameEngine {
         allowed: ['rifleman', 'conscript'],
         aiInterval: 5.5,
         rewardMedals: 1,
-        demoDur: 8.6,
+        demoDur: 16.5,
       },
       3: {
         name: '教學第三課：行動特質與壓力控溫',
@@ -995,7 +995,7 @@ class GameEngine {
         allowed: ['rifleman', 'mg'],
         aiInterval: 5.8,
         rewardMedals: 2,
-        demoDur: 9.2,
+        demoDur: 17.5,
       },
     }[ch];
 
@@ -1061,19 +1061,37 @@ class GameEngine {
       owner: idx === 2 ? 'enemy' : 'neutral',
     }));
     s.cameraX = 120;
+    s.demoZoom = 1.0;
+    s.demoFocus = null;
 
     if (ch === 1) {
-      this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 260);
-      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 310);
-      this.spawnUnit('rifleman', 'enemy', 1050);
-      this.spawnUnit('rifleman', 'enemy', 1120);
+      const eng = this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 240);
+      this.spawnUnit('rifleman', 'ally', cfg.ALLY_BUNKER_X + 290);
+      this.spawnUnit('rifleman', 'enemy', 1060);
+      this.spawnUnit('rifleman', 'enemy', 1130);
+      s.demoFocus = {
+        x: eng ? eng.x : 420,
+        yOffset: -18,
+        targetUnitId: eng ? eng.id : null,
+        targetZoom: 1.38,
+        radius: 78,
+        label: '🎯 工兵與步兵自動推進前線！',
+      };
     } else if (ch === 2) {
-      this.spawnUnit('mg', 'ally', 560);
+      const mg = this.spawnUnit('mg', 'ally', 560);
       this.spawnUnit('rifleman', 'enemy', 1240);
       this.spawnUnit('conscript', 'enemy', 1275);
       const demoTank = this.spawnUnit('tank', 'enemy', 1360);
       if (demoTank) demoTank.hp = Math.round(demoTank.maxHp * 0.45);
-      s.cameraX = 320;
+      s.cameraX = 280;
+      s.demoFocus = {
+        x: mg ? mg.x : 640,
+        yOffset: -16,
+        targetUnitId: mg ? mg.id : null,
+        targetZoom: 1.44,
+        radius: 74,
+        label: '🔫 重機槍兵進駐塹壕才能架槍壓制！',
+      };
     } else {
       // Chapter 3 Demo: Showcase Insomnia+Berserk breakdown vs. Medic/Officer temp-control!
       const berserker = this.spawnUnit('assault', 'ally', 680);
@@ -1081,11 +1099,19 @@ class GameEngine {
         berserker.physDef = window.WWIIStick.PHYS_FLAGS.insomnia;
         berserker.psychDef = window.WWIIStick.PSYCH_FLAGS.berserk;
         berserker.traitDef = berserker.psychDef;
-        berserker.stress = 90;
+        berserker.stress = 88;
       }
       this.spawnUnit('rifleman', 'enemy', 1020);
       this.spawnUnit('rifleman', 'enemy', 1080);
-      s.cameraX = 340;
+      s.cameraX = 320;
+      s.demoFocus = {
+        x: berserker ? berserker.x : 680,
+        yOffset: -20,
+        targetUnitId: berserker ? berserker.id : null,
+        targetZoom: 1.48,
+        radius: 68,
+        label: '⚡ 失眠＋狂暴：壓力爆表進入狂暴衝鋒！',
+      };
     }
   }
 
@@ -1094,6 +1120,8 @@ class GameEngine {
     const cfg = window.WWIIStick.CONFIG;
     const ch = s.tutorialChapter || 1;
     s.tutorialPhase = 'practice';
+    s.demoFocus = null;
+    s.demoZoom = 1.0;
     s.tutorialStep = 0;
     s.tutorialUsedSkill = false;
     s.tutorialDeployedTypes = {};
@@ -1209,31 +1237,64 @@ class GameEngine {
     if (s.tutorialPhase === 'demo') {
       s.tutorialDemoTimer = (s.tutorialDemoTimer || 0) + dt;
       const t = s.tutorialDemoTimer;
+      const cfg = window.WWIIStick.CONFIG;
 
-      // Scripted AI Demo choreography per chapter
+      // Scripted AI Demo choreography per chapter (relaxed ~5s/beat with live spotlight & zoom!)
       if (ch === 1) {
-        if (t >= 2.3 && s.tutorialDemoBeat < 1) {
+        if (t >= 4.8 && s.tutorialDemoBeat < 1) {
           s.tutorialDemoBeat = 1;
+          s.demoFocus = {
+            x: 740,
+            yOffset: -26,
+            targetUnitId: null,
+            targetZoom: 1.44,
+            radius: 82,
+            label: '🚩 佔領據點旗幟，軍費收入大幅提升！',
+          };
           this.emitTutorialBanner();
-        } else if (t >= 4.6 && s.tutorialDemoBeat < 2) {
+        } else if (t >= 9.6 && s.tutorialDemoBeat < 2) {
           s.tutorialDemoBeat = 2;
-          s.artilleryMarkers.push({ x: 1060, ttl: 0.7, fired: false, faction: 'ally' });
-          s.artilleryMarkers.push({ x: 1130, ttl: 0.95, fired: false, faction: 'ally' });
+          s.artilleryMarkers.push({ x: 1060, ttl: 1.0, fired: false, faction: 'ally' });
+          s.artilleryMarkers.push({ x: 1135, ttl: 1.35, fired: false, faction: 'ally' });
+          s.demoFocus = {
+            x: 1095,
+            yOffset: -12,
+            targetUnitId: null,
+            targetZoom: 1.36,
+            radius: 96,
+            label: '💣 呼叫砲兵轟炸摧毀敵方防線！',
+          };
           this.sound.playWhistle();
           this.emitTutorialBanner();
         }
       } else if (ch === 2) {
-        if (t >= 2.8 && s.tutorialDemoBeat < 1) {
+        if (t >= 5.5 && s.tutorialDemoBeat < 1) {
           s.tutorialDemoBeat = 1;
-          this.spawnUnit('bazooka', 'ally', 840);
+          const baz = this.spawnUnit('bazooka', 'ally', 880);
+          s.demoFocus = {
+            x: baz ? baz.x : 900,
+            yOffset: -18,
+            targetUnitId: baz ? baz.id : null,
+            targetZoom: 1.4,
+            radius: 82,
+            label: '🚀 火箭筒兵專剋裝甲戰車（1.85 倍破甲）！',
+          };
           this.emitTutorialBanner();
-        } else if (t >= 5.6 && s.tutorialDemoBeat < 2) {
+        } else if (t >= 11.0 && s.tutorialDemoBeat < 2) {
           s.tutorialDemoBeat = 2;
-          this.spawnUnit('flamethrower', 'ally', 1020);
+          const flm = this.spawnUnit('flamethrower', 'ally', 1050);
+          s.demoFocus = {
+            x: flm ? flm.x : 1080,
+            yOffset: -18,
+            targetUnitId: flm ? flm.id : null,
+            targetZoom: 1.44,
+            radius: 84,
+            label: '🔥 火焰噴射兵無視塹壕掩體直接清場！',
+          };
           this.emitTutorialBanner();
         }
       } else if (ch === 3) {
-        if (t >= 3.2 && s.tutorialDemoBeat < 1) {
+        if (t >= 5.8 && s.tutorialDemoBeat < 1) {
           s.tutorialDemoBeat = 1;
           const panicSoldier = this.spawnUnit('rifleman', 'ally', 740);
           if (panicSoldier) {
@@ -1241,16 +1302,45 @@ class GameEngine {
             panicSoldier.stress = 86;
             panicSoldier.hp = Math.round(panicSoldier.maxHp * 0.6);
           }
-          this.spawnUnit('medic', 'ally', 670);
+          const med = this.spawnUnit('medic', 'ally', 670);
+          s.demoFocus = {
+            x: med ? med.x + 35 : 705,
+            yOffset: -20,
+            targetUnitId: med ? med.id : null,
+            targetZoom: 1.48,
+            radius: 78,
+            label: '🩺 士兵臨界發抖時，派醫護兵即時降壓控溫！',
+          };
           this.emitTutorialBanner();
-        } else if (t >= 6.2 && s.tutorialDemoBeat < 2) {
+        } else if (t >= 11.6 && s.tutorialDemoBeat < 2) {
           s.tutorialDemoBeat = 2;
-          this.spawnUnit('officer', 'ally', 610);
+          const off = this.spawnUnit('officer', 'ally', 610);
+          s.demoFocus = {
+            x: off ? off.x : 610,
+            yOffset: -20,
+            targetUnitId: off ? off.id : null,
+            targetZoom: 1.44,
+            radius: 88,
+            label: '🎺 軍官吹哨主動升溫，讓部隊進入 30–80 金環甜區！',
+          };
           this.emitTutorialBanner();
         }
       }
 
-      if (t >= (s.tutorialDemoDur || 7.5)) {
+      // Smoothly track the spotlight target & interpolate camera zoom-in!
+      if (s.demoFocus) {
+        if (s.demoFocus.targetUnitId) {
+          const fu = s.units.find((u) => u.id === s.demoFocus.targetUnitId);
+          if (fu) s.demoFocus.x = fu.x;
+        }
+        const targetZoom = s.demoFocus.targetZoom || 1.38;
+        s.demoZoom = (s.demoZoom || 1) + (targetZoom - (s.demoZoom || 1)) * Math.min(1, dt * 3.5);
+        const maxCam = Math.max(0, cfg.WORLD_WIDTH - this.canvas.width);
+        const desiredCam = Math.max(0, Math.min(maxCam, s.demoFocus.x - this.canvas.width * 0.5));
+        s.cameraX += (desiredCam - s.cameraX) * Math.min(1, dt * 4.5);
+      }
+
+      if (t >= (s.tutorialDemoDur || 15.0)) {
         this.enterTutorialPractice();
       }
       return;

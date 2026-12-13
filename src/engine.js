@@ -784,6 +784,8 @@ class GameEngine {
       sandstormActive: false,
       sandstormTimer: 11,
       strayShellTimer: 11,
+      militiaTimer: 10,
+      enemyAirTimer: 12,
       bossSpawned: false,
       activeBossId: null,
       bossMedalsEarned: 0,
@@ -798,6 +800,7 @@ class GameEngine {
       artilleryMarkers: [],
       smokeZones: [],
       airstrikes: [],
+      enemyAirstrikes: [],
       supplyDrops: [],
       flareTimer: 0,
       flareX: 0,
@@ -1842,6 +1845,59 @@ class GameEngine {
         this.onStateChange('toast', '🔥 警報：戰場流彈砲擊即將落下，注意紅圈！');
       }
     }
+
+    // Level Modifier: Local Militia Volunteers (e.g. Warsaw Uprising)
+    if (lvl.localMilitia && !s.isEndless) {
+      s.militiaTimer -= dt;
+      if (s.militiaTimer <= 0) {
+        s.militiaTimer = lvl.localMilitia.interval || 18;
+        const types = lvl.localMilitia.units || ['conscript'];
+        const cfg = window.WWIIStick.CONFIG;
+        const ownedFlags = s.flags.filter((f) => f.owner === 'ally');
+        const spawnBaseX =
+          ownedFlags.length > 0 ? Math.max(cfg.ALLY_BUNKER_X + 90, ownedFlags[0].x - 60) : cfg.ALLY_BUNKER_X + 80;
+        for (let i = 0; i < 2; i++) {
+          const pickType = types[i % types.length];
+          const mu = this.spawnUnit(pickType, 'ally', spawnBaseX + i * 28);
+          if (mu && s.groundY) {
+            s.floatingTexts.push({
+              x: mu.x,
+              y: s.groundY + mu.zOffset - 66,
+              text: '✊ 守護家園！',
+              color: '#fde047',
+              isBubble: true,
+              life: 1.7,
+              maxLife: 1.7,
+            });
+          }
+        }
+        this.sound.playWhistle();
+        this.onStateChange('toast', '✊ 當地志願軍加入戰線，免費增援 2 名戰士！');
+      }
+    }
+
+    // Level Modifier: Enemy Air Superiority (periodic dive-bomber raid with 1.4s ground warning)
+    if (lvl.enemyAirSuperiority && !s.isEndless) {
+      s.enemyAirTimer -= dt;
+      if (s.enemyAirTimer <= 0) {
+        s.enemyAirTimer = lvl.enemyAirSuperiority.interval || 16;
+        const allies = s.units.filter((u) => u.faction === 'ally' && u.hp > 0);
+        let targetX = 1150;
+        if (allies.length > 0) {
+          allies.sort((a, b) => b.x - a.x);
+          targetX = Math.max(360, Math.min(window.WWIIStick.CONFIG.ENEMY_BUNKER_X - 240, allies[0].x));
+        }
+        s.enemyAirstrikes.push({
+          x: Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH + 160, targetX + 760),
+          y: 78,
+          targetX,
+          speed: 560,
+          dropped: false,
+        });
+        this.sound.playRadioBeep(true);
+        this.onStateChange('toast', '✈️ 警報：敵方取得制空權，俯衝轟炸機正鎖定我軍前線！');
+      }
+    }
   }
 
   updateEconomy(dt) {
@@ -2018,6 +2074,35 @@ class GameEngine {
       }
       if (plane.x > window.WWIIStick.CONFIG.WORLD_WIDTH + 220) {
         s.airstrikes.splice(i, 1);
+      }
+    }
+
+    // 3.5 Enemy Air Superiority Dive Bombers (fly right-to-left & drop 2 bombs)
+    for (let i = s.enemyAirstrikes.length - 1; i >= 0; i--) {
+      const ea = s.enemyAirstrikes[i];
+      ea.x -= ea.speed * dt;
+      if (!ea.dropped && ea.x <= ea.targetX + 80) {
+        ea.dropped = true;
+        for (let b = 0; b < 2; b++) {
+          s.projectiles.push({
+            type: 'artillery',
+            faction: 'enemy',
+            x: ea.x - b * 24,
+            y: ea.y + 12,
+            vx: -145,
+            vy: 420 + b * 40,
+            gravity: 420,
+            damage: 115,
+            splashRadius: 95,
+            antiArmorMult: 1.8,
+            knockback: 115,
+            targetGround: true,
+          });
+        }
+        this.sound.playShoot('rocket');
+      }
+      if (ea.x < -200) {
+        s.enemyAirstrikes.splice(i, 1);
       }
     }
 
@@ -2309,7 +2394,7 @@ class GameEngine {
             u.stress = 58; // Recover back into active zone after acute episode
           }
         } else {
-          let stressRate = 0;
+          let stressRate = s.level && s.level.plagueRate ? s.level.plagueRate : 0;
           if (u.suppressedTimer > 0) stressRate += 13;
           if (s.blizzardActive || s.sandstormActive) stressRate += 2.2;
           if (u.inTrench || u.inLowWall) stressRate -= 6.5;

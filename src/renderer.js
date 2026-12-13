@@ -163,10 +163,29 @@ class BattlefieldRenderer {
         ctx.fill();
       }
       ctx.restore();
-    } else if (theme === 'berlin' || theme === 'ruins') {
+    } else if (theme === 'plague') {
       ctx.save();
-      ctx.fillStyle = theme === 'berlin' ? 'rgba(255, 130, 48, 0.72)' : 'rgba(245, 160, 75, 0.5)';
-      const count = theme === 'berlin' ? 45 : 22;
+      ctx.fillStyle = 'rgba(101, 163, 13, 0.14)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(163, 230, 53, 0.55)';
+      for (let i = 0; i < 42; i++) {
+        const f = this.weatherFlakes[i];
+        const fx = ((f.x + time * 0.03 + Math.sin(time + i) * 0.02) % 1) * width;
+        const fy = (1 - ((f.y + time * f.v * 0.38) % 1)) * height;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.s * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (theme === 'berlin' || theme === 'ruins' || theme === 'warsaw') {
+      ctx.save();
+      ctx.fillStyle =
+        theme === 'berlin'
+          ? 'rgba(255, 130, 48, 0.72)'
+          : theme === 'warsaw'
+          ? 'rgba(251, 191, 36, 0.65)'
+          : 'rgba(245, 160, 75, 0.5)';
+      const count = theme === 'berlin' || theme === 'warsaw' ? 45 : 22;
       for (let i = 0; i < count; i++) {
         const f = this.weatherFlakes[i];
         const fx = ((f.x + time * 0.025) % 1) * width;
@@ -212,6 +231,21 @@ class BattlefieldRenderer {
       skyGrad.addColorStop(0.42, '#343c44');
       skyGrad.addColorStop(0.78, '#665b55');
       skyGrad.addColorStop(1, '#9c6e4e');
+    } else if (theme === 'warsaw') {
+      skyGrad.addColorStop(0, '#1a1210');
+      skyGrad.addColorStop(0.42, '#47251c');
+      skyGrad.addColorStop(0.78, '#964c26');
+      skyGrad.addColorStop(1, '#cf7d38');
+    } else if (theme === 'airraid') {
+      skyGrad.addColorStop(0, '#0c1322');
+      skyGrad.addColorStop(0.42, '#22324d');
+      skyGrad.addColorStop(0.78, '#4d5d73');
+      skyGrad.addColorStop(1, '#7c8287');
+    } else if (theme === 'plague') {
+      skyGrad.addColorStop(0, '#0f1812');
+      skyGrad.addColorStop(0.42, '#233622');
+      skyGrad.addColorStop(0.78, '#465936');
+      skyGrad.addColorStop(1, '#6f7c46');
     } else {
       // ruins (Caen)
       skyGrad.addColorStop(0, '#161c22');
@@ -235,8 +269,8 @@ class BattlefieldRenderer {
       ctx.fill();
     }
 
-    // Berlin sweeping anti-aircraft searchlights
-    if (theme === 'berlin') {
+    // Berlin & Air-Raid sweeping anti-aircraft searchlights
+    if (theme === 'berlin' || theme === 'airraid') {
       for (let i = 0; i < 3; i++) {
         const bx = width * (0.2 + i * 0.3) - (cameraX * 0.08) % 200;
         const ang = -Math.PI / 2 + Math.sin(time * (0.9 + i * 0.25) + i * 2) * 0.45;
@@ -623,6 +657,21 @@ class BattlefieldRenderer {
       dirtGrad.addColorStop(0.22, '#505459');
       dirtGrad.addColorStop(0.55, '#35383c');
       dirtGrad.addColorStop(1, '#1d1f22');
+    } else if (theme === 'warsaw') {
+      dirtGrad.addColorStop(0, '#4d3b31');
+      dirtGrad.addColorStop(0.22, '#382a23');
+      dirtGrad.addColorStop(0.55, '#261c17');
+      dirtGrad.addColorStop(1, '#140e0c');
+    } else if (theme === 'airraid') {
+      dirtGrad.addColorStop(0, '#51585e');
+      dirtGrad.addColorStop(0.22, '#3c4247');
+      dirtGrad.addColorStop(0.55, '#292d30');
+      dirtGrad.addColorStop(1, '#15181a');
+    } else if (theme === 'plague') {
+      dirtGrad.addColorStop(0, '#465239');
+      dirtGrad.addColorStop(0.22, '#333d29');
+      dirtGrad.addColorStop(0.55, '#22291b');
+      dirtGrad.addColorStop(1, '#12160e');
     } else {
       // Caen muddy battlefield
       dirtGrad.addColorStop(0, '#4c4335');
@@ -945,6 +994,52 @@ class BattlefieldRenderer {
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(-1.4, -12.5, 2.8, 7);
         ctx.fillRect(-3.5, -10.4, 7, 2.8);
+        ctx.restore();
+      }
+    }
+
+    // 3.5 Enemy Air Superiority Dive Bombers & Ground Warning Zones
+    if (state.enemyAirstrikes && state.enemyAirstrikes.length > 0) {
+      for (const ea of state.enemyAirstrikes) {
+        // Pulsing red warning zone on ground before bombs hit!
+        if (!ea.dropped) {
+          const pulse = 0.5 + Math.sin(state.time * 16) * 0.38;
+          ctx.save();
+          ctx.fillStyle = `rgba(220, 38, 38, ${(0.18 * pulse).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(248, 113, 113, ${pulse.toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.ellipse(ea.targetX, groundY + 26, 95, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠️ 敵機空襲警報！', ea.targetX, groundY - 10);
+          ctx.restore();
+        }
+        // Enemy bomber flying right-to-left
+        ctx.save();
+        ctx.translate(ea.x, ea.y);
+        ctx.scale(-1, 1);
+        ctx.fillStyle = '#1f1818';
+        ctx.beginPath();
+        ctx.moveTo(-48, 0);
+        ctx.lineTo(36, -6);
+        ctx.lineTo(48, 0);
+        ctx.lineTo(34, 6);
+        ctx.lineTo(-48, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-8, 4);
+        ctx.lineTo(14, 4);
+        ctx.lineTo(4, 18);
+        ctx.lineTo(-12, 16);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
     }

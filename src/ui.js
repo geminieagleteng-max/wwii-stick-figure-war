@@ -477,7 +477,7 @@ class GameUI {
       },
       '🔓 [測試] 已解鎖全部 16 兵種與全套 10 身理＋12 心理特質 x2！'
     );
-    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 21 關卡！');
+    bindTesterBtn('btn-test-stages', () => this.engine.testerUnlockAllStages(), '🗺️ [測試] 已解鎖全部 30 關卡！');
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
     bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
     bindTesterBtn(
@@ -867,6 +867,9 @@ class GameUI {
       { left: '86.5%', top: '30.0%', short: '柏林' },
       { left: '59.2%', top: '82.5%', short: '阿拉曼' },
       { left: '89.5%', top: '65.5%', short: '史達林格勒' },
+      { left: '75.5%', top: '20.0%', short: '華沙' },
+      { left: '42.0%', top: '30.5%', short: '市場花園' },
+      { left: '30.5%', top: '82.0%', short: '瘟疫防線' },
     ];
 
     this.el.mapNodes.innerHTML = '';

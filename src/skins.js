@@ -29,6 +29,32 @@ window.WWIIStick.SkinRenderer = {
   },
 
   /**
+   * Draws a uniform tunic/coat rotated cleanly along the stickman's actual spine vector
+   * (hipX, hipY) -> (shoulderX, shoulderY), so forward lean / kneeling / sprinting NEVER exposes the black torso!
+   * Inside optional `detailsFn(ctx, spineLen)`, local (0, 0) is hip and (0, -spineLen) is shoulder.
+   */
+  drawAlignedTunic(ctx, pose, halfW, extraBottom, fill, stroke, radius = 2.0, detailsFn = null) {
+    const { hipX, hipY, shoulderX, shoulderY } = pose;
+    const dx = shoulderX - hipX;
+    const dy = shoulderY - hipY;
+    const spineLen = Math.max(8, Math.hypot(dx, dy));
+    const leanAngle = Math.atan2(dx, -dy);
+
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(leanAngle);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.08;
+    ctx.beginPath();
+    ctx.roundRect(-halfW, -spineLen - 1.5, halfW * 2, spineLen + 1.5 + extraBottom, radius);
+    ctx.fill();
+    ctx.stroke();
+    if (detailsFn) detailsFn(ctx, spineLen);
+    ctx.restore();
+  },
+
+  /**
    * Draws bespoke historical uniform, gear, puttees, cloaks, pouches, and headgear
    * layered cleanly onto the stickman's live pose.
    */
@@ -307,31 +333,23 @@ window.WWIIStick.SkinRenderer = {
   drawSovietPpshUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Museum-Accurate Olive-Khaki Telogreika Quilted Padded Coat (蘇聯絎縫厚棉襖)
-    ctx.fillStyle = '#6f6549';
-    ctx.strokeStyle = '#2d281b';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.8, shoulderY - 1.5, 9.6, hipY - shoulderY + 7.5, 2.2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Vertical padded quilting channels (明顯絎縫直條紋)
-    ctx.strokeStyle = 'rgba(38, 33, 20, 0.55)';
-    ctx.lineWidth = 0.85;
-    for (const ox of [-2.4, 0, 2.4]) {
-      ctx.beginPath();
-      ctx.moveTo(shoulderX + ox, shoulderY - 1);
-      ctx.lineTo(hipX + ox, hipY + 5.5);
-      ctx.stroke();
-    }
-    // Brass front buttons along placket
-    ctx.fillStyle = '#ca9a3b';
-    for (const by of [shoulderY + 2, shoulderY + 6.5, shoulderY + 11]) {
-      ctx.beginPath();
-      ctx.arc(shoulderX + dir * 1.4, by, 0.85, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // 1. Museum-Accurate Olive-Khaki Telogreika Quilted Padded Coat (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.8, 6.0, '#6f6549', '#2d281b', 2.2, (c, len) => {
+      c.strokeStyle = 'rgba(38, 33, 20, 0.55)';
+      c.lineWidth = 0.85;
+      for (const ox of [-2.4, 0, 2.4]) {
+        c.beginPath();
+        c.moveTo(ox, -len - 1);
+        c.lineTo(ox, 5.5);
+        c.stroke();
+      }
+      c.fillStyle = '#ca9a3b';
+      for (const frac of [0.82, 0.52, 0.22]) {
+        c.beginPath();
+        c.arc(dir * 1.4, -len * frac, 0.85, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
 
     // Tan Leather Waist Belt + Twin Grey-Olive Canvas Drum Pouches (黃褐皮帶＋灰綠帆布彈鼓袋)
     ctx.strokeStyle = '#926230';
@@ -487,24 +505,17 @@ window.WWIIStick.SkinRenderer = {
   drawUsHacksawMedicUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Washed Olive-Drab Rolled-Sleeve Field Shirt (水洗橄欖綠野戰襯衫)
-    ctx.fillStyle = '#626d4f';
-    ctx.strokeStyle = '#2d3323';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
-    ctx.fill();
-    ctx.stroke();
-
-    // Unarmed Canvas Medical Yoke & Twin Symmetric Hip Satchels (無武裝帆布雙側醫療掛袋 — 嚴禁加紅十字)
-    ctx.strokeStyle = '#a39878';
-    ctx.lineWidth = 1.65;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - 2.6, shoulderY - 0.5);
-    ctx.lineTo(hipX - 2.4, hipY + 1);
-    ctx.moveTo(shoulderX + 2.6, shoulderY - 0.5);
-    ctx.lineTo(hipX + 2.4, hipY + 1);
-    ctx.stroke();
+    // 1. Washed Olive-Drab Rolled-Sleeve Field Shirt (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.2, '#626d4f', '#2d3323', 2.0, (c, len) => {
+      c.strokeStyle = '#a39878';
+      c.lineWidth = 1.65;
+      c.beginPath();
+      c.moveTo(-2.6, -len);
+      c.lineTo(-2.4, 1);
+      c.moveTo(2.6, -len);
+      c.lineTo(2.4, 1);
+      c.stroke();
+    });
     // Canvas hip medical bags (pure olive-tan canvas, NO red cross)
     ctx.fillStyle = '#8b8163';
     ctx.strokeStyle = '#3b3627';
@@ -579,14 +590,8 @@ window.WWIIStick.SkinRenderer = {
   drawIjaKneeMortarUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Light Khaki Summer Tropical Tunic (淺土黃夏季短袖軍服)
-    ctx.fillStyle = '#b49f68';
-    ctx.strokeStyle = '#5c4f2e';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
-    ctx.fill();
-    ctx.stroke();
+    // 1. Light Khaki Summer Tropical Tunic (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.2, '#b49f68', '#5c4f2e', 2.0);
 
     // Row of Canvas Mortar Shell Pouches along Waist Belt (成排帆布砲彈袋)
     ctx.strokeStyle = '#4a3319';
@@ -701,14 +706,8 @@ window.WWIIStick.SkinRenderer = {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, isMoving, runPhase } = pose;
     const kiltSway = Math.sin(time * (isMoving ? 10 : 2.5) + (unit.animSeed || 0)) * (isMoving ? 2.8 : 0.8);
 
-    // 1. Deep Forest-Green Highland Service Jacket (深綠高地軍官夾克)
-    ctx.fillStyle = '#2d4a36';
-    ctx.strokeStyle = '#132218';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.5, shoulderY - 1.2, 9.0, hipY - shoulderY + 3.2, 2.0);
-    ctx.fill();
-    ctx.stroke();
+    // 1. Deep Forest-Green Highland Service Jacket (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 2.5, '#2d4a36', '#132218', 2.0);
 
     // 2. Flowing Red-Green Scottish Tartan Kilt (紅綠格紋蘇格蘭裙 — 行軍物理擺動!)
     ctx.fillStyle = '#991b1b';
@@ -1006,14 +1005,8 @@ window.WWIIStick.SkinRenderer = {
       }
     }
 
-    // 1. Desert Khaki Short-Sleeve Tunic + Shorts (北非沙漠卡其軍服)
-    ctx.fillStyle = '#c2a673';
-    ctx.strokeStyle = '#6b5734';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.5, 2.0);
-    ctx.fill();
-    ctx.stroke();
+    // 1. Desert Khaki Short-Sleeve Tunic + Shorts (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.5, '#c2a673', '#6b5734', 2.0);
 
     // Flowing Checkered Arab Shemagh Scarf around neck! (物理飄揚方格阿拉伯頭巾!)
     ctx.fillStyle = '#e7dcc4';
@@ -1140,24 +1133,17 @@ window.WWIIStick.SkinRenderer = {
       ctx.restore();
     }
 
-    // 1. Pitch-Black SAS Commando Turtleneck Wool Sweater + Tactical Rig (黑色高領特戰毛衣＋胸前煙霧彈)
-    ctx.fillStyle = '#181a1f';
-    ctx.strokeStyle = '#090a0d';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.5, shoulderY - 2.0, 9.0, hipY - shoulderY + 6.5, 2.2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Ribbed knit highlight & webbing harness + smoke canister on chest
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - 2.4, shoulderY - 1);
-    ctx.lineTo(hipX - 2.0, hipY + 0.5);
-    ctx.moveTo(shoulderX + 2.4, shoulderY - 1);
-    ctx.lineTo(hipX + 2.0, hipY + 0.5);
-    ctx.stroke();
+    // 1. Pitch-Black SAS Commando Turtleneck Wool Sweater + Tactical Rig (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.8, '#181a1f', '#090a0d', 2.2, (c, len) => {
+      c.strokeStyle = '#334155';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-2.4, -len);
+      c.lineTo(-2.0, 0.5);
+      c.moveTo(2.4, -len);
+      c.lineTo(2.0, 0.5);
+      c.stroke();
+    });
     // Smoke grenade canister at hip
     ctx.fillStyle = '#475569';
     ctx.fillRect(hipX - dir * 4.5 - 1.5, hipY - 2.5, 3.0, 4.8);
@@ -1316,14 +1302,8 @@ window.WWIIStick.SkinRenderer = {
   drawUsmcTrenchUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Dark Tropical Green USMC Utility Shirt (墨綠熱帶野戰衫)
-    ctx.fillStyle = '#475c42';
-    ctx.strokeStyle = '#1f2b1d';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.2, 2.0);
-    ctx.fill();
-    ctx.stroke();
+    // 1. Dark Tropical Green USMC Utility Shirt (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.2, '#475c42', '#1f2b1d', 2.0);
 
     // Diagonal Bandolier packed with Red 12-Gauge Shotgun Shells with Brass Heads (斜背紅色 12G 霰彈帶!)
     ctx.strokeStyle = '#3b2b1a';
@@ -1439,22 +1419,16 @@ window.WWIIStick.SkinRenderer = {
   drawGerPanzerschreckUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. German Splinter-Camo Smock (裂片迷彩罩衫)
-    ctx.fillStyle = '#5c6152';
-    ctx.strokeStyle = '#242820';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.8, shoulderY - 1, 9.6, hipY - shoulderY + 6.5, 2.2);
-    ctx.fill();
-    ctx.stroke();
-    // Angular splinter camo shards
-    ctx.fillStyle = '#3f3629';
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - 3, shoulderY + 2);
-    ctx.lineTo(shoulderX + 1, shoulderY + 6);
-    ctx.lineTo(shoulderX - 3.5, shoulderY + 9);
-    ctx.closePath();
-    ctx.fill();
+    // 1. German Splinter-Camo Smock (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.8, 5.5, '#5c6152', '#242820', 2.2, (c, len) => {
+      c.fillStyle = '#3f3629';
+      c.beginPath();
+      c.moveTo(-3, -len + 2);
+      c.lineTo(1, -len + 6);
+      c.lineTo(-3.5, -len + 9);
+      c.closePath();
+      c.fill();
+    });
 
     // Anti-tank Teller mine disc slung at rear hip
     ctx.fillStyle = '#3f453a';
@@ -1598,32 +1572,23 @@ window.WWIIStick.SkinRenderer = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 2. Authentic WWII Field-Grey Wool Tunic with Chest Pockets & Black Leather Y-Straps (原野灰雙胸袋軍服＋黑色皮革 Y 字背帶)
-    ctx.fillStyle = '#6b6f6c';
-    ctx.strokeStyle = '#252826';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.8, shoulderY - 1.4, 9.6, hipY - shoulderY + 7.2, 1.8);
-    ctx.fill();
-    ctx.stroke();
-
-    // Flapped chest pocket & front placket
-    ctx.strokeStyle = '#383c39';
-    ctx.lineWidth = 0.85;
-    ctx.strokeRect(shoulderX + dir * 0.8 - 1.6, shoulderY + 1.8, 3.2, 3.2);
-    // Heavy black leather Y-harness straps with silver buckles!
-    ctx.strokeStyle = '#161719';
-    ctx.lineWidth = 1.85;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - 2.6, shoulderY - 1.2);
-    ctx.lineTo(hipX - 2.3, hipY + 0.5);
-    ctx.moveTo(shoulderX + 2.6, shoulderY - 1.2);
-    ctx.lineTo(hipX + 2.3, hipY + 0.5);
-    ctx.stroke();
-    // Silver buckle glints on straps
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(shoulderX - 3.4, shoulderY + 5.0, 1.7, 1.2);
-    ctx.fillRect(shoulderX + 1.7, shoulderY + 5.0, 1.7, 1.2);
+    // 2. Authentic WWII Field-Grey Wool Tunic with Chest Pockets & Black Leather Y-Straps (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.8, 5.8, '#6b6f6c', '#252826', 1.8, (c, len) => {
+      c.strokeStyle = '#383c39';
+      c.lineWidth = 0.85;
+      c.strokeRect(dir * 0.8 - 1.6, -len + 1.8, 3.2, 3.2);
+      c.strokeStyle = '#161719';
+      c.lineWidth = 1.85;
+      c.beginPath();
+      c.moveTo(-2.6, -len - 0.8);
+      c.lineTo(-2.3, 0.5);
+      c.moveTo(2.6, -len - 0.8);
+      c.lineTo(2.3, 0.5);
+      c.stroke();
+      c.fillStyle = '#cbd5e1';
+      c.fillRect(-3.4, -len + 5.0, 1.7, 1.2);
+      c.fillRect(1.7, -len + 5.0, 1.7, 1.2);
+    });
 
     // Waist belt + silver rectangular buckle
     ctx.strokeStyle = '#18191b';
@@ -1781,25 +1746,18 @@ window.WWIIStick.SkinRenderer = {
   drawUs101stUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, isMoving, runPhase } = pose;
 
-    // 1. M42 Khaki-Olive Paratrooper Multi-Pocket Jump Jacket (M42 傘兵跳傘服)
-    ctx.fillStyle = '#8b8362';
-    ctx.strokeStyle = '#3f3b2a';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.8, 2.0);
-    ctx.fill();
-    ctx.stroke();
-
-    // Slanted chest pockets & shoulder reinforcement straps (傘兵斜口袋＋背帶)
-    ctx.strokeStyle = '#57513a';
-    ctx.lineWidth = 0.9;
-    ctx.strokeRect(shoulderX + dir * 0.5 - 1.5, shoulderY + 2, 3.0, 3.2);
-    ctx.strokeStyle = '#6c6348';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - dir * 2.5, shoulderY - 0.5);
-    ctx.lineTo(hipX + dir * 2.5, hipY + 1);
-    ctx.stroke();
+    // 1. M42 Khaki-Olive Paratrooper Multi-Pocket Jump Jacket (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 4.8, '#8b8362', '#3f3b2a', 2.0, (c, len) => {
+      c.strokeStyle = '#57513a';
+      c.lineWidth = 0.9;
+      c.strokeRect(dir * 0.5 - 1.5, -len + 2, 3.0, 3.2);
+      c.strokeStyle = '#6c6348';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-dir * 2.5, -len);
+      c.lineTo(dir * 2.5, 1);
+      c.stroke();
+    });
 
     // Waist web belt + cargo leg pockets + Corcoran brown leather jump boots
     ctx.strokeStyle = '#5c533c';
@@ -1912,24 +1870,17 @@ window.WWIIStick.SkinRenderer = {
   drawUkBrenUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. British P37 Khaki Wool Battledress Blouse (英軍卡其羊毛野戰夾克)
-    ctx.fillStyle = '#7e704c';
-    ctx.strokeStyle = '#3a3320';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 4.6, shoulderY - 1, 9.2, hipY - shoulderY + 5.2, 1.8);
-    ctx.fill();
-    ctx.stroke();
-
-    // P37 Webbing X-Straps & Twin Vertical Bren Ammo Pouches (雙聯布倫彈匣袋)
-    ctx.strokeStyle = '#a3956e';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - 2.6, shoulderY - 0.5);
-    ctx.lineTo(hipX - 2.2, hipY + 0.5);
-    ctx.moveTo(shoulderX + 2.6, shoulderY - 0.5);
-    ctx.lineTo(hipX + 2.2, hipY + 0.5);
-    ctx.stroke();
+    // 1. British P37 Khaki Wool Battledress Blouse (aligned to spine!)
+    this.drawAlignedTunic(ctx, pose, 4.6, 4.2, '#7e704c', '#3a3320', 1.8, (c, len) => {
+      c.strokeStyle = '#a3956e';
+      c.lineWidth = 1.7;
+      c.beginPath();
+      c.moveTo(-2.6, -len);
+      c.lineTo(-2.2, 0.5);
+      c.moveTo(2.6, -len);
+      c.lineTo(2.2, 0.5);
+      c.stroke();
+    });
     ctx.fillStyle = '#92845d';
     ctx.strokeStyle = '#403824';
     ctx.lineWidth = 0.8;

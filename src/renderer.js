@@ -178,6 +178,73 @@ class BattlefieldRenderer {
         ctx.fill();
       }
       ctx.restore();
+    } else if (theme === 'blitz' || theme === 'airraid') {
+      // High-altitude AA flak bursts (dark smoke puffs with brief orange core flash) & subtle night haze
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const cycle = (time * 0.55 + i * 1.37) % 3.2;
+        const fx = ((i * 197 + Math.floor((time * 0.55 + i * 1.37) / 3.2) * 113) % Math.max(200, width - 80)) + 40;
+        const fy = 42 + ((i * 53) % Math.max(60, Math.floor(height * 0.32)));
+        if (cycle < 1.8) {
+          const alpha = Math.max(0, 1 - cycle / 1.8);
+          const rad = 10 + cycle * 12;
+          ctx.fillStyle = `rgba(22, 24, 28, ${(alpha * 0.55).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+          ctx.arc(fx + rad * 0.55, fy - rad * 0.25, rad * 0.72, 0, Math.PI * 2);
+          ctx.arc(fx - rad * 0.5, fy + rad * 0.2, rad * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+          if (cycle < 0.22) {
+            ctx.fillStyle = `rgba(255, 200, 90, ${((1 - cycle / 0.22) * 0.85).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 7 + cycle * 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    } else if (theme === 'dunkirk') {
+      // Coastal sea-mist drift & fine salt spray motes
+      ctx.save();
+      ctx.fillStyle = 'rgba(218, 208, 194, 0.12)';
+      for (let i = 0; i < 5; i++) {
+        const mx = ((i * 310 + time * 18) % (width + 360)) - 180;
+        const my = height * 0.48 + (i % 3) * 34;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 165, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(245, 232, 212, 0.34)';
+      for (let i = 0; i < 24; i++) {
+        const f = this.weatherFlakes[i];
+        const fx = ((f.x + time * 0.09) % 1) * width;
+        const fy = ((f.y + time * f.v * 0.22) % 1) * height;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.s * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (theme === 'abbey') {
+      // Drifting mountain clouds & masonry dust motes
+      ctx.save();
+      ctx.fillStyle = 'rgba(206, 214, 222, 0.13)';
+      for (let i = 0; i < 5; i++) {
+        const mx = ((i * 290 - time * 14) % (width + 380) + (width + 380)) % (width + 380) - 190;
+        const my = height * 0.34 + (i % 3) * 44;
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 175, 30, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(210, 204, 192, 0.36)';
+      for (let i = 0; i < 26; i++) {
+        const f = this.weatherFlakes[i];
+        const fx = ((f.x - time * 0.05 + 10) % 1) * width;
+        const fy = ((f.y + time * f.v * 0.32) % 1) * height;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.s * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     } else if (theme === 'berlin' || theme === 'ruins' || theme === 'warsaw' || theme === 'volcano' || theme === 'kursk') {
       ctx.save();
       ctx.fillStyle =
@@ -350,16 +417,91 @@ class BattlefieldRenderer {
     }
 
     // 5. Far terrain layer per theme
-    if (theme === 'beach') {
-      // Distant English Channel ocean band & naval warships
-      ctx.fillStyle = '#3a4e5c';
-      ctx.fillRect(0, groundY - 26, width, 26);
+    if (theme === 'beach' || theme === 'dunkirk') {
+      // Distant English Channel ocean band, sunlit water glints & naval warships
+      ctx.fillStyle = theme === 'dunkirk' ? '#36495c' : '#3a4e5c';
+      ctx.fillRect(0, groundY - 28, width, 28);
+      if (theme === 'dunkirk') {
+        // Golden sunset shimmer ripples on the Channel
+        ctx.fillStyle = 'rgba(235, 178, 118, 0.28)';
+        for (let r = 0; r < 14; r++) {
+          const rx = ((r * 115 + Math.sin(time * 1.4 + r) * 18 - cameraX * 0.08) % (width + 120) + (width + 120)) % (width + 120) - 60;
+          ctx.fillRect(rx, groundY - 22 + (r % 4) * 5, 28 + (r % 3) * 12, 2);
+        }
+      }
       ctx.fillStyle = '#25313a';
-      for (let i = 0; i < 3; i++) {
-        const sx = ((i * 420 + 120 - cameraX * 0.1) % (width + 300)) - 80;
-        ctx.fillRect(sx, groundY - 32, 68, 8);
-        ctx.fillRect(sx + 18, groundY - 44, 24, 12);
-        ctx.fillRect(sx + 28, groundY - 56, 3, 14);
+      const shipCount = theme === 'dunkirk' ? 5 : 3;
+      for (let i = 0; i < shipCount; i++) {
+        const sx = ((i * (theme === 'dunkirk' ? 280 : 420) + 100 - cameraX * 0.1) % (width + 320)) - 80;
+        const isSmall = theme === 'dunkirk' && i % 2 === 1;
+        if (isSmall) {
+          // Dunkirk "Little Ship" civilian evacuation boat
+          ctx.fillRect(sx, groundY - 26, 26, 5);
+          ctx.fillRect(sx + 8, groundY - 32, 9, 6);
+        } else {
+          // Royal Navy Destroyer silhouette
+          ctx.fillRect(sx, groundY - 32, 72, 8);
+          ctx.fillRect(sx + 18, groundY - 44, 24, 12);
+          ctx.fillRect(sx + 28, groundY - 56, 3, 14);
+          ctx.fillRect(sx + 48, groundY - 41, 8, 9);
+        }
+      }
+    } else if (theme === 'volcano') {
+      // Distant Mt. Suribachi jagged volcanic ridge & glowing caldera rim
+      ctx.fillStyle = '#261414';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      for (let x = 0; x <= width + 60; x += 40) {
+        const ws = x + cameraX * 0.09;
+        const h = 50 + Math.sin(ws * 0.0042) * 28 + Math.abs(Math.cos(ws * 0.009)) * 22;
+        ctx.lineTo(x, groundY - h);
+      }
+      ctx.lineTo(width, groundY);
+      ctx.closePath();
+      ctx.fill();
+      // Iconic volcanic cone peak with molten crater glow
+      const vx = width * 0.64 - (cameraX * 0.06) % 240;
+      const vGlow = ctx.createRadialGradient(vx, groundY - 122, 6, vx, groundY - 122, 74);
+      vGlow.addColorStop(0, `rgba(255, 115, 38, ${(0.55 + Math.sin(time * 3.5) * 0.14).toFixed(2)})`);
+      vGlow.addColorStop(1, 'rgba(255, 90, 20, 0)');
+      ctx.fillStyle = vGlow;
+      ctx.beginPath();
+      ctx.arc(vx, groundY - 122, 74, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1b0f0f';
+      ctx.beginPath();
+      ctx.moveTo(vx - 155, groundY);
+      ctx.lineTo(vx - 34, groundY - 124);
+      ctx.lineTo(vx - 10, groundY - 116);
+      ctx.lineTo(vx + 16, groundY - 126);
+      ctx.lineTo(vx + 148, groundY);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'abbey') {
+      // Monte Cassino towering limestone massif & hilltop Benedictine Abbey silhouette
+      ctx.fillStyle = '#3c434a';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width * 0.16, groundY - 62);
+      ctx.lineTo(width * 0.36, groundY - 118);
+      ctx.lineTo(width * 0.62, groundY - 122);
+      ctx.lineTo(width * 0.84, groundY - 74);
+      ctx.lineTo(width, groundY - 46);
+      ctx.lineTo(width, groundY);
+      ctx.closePath();
+      ctx.fill();
+      const ax = width * 0.49 - (cameraX * 0.05) % 180;
+      ctx.fillStyle = '#252a30';
+      ctx.fillRect(ax - 76, groundY - 150, 152, 34);
+      ctx.fillRect(ax - 54, groundY - 166, 26, 18);
+      ctx.fillRect(ax + 24, groundY - 162, 22, 14);
+      ctx.beginPath();
+      ctx.arc(ax, groundY - 150, 20, Math.PI, 0);
+      ctx.fill();
+      // Shattered abbey window openings
+      ctx.fillStyle = '#7a828a';
+      for (let w = -60; w <= 56; w += 18) {
+        ctx.fillRect(ax + w, groundY - 142, 5, 10);
       }
     } else if (theme === 'rhine') {
       // Distant Rhine river sheen & iconic steel truss bridge (Remagen)
@@ -520,6 +662,264 @@ class BattlefieldRenderer {
         ctx.fillRect(x + 280, groundY - 110, 14, 110);
         ctx.fillRect(x + 320, groundY - 88, 12, 88);
         ctx.fillRect(x + 390, groundY - 65, 90, 65);
+      } else if (theme === 'volcano') {
+        // Jagged black basalt crags, smoking volcanic fumarole & molten lava veins
+        ctx.fillStyle = '#231312';
+        ctx.beginPath();
+        ctx.moveTo(x + 10, groundY);
+        ctx.lineTo(x + 55, groundY - 72);
+        ctx.lineTo(x + 92, groundY - 48);
+        ctx.lineTo(x + 145, groundY - 96);
+        ctx.lineTo(x + 210, groundY - 36);
+        ctx.lineTo(x + 260, groundY);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing lava fissure vein along ridge
+        ctx.strokeStyle = `rgba(249, 115, 22, ${(0.55 + Math.sin(time * 3.8 + x) * 0.22).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x + 142, groundY - 82);
+        ctx.lineTo(x + 132, groundY - 50);
+        ctx.lineTo(x + 150, groundY - 24);
+        ctx.lineTo(x + 144, groundY - 4);
+        ctx.stroke();
+        // Secondary volcanic rock outcrop
+        ctx.fillStyle = '#1c1010';
+        ctx.beginPath();
+        ctx.moveTo(x + 330, groundY);
+        ctx.lineTo(x + 375, groundY - 44);
+        ctx.lineTo(x + 435, groundY - 28);
+        ctx.lineTo(x + 475, groundY);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === 'blitz') {
+        // London Blitz: Big Ben clock tower, St. Paul's dome, firelit rowhouses & barrage balloons
+        ctx.fillStyle = '#101520';
+        ctx.fillRect(x + 20, groundY - 58, 120, 58);
+        ctx.fillRect(x + 340, groundY - 68, 145, 68);
+        // St. Paul's Cathedral silhouette
+        ctx.fillRect(x + 165, groundY - 72, 96, 72);
+        ctx.beginPath();
+        ctx.arc(x + 213, groundY - 72, 34, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(x + 211, groundY - 122, 4, 18);
+        // Big Ben Elizabeth Tower
+        ctx.fillRect(x + 292, groundY - 134, 24, 134);
+        ctx.beginPath();
+        ctx.moveTo(x + 290, groundY - 134);
+        ctx.lineTo(x + 304, groundY - 166);
+        ctx.lineTo(x + 318, groundY - 134);
+        ctx.closePath();
+        ctx.fill();
+        // Faintly illuminated clock dial
+        ctx.fillStyle = 'rgba(253, 224, 140, 0.72)';
+        ctx.beginPath();
+        ctx.arc(x + 304, groundY - 118, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Warm firelit window glints
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.5)';
+        for (let wx = 34; wx <= 122; wx += 22) {
+          ctx.fillRect(x + wx, groundY - 42, 7, 11);
+        }
+        // Tethered RAF barrage balloon swaying overhead
+        const bby = groundY - 188 + Math.sin(time * 1.1 + x * 0.01) * 6;
+        const bbx = x + 120;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bbx, groundY - 50);
+        ctx.lineTo(bbx, bby + 12);
+        ctx.stroke();
+        ctx.fillStyle = '#273245';
+        ctx.beginPath();
+        ctx.ellipse(bbx, bby, 24, 12, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bbx - 20, bby);
+        ctx.lineTo(bbx - 32, bby - 10);
+        ctx.lineTo(bbx - 28, bby + 10);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === 'dunkirk') {
+        // Dunkirk breakwater wooden mole pier, sand dunes & stranded hull
+        ctx.fillStyle = '#6e5c46';
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        ctx.quadraticCurveTo(x + 130, groundY - 34, x + 260, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d2620';
+        ctx.fillRect(x + 280, groundY - 26, 150, 5);
+        for (let p = 0; p <= 140; p += 20) {
+          ctx.fillRect(x + 284 + p, groundY - 30, 5, 30);
+        }
+        ctx.save();
+        ctx.translate(x + 120, groundY - 10);
+        ctx.rotate(-0.14);
+        ctx.fillStyle = '#23282e';
+        ctx.beginPath();
+        ctx.moveTo(-36, 12);
+        ctx.lineTo(-28, -10);
+        ctx.lineTo(36, -8);
+        ctx.lineTo(44, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-4, -24, 16, 14);
+        ctx.restore();
+      } else if (theme === 'kursk') {
+        // Kursk steppe: destroyed tank hull silhouettes, anti-tank dragon's teeth & shell-torn barn
+        ctx.fillStyle = '#3a2d1e';
+        ctx.beginPath();
+        ctx.moveTo(x + 48, groundY);
+        ctx.lineTo(x + 56, groundY - 16);
+        ctx.lineTo(x + 122, groundY - 16);
+        ctx.lineTo(x + 130, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(x + 74, groundY - 28, 30, 12);
+        ctx.strokeStyle = '#3a2d1e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + 104, groundY - 23);
+        ctx.lineTo(x + 140, groundY - 32);
+        ctx.stroke();
+        ctx.fillStyle = '#4f402e';
+        for (let d = 0; d < 5; d++) {
+          const dx = x + 210 + d * 24;
+          ctx.beginPath();
+          ctx.moveTo(dx, groundY);
+          ctx.lineTo(dx + 9, groundY - 18);
+          ctx.lineTo(dx + 18, groundY);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#2e2217';
+        ctx.fillRect(x + 370, groundY - 52, 84, 52);
+        ctx.beginPath();
+        ctx.moveTo(x + 362, groundY - 52);
+        ctx.lineTo(x + 412, groundY - 82);
+        ctx.lineTo(x + 462, groundY - 52);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme === 'warsaw') {
+        // Warsaw Uprising: baroque tenement ruins, cobblestone barricade & Polish red-white flag
+        ctx.fillStyle = '#291c18';
+        ctx.fillRect(x + 24, groundY - 96, 130, 96);
+        ctx.beginPath();
+        ctx.moveTo(x + 24, groundY - 96);
+        ctx.lineTo(x + 52, groundY - 120);
+        ctx.lineTo(x + 92, groundY - 108);
+        ctx.lineTo(x + 126, groundY - 124);
+        ctx.lineTo(x + 154, groundY - 96);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(234, 120, 48, 0.58)';
+        for (let wx = 40; wx <= 128; wx += 28) {
+          ctx.fillRect(x + wx, groundY - 76, 11, 18);
+          ctx.fillRect(x + wx, groundY - 44, 11, 18);
+        }
+        ctx.fillStyle = '#3b2820';
+        ctx.beginPath();
+        ctx.moveTo(x + 220, groundY);
+        ctx.lineTo(x + 255, groundY - 34);
+        ctx.lineTo(x + 330, groundY - 30);
+        ctx.lineTo(x + 368, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#6b5344';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 292, groundY - 30);
+        ctx.lineTo(x + 292, groundY - 74);
+        ctx.stroke();
+        const fw = Math.sin(time * 5 + x * 0.02) * 2.5;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x + 292, groundY - 74, 24, 7 + fw * 0.2);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 292, groundY - 67, 24, 7 + fw * 0.2);
+      } else if (theme === 'plague') {
+        // Plague marsh: gnarled dead trees, ruined quarantine tent & toxic fog bank
+        ctx.strokeStyle = '#1d291a';
+        ctx.lineWidth = 5;
+        for (let t = 0; t < 2; t++) {
+          const tx = x + 65 + t * 235;
+          ctx.beginPath();
+          ctx.moveTo(tx, groundY);
+          ctx.quadraticCurveTo(tx - 10, groundY - 46, tx + 8, groundY - 94);
+          ctx.moveTo(tx - 2, groundY - 52);
+          ctx.lineTo(tx - 34, groundY - 78);
+          ctx.moveTo(tx + 3, groundY - 68);
+          ctx.lineTo(tx + 36, groundY - 88);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#253322';
+        ctx.beginPath();
+        ctx.moveTo(x + 150, groundY);
+        ctx.lineTo(x + 165, groundY - 40);
+        ctx.lineTo(x + 215, groundY - 56);
+        ctx.lineTo(x + 265, groundY - 38);
+        ctx.lineTo(x + 278, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(x + 390, groundY - 12, 110, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (theme === 'airraid') {
+        // Air-raid sector: wartime lattice radar tower (sweeping dish), AA gun & bombed hangar ribs
+        const rx = x + 90;
+        ctx.strokeStyle = '#1f2b3d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(rx - 22, groundY);
+        ctx.lineTo(rx - 6, groundY - 118);
+        ctx.lineTo(rx + 6, groundY - 118);
+        ctx.lineTo(rx + 22, groundY);
+        ctx.moveTo(rx - 16, groundY - 36);
+        ctx.lineTo(rx + 16, groundY - 36);
+        ctx.moveTo(rx - 11, groundY - 76);
+        ctx.lineTo(rx + 11, groundY - 76);
+        ctx.stroke();
+        const dishW = 14 + Math.abs(Math.cos(time * 1.4)) * 16;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(rx - dishW / 2, groundY - 128, dishW, 9);
+        ctx.strokeStyle = '#222d3d';
+        ctx.lineWidth = 4;
+        for (let h = 0; h < 4; h++) {
+          ctx.beginPath();
+          ctx.arc(x + 290 + h * 36, groundY, 54, Math.PI, Math.PI * 1.85);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#1b2433';
+        ctx.fillRect(x + 185, groundY - 18, 42, 18);
+        ctx.strokeStyle = '#1b2433';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 206, groundY - 16);
+        ctx.lineTo(x + 228, groundY - 48);
+        ctx.stroke();
+      } else if (theme === 'abbey') {
+        // Monte Cassino midground: shattered stone monastery arches & terraced cliffs
+        ctx.fillStyle = '#343a40';
+        ctx.fillRect(x + 30, groundY - 76, 150, 76);
+        ctx.fillStyle = '#7a828a';
+        for (let a = 0; a < 4; a++) {
+          ctx.beginPath();
+          ctx.arc(x + 54 + a * 34, groundY - 32, 10, Math.PI, 0);
+          ctx.lineTo(x + 64 + a * 34, groundY - 12);
+          ctx.lineTo(x + 44 + a * 34, groundY - 12);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#2c3138';
+        ctx.fillRect(x + 230, groundY - 114, 34, 114);
+        ctx.beginPath();
+        ctx.moveTo(x + 320, groundY);
+        ctx.lineTo(x + 365, groundY - 46);
+        ctx.lineTo(x + 430, groundY - 36);
+        ctx.lineTo(x + 485, groundY);
+        ctx.closePath();
+        ctx.fill();
       } else {
         // Caen ruins & Rhine industrial/town ruins
         ctx.fillStyle = '#363430';
@@ -821,13 +1221,36 @@ class BattlefieldRenderer {
   drawMudZone(ctx, groundY, level) {
     if (!level || !level.mudZone) return;
     const { minX, maxX } = level.mudZone;
+    const w = maxX - minX;
     ctx.save();
-    ctx.fillStyle = 'rgba(36, 28, 18, 0.42)';
-    ctx.fillRect(minX, groundY + 4, maxX - minX, 78);
-    ctx.strokeStyle = 'rgba(120, 108, 92, 0.35)';
-    ctx.lineWidth = 1.5;
+    // Recessed wet mud bed with soft gradient edges
+    const mudGrad = ctx.createLinearGradient(minX, groundY + 4, minX, groundY + 82);
+    mudGrad.addColorStop(0, 'rgba(38, 29, 19, 0.56)');
+    mudGrad.addColorStop(0.5, 'rgba(26, 20, 13, 0.68)');
+    mudGrad.addColorStop(1, 'rgba(20, 15, 10, 0.45)');
+    ctx.fillStyle = mudGrad;
+    ctx.beginPath();
+    ctx.roundRect(minX, groundY + 4, w, 78, 12);
+    ctx.fill();
+    // Wheel-track ruts & glossy rainwater sheen puddles
+    ctx.strokeStyle = 'rgba(16, 12, 8, 0.48)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(minX + 14, groundY + 26);
+    ctx.lineTo(maxX - 14, groundY + 28);
+    ctx.moveTo(minX + 14, groundY + 56);
+    ctx.lineTo(maxX - 14, groundY + 54);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(130, 140, 148, 0.2)';
+    for (let px = minX + 38; px < maxX - 30; px += 76) {
+      ctx.beginPath();
+      ctx.ellipse(px, groundY + 34 + ((px * 7) % 24), 22, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(128, 112, 90, 0.32)';
+    ctx.lineWidth = 1.4;
     ctx.setLineDash([8, 6]);
-    ctx.strokeRect(minX, groundY + 4, maxX - minX, 78);
+    ctx.strokeRect(minX + 2, groundY + 5, w - 4, 76);
     ctx.restore();
   }
 
@@ -839,15 +1262,40 @@ class BattlefieldRenderer {
       for (const cx of level.craterFields) {
         if (cx < cameraX - 100 || cx > cameraX + width + 100) continue;
         ctx.save();
-        ctx.fillStyle = '#17130f';
+        // Outer upturned dirt mound ring
+        ctx.fillStyle = 'rgba(66, 54, 40, 0.55)';
         ctx.beginPath();
-        ctx.ellipse(cx, groundY + 40, 56, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, groundY + 41, 64, 25, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#6e5e48';
+        // Inner scorched crater depression with radial depth gradient
+        const cGrad = ctx.createRadialGradient(cx, groundY + 41, 6, cx, groundY + 41, 56);
+        cGrad.addColorStop(0, '#0c0907');
+        cGrad.addColorStop(0.65, '#1b1510');
+        cGrad.addColorStop(1, '#33291f');
+        ctx.fillStyle = cGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY + 40, 56, 21, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Sunlit bottom rim highlight & dark upper lip shadow
+        ctx.strokeStyle = '#7d6b52';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(cx, groundY + 37, 58, 20, 0, 0, Math.PI);
+        ctx.ellipse(cx, groundY + 38, 57, 19.5, 0, 0.15, Math.PI - 0.15);
         ctx.stroke();
+        // Scattered blasted rubble chunks around rim
+        ctx.fillStyle = '#4f4334';
+        for (let r = -2; r <= 2; r++) {
+          const rx = cx + r * 22 + ((cx + r * 17) % 9);
+          const ry = groundY + 24 + (Math.abs(r) % 2) * 32;
+          ctx.fillRect(rx, ry, 5, 3.2);
+        }
+        // Subtle rising battle smoke wisp
+        const wispY = groundY + 24 - ((time * 14 + cx) % 22);
+        const wispA = Math.max(0, 1 - ((time * 14 + cx) % 22) / 22) * 0.16;
+        ctx.fillStyle = `rgba(180, 172, 160, ${wispA.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx + Math.sin(time * 1.8 + cx) * 6, wispY, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -855,19 +1303,75 @@ class BattlefieldRenderer {
     // 2. Hazard Zones (Toxic Plague Pools or Glowing Volcanic Lava Fissures)
     if (Array.isArray(level.hazardZones)) {
       for (const hz of level.hazardZones) {
-        if (hz.x < cameraX - 120 || hz.x > cameraX + width + 120) continue;
+        if (hz.x < cameraX - 130 || hz.x > cameraX + width + 130) continue;
         const isLava = hz.kind === 'lava';
-        const pulse = 0.72 + Math.sin(time * 4.5 + hz.x) * 0.25;
+        const hw = hz.halfWidth || 70;
+        const pulse = 0.78 + Math.sin(time * 4.2 + hz.x) * 0.2;
         ctx.save();
-        ctx.fillStyle = isLava
-          ? `rgba(234, 88, 12, ${(0.45 * pulse).toFixed(2)})`
-          : `rgba(101, 163, 13, ${(0.42 * pulse).toFixed(2)})`;
+        // Outer scorched / corroded ground crust
+        ctx.fillStyle = isLava ? 'rgba(28, 12, 8, 0.72)' : 'rgba(20, 32, 12, 0.65)';
         ctx.beginPath();
-        ctx.ellipse(hz.x, groundY + 42, hz.halfWidth || 70, 22, 0, 0, Math.PI * 2);
+        ctx.ellipse(hz.x, groundY + 42, hw + 9, 25, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = isLava ? '#fb923c' : '#a3e635';
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([5, 4]);
+
+        // Radial inner core glow
+        const hGrad = ctx.createRadialGradient(hz.x, groundY + 42, 8, hz.x, groundY + 42, hw);
+        if (isLava) {
+          hGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.78 * pulse).toFixed(2)})`);
+          hGrad.addColorStop(0.45, `rgba(249, 115, 22, ${(0.68 * pulse).toFixed(2)})`);
+          hGrad.addColorStop(1, 'rgba(154, 52, 18, 0.22)');
+        } else {
+          hGrad.addColorStop(0, `rgba(190, 242, 100, ${(0.62 * pulse).toFixed(2)})`);
+          hGrad.addColorStop(0.55, `rgba(101, 163, 13, ${(0.48 * pulse).toFixed(2)})`);
+          hGrad.addColorStop(1, 'rgba(54, 83, 20, 0.16)');
+        }
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.ellipse(hz.x, groundY + 42, hw, 21, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isLava) {
+          // Glowing magma crack veins across crust
+          ctx.strokeStyle = `rgba(254, 215, 170, ${(0.75 * pulse).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(hz.x - hw * 0.6, groundY + 40);
+          ctx.lineTo(hz.x - hw * 0.15, groundY + 46);
+          ctx.lineTo(hz.x + hw * 0.25, groundY + 37);
+          ctx.lineTo(hz.x + hw * 0.62, groundY + 44);
+          ctx.stroke();
+          // Rising volcanic embers
+          ctx.fillStyle = '#fde047';
+          for (let e = 0; e < 5; e++) {
+            const prog = (time * 0.9 + e * 0.23 + hz.x * 0.01) % 1;
+            const ex = hz.x + Math.sin(e * 3.1 + hz.x) * (hw * 0.65) + Math.sin(time * 4 + e) * 4;
+            const ey = groundY + 42 - prog * 34;
+            ctx.globalAlpha = 1 - prog;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 1.8 * (1 - prog * 0.4), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          // Bubbling toxic plague spores & drifting miasma rings
+          for (let b = 0; b < 5; b++) {
+            const prog = (time * 0.65 + b * 0.21 + hz.x * 0.01) % 1;
+            const bx = hz.x + Math.cos(b * 2.4 + hz.x) * (hw * 0.62);
+            const by = groundY + 44 - prog * 26;
+            ctx.strokeStyle = `rgba(217, 249, 157, ${((1 - prog) * 0.78).toFixed(2)})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(bx, by, 2 + prog * 4.2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Crisp tactical warning rim
+        ctx.strokeStyle = isLava ? 'rgba(251, 146, 60, 0.7)' : 'rgba(163, 230, 53, 0.65)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.ellipse(hz.x, groundY + 42, hw, 21, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -877,13 +1381,27 @@ class BattlefieldRenderer {
     if (Array.isArray(level.hedgehogs)) {
       for (const hx of level.hedgehogs) {
         if (hx < cameraX - 80 || hx > cameraX + width + 80) continue;
+        ctx.save();
+        // Linking concertina barbed wire between the hedgehog pair
+        ctx.strokeStyle = 'rgba(55, 62, 68, 0.68)';
+        ctx.lineWidth = 1.1;
+        for (let c = -12; c <= 12; c += 6) {
+          ctx.beginPath();
+          ctx.arc(hx + c, groundY + 34, 5.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         for (const off of [-18, 18]) {
           const px = hx + off;
           const py = groundY + 38 + (off > 0 ? 12 : -4);
-          ctx.save();
-          ctx.strokeStyle = '#25292d';
-          ctx.lineWidth = 4.2;
+          // Ground drop shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          ctx.beginPath();
+          ctx.ellipse(px, py + 7, 17, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Heavy riveted steel I-beams
           ctx.lineCap = 'round';
+          ctx.strokeStyle = '#1f2328';
+          ctx.lineWidth = 4.6;
           ctx.beginPath();
           ctx.moveTo(px - 14, py + 6);
           ctx.lineTo(px + 14, py - 20);
@@ -892,8 +1410,24 @@ class BattlefieldRenderer {
           ctx.moveTo(px, py + 8);
           ctx.lineTo(px, py - 22);
           ctx.stroke();
-          ctx.restore();
+          // Metallic specular rim highlight
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px - 12, py + 4);
+          ctx.lineTo(px + 13, py - 19);
+          ctx.moveTo(px - 1, py + 6);
+          ctx.lineTo(px - 1, py - 21);
+          ctx.stroke();
+          // Center steel gusset plate & bolt
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(px - 3.5, py - 10, 7, 7);
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(px, py - 6.5, 1.3, 0, Math.PI * 2);
+          ctx.fill();
         }
+        ctx.restore();
       }
     }
   }
@@ -1720,10 +2254,11 @@ class BattlefieldRenderer {
     const spec = unit.vetSpec || null;
     const spec2 = unit.vetSpec2 || null;
 
-    // Officer golden / triage morale aura ring on ground
-    if (unit.type === 'officer' && unit.yOffset >= -6) {
+    // Officer / Bugler golden morale aura ring on ground
+    if ((unit.type === 'officer' || unit.type === 'bugler') && unit.yOffset >= -6) {
       ctx.save();
-      const isIron = spec === 'iron_command';
+      const isBugler = unit.type === 'bugler';
+      const isIron = spec === 'iron_command' || (isBugler && (spec === 'charge_horn' || spec2 === 't2_golden_bugle'));
       const isTriage = spec === 'field_triage';
       ctx.strokeStyle = !isAlly
         ? 'rgba(220, 80, 70, 0.28)'
@@ -1734,8 +2269,10 @@ class BattlefieldRenderer {
         : 'rgba(212, 166, 74, 0.35)';
       ctx.lineWidth = isIron ? 2 : 1.5;
       ctx.setLineDash([5, 4]);
+      const rx = isBugler ? (isIron ? 54 : 44) : (isIron ? 82 : 65);
+      const ry = isBugler ? (isIron ? 11 : 9) : (isIron ? 16 : 13);
       ctx.beginPath();
-      ctx.ellipse(0, 2, isIron ? 82 : 65, isIron ? 16 : 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -1960,6 +2497,69 @@ class BattlefieldRenderer {
       ctx.fillStyle = '#374151';
       ctx.fillRect(dir > 0 ? 1 : -5, 4, 4, 3);
       ctx.restore();
+    } else if (unit.type === 'conscript' && spec) {
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      if (spec === 'human_wave') {
+        // Red vanguard cloth armband on upper chest/arm
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-3, 2, 6, 3);
+      } else if (spec === 'militia_grit') {
+        // Worn leather ammo bandolier across torso
+        ctx.strokeStyle = '#78552b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, 1);
+        ctx.lineTo(3.5, 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (unit.type === 'scout' && spec) {
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      if (spec === 'pathfinder') {
+        // Field recon binoculars slung on chest
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(dir > 0 ? 1 : -5, 4, 4.5, 3.2);
+      } else if (spec === 'carbine_rapid') {
+        // Compact lightweight recon rucksack on back
+        ctx.fillStyle = '#293228';
+        ctx.fillRect(dir > 0 ? -8 : 2, 2, 6, 10);
+      }
+      ctx.restore();
+    } else if (unit.type === 'grenadier' && spec) {
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      if (spec === 'cluster_nade') {
+        // Twin stick grenades strapped across chest
+        ctx.fillStyle = '#4b5563';
+        ctx.fillRect(dir > 0 ? 0 : -4.5, 3, 2.2, 6.5);
+        ctx.fillRect(dir > 0 ? 2.6 : -1.9, 4, 2.2, 6.5);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(dir > 0 ? 0.5 : -4, 9.5, 1.2, 3);
+        ctx.fillRect(dir > 0 ? 3.1 : -1.4, 10.5, 1.2, 3);
+      } else if (spec === 'long_throw') {
+        // Reinforced leather/steel throwing shoulder pad
+        ctx.fillStyle = '#374151';
+        ctx.beginPath();
+        ctx.arc(0, 1, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (unit.type === 'bugler' && spec === 'rally_drum') {
+      // Shoulder-slung field war drum & kit pack
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(torsoLean);
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#d4a64a';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(dir > 0 ? -10 : 2, 3, 8, 9);
+      ctx.strokeRect(dir > 0 ? -10 : 2, 3, 8, 9);
+      ctx.restore();
     }
 
     // Lv.5 Ace Tier-2 body/back visual flourishes
@@ -2024,6 +2624,68 @@ class BattlefieldRenderer {
         ctx.lineTo(-dir * 19, -21 + fw);
         ctx.lineTo(-dir * 18, -13 + fw);
         ctx.lineTo(-dir * 5, -14);
+        ctx.closePath();
+        ctx.fill();
+      } else if (spec2 === 't2_rapid_muster') {
+        // Crossed twin ammo bandoliers across torso
+        ctx.strokeStyle = '#d4a64a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, 0);
+        ctx.lineTo(3.5, 14);
+        ctx.moveTo(3.5, 0);
+        ctx.lineTo(-3.5, 14);
+        ctx.stroke();
+      } else if (spec2 === 't2_recon_mark') {
+        // Golden recon insignia collar badge
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-3.2, 0.5, 6.4, 2.4);
+      } else if (spec2 === 't2_skirmisher') {
+        // Dark-green fluttering scout cloak
+        const cw = Math.sin(time * 7 + unit.animSeed) * 2;
+        ctx.fillStyle = 'rgba(34, 62, 40, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-dir * 13, 17 + cw);
+        ctx.lineTo(-dir * 4, 16);
+        ctx.closePath();
+        ctx.fill();
+      } else if (spec2 === 't2_incendiary_nade') {
+        // Red-capped incendiary bottle slung at waist
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(dir > 0 ? -5.5 : 2.5, 10, 3.2, 6);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(dir > 0 ? -4.8 : 3.2, 8.5, 1.8, 2);
+      } else if (spec2 === 't2_double_toss') {
+        // Heavy grenade supply crate backpack
+        ctx.fillStyle = '#364132';
+        ctx.strokeStyle = '#6b7280';
+        ctx.lineWidth = 1;
+        ctx.fillRect(dir > 0 ? -11 : 2, 1, 9, 13);
+        ctx.strokeRect(dir > 0 ? -11 : 2, 1, 9, 13);
+      } else if (spec2 === 't2_brave_herald') {
+        // Tall fluttering Allied red-blue battle standard mounted on back
+        ctx.strokeStyle = '#d4a64a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-dir * 3, 7);
+        ctx.lineTo(-dir * 5, -28);
+        ctx.stroke();
+        const fw = Math.sin(time * 8.5 + unit.animSeed) * 2.4;
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(-dir * 5, -28);
+        ctx.lineTo(-dir * 22, -25 + fw);
+        ctx.lineTo(-dir * 21, -20 + fw);
+        ctx.lineTo(-dir * 5, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-dir * 5, -21);
+        ctx.lineTo(-dir * 21, -20 + fw);
+        ctx.lineTo(-dir * 20, -14 + fw);
+        ctx.lineTo(-dir * 5, -15);
         ctx.closePath();
         ctx.fill();
       }
@@ -2157,6 +2819,22 @@ class BattlefieldRenderer {
         ctx.fillRect(dir > 0 ? 1 : -7, 0, 6, 6);
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(dir > 0 ? 2.5 : -5.5, 1.5, 3.2, 1.8);
+      } else if (unit.type === 'conscript' && spec2 === 't2_veteran_militia') {
+        // Painted white veteran star emblem on helmet
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(dir * 2, -3.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (unit.type === 'scout' && spec === 'pathfinder') {
+        // Olive camo headband with trailing tail on helmet
+        ctx.fillStyle = '#4d7c0f';
+        ctx.fillRect(-7.4, -1.4, 14.8, 2.1);
+        ctx.strokeStyle = '#4d7c0f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-dir * 7, -0.4);
+        ctx.lineTo(-dir * 11.5, 2.2);
+        ctx.stroke();
       }
     }
     ctx.restore();
@@ -2780,6 +3458,8 @@ class BattlefieldRenderer {
       muzzleX = 14;
     } else if (unit.type === 'at_rifle') {
       // Heavy WWII Anti-Tank Rifle (extra long barrel + heavy muzzle brake + bipod)
+      const isHeavyCal = spec2 === 't2_heavy_caliber';
+      const barrelLen = isHeavyCal ? 35 : 29;
       ctx.beginPath();
       ctx.moveTo(-6, 3);
       ctx.lineTo(4, 0);
@@ -2787,18 +3467,32 @@ class BattlefieldRenderer {
       ctx.lineTo(-6, 6);
       ctx.closePath();
       ctx.fill();
-      ctx.fillRect(4, -1.2, 29, 2.8);
+      ctx.fillRect(4, -1.2, barrelLen, isHeavyCal ? 3.4 : 2.8);
+      if (spec === 'bipod_brace') {
+        // Canvas dust-cloth wrap on barrel
+        ctx.fillStyle = '#5c5346';
+        ctx.fillRect(10, -2, 9, 4.2);
+      }
+      if (spec2 === 't2_armor_cracker') {
+        // 3 golden anti-tank kill rings painted on barrel
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(15, -1.5, 1.6, 3.4);
+        ctx.fillRect(18, -1.5, 1.6, 3.4);
+        ctx.fillRect(21, -1.5, 1.6, 3.4);
+      }
+      const brakeX = 3 + barrelLen;
+      const brakeW = spec === 'tungsten_core' ? 6.2 : 4.2;
       ctx.fillStyle = spec2 === 't2_armor_cracker' ? '#d4a64a' : blackCol;
-      ctx.fillRect(32, -2.6, 4.2, 5.6);
+      ctx.fillRect(brakeX, -2.8, brakeW, 6);
       ctx.strokeStyle = blackCol;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = spec === 'bipod_brace' ? 2.2 : 1.6;
       ctx.beginPath();
       ctx.moveTo(22, 1.4);
-      ctx.lineTo(25, 7);
+      ctx.lineTo(25.5, 7.5);
       ctx.moveTo(22, 1.4);
-      ctx.lineTo(19, 7);
+      ctx.lineTo(18.5, 7.5);
       ctx.stroke();
-      muzzleX = 37;
+      muzzleX = brakeX + brakeW + 1;
     } else if (unit.type === 'bugler') {
       // Gleaming WWII Brass Military Bugle Horn
       const hornCol = spec2 === 't2_golden_bugle' ? '#fde047' : '#d4a64a';
@@ -2821,6 +3515,13 @@ class BattlefieldRenderer {
         // Red ceremonial tassel hanging from bugle
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(16, 2, 2.2, 5.5);
+      }
+      if (spec2 === 't2_golden_bugle') {
+        // Golden bell glint highlight
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(23.5, -2.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
       }
       muzzleX = 24;
     }

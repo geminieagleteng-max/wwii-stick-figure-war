@@ -6557,3 +6557,127 @@ button,
   font-size: 11.5px;
   color: #9ca3af;
 }
+
+/* ============================================================================
+   COLLECTIBLE HISTORICAL SKIN SYSTEM (GACHA TAB & BARRACKS SWITCHER)
+   ============================================================================ */
+.skin-gacha-banner {
+  border-color: rgba(250, 204, 21, 0.55) !important;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(250, 204, 21, 0.14), transparent 55%),
+    linear-gradient(135deg, rgba(28, 25, 18, 0.96), rgba(16, 20, 17, 0.96)) !important;
+}
+.skin-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.skin-showcase-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 14px;
+  background: linear-gradient(180deg, rgba(28, 32, 26, 0.94) 0%, rgba(16, 19, 16, 0.98) 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  border-radius: 10px;
+  color: #f1f5f9;
+}
+.skin-showcase-card.is-locked {
+  opacity: 0.72;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+.skin-sc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.skin-sc-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #facc15;
+  color: #111827;
+}
+.skin-sc-status {
+  font-size: 11px;
+  font-weight: 800;
+  color: #86efac;
+}
+.skin-showcase-card.is-locked .skin-sc-status {
+  color: #9ca3af;
+}
+.skin-sc-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fef08a;
+}
+.skin-sc-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.skin-sc-desc {
+  font-size: 12px;
+  line-height: 1.48;
+  color: #a7b4a5;
+  margin: 0;
+}
+.skin-sc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.skin-sc-tags span {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #fde68a;
+}
+
+.barracks-skin-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: rgba(18, 22, 18, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.32);
+  border-radius: 8px;
+}
+.barracks-skin-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fde68a;
+  margin-right: 4px;
+}
+.skin-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 36, 30, 0.9);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.skin-chip-btn.active {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.18);
+  color: #fef08a;
+}
+.skin-chip-btn.is-locked {
+  opacity: 0.65;
+  border-style: dashed;
+}

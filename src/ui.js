@@ -130,8 +130,18 @@ class GameUI {
       recruitCollectionGrid: document.getElementById('recruit-collection-grid'),
       btnTabUnits: document.getElementById('btn-tab-units'),
       btnTabTraits: document.getElementById('btn-tab-traits'),
+      btnTabSkins: document.getElementById('btn-tab-skins'),
       recruitPaneUnits: document.getElementById('recruit-pane-units'),
       recruitPaneTraits: document.getElementById('recruit-pane-traits'),
+      recruitPaneSkins: document.getElementById('recruit-pane-skins'),
+      skinPityLabel: document.getElementById('skin-pity-label'),
+      skinGachaResults: document.getElementById('skin-gacha-results'),
+      skinCollectionCount: document.getElementById('skin-collection-count'),
+      skinTotalCount: document.getElementById('skin-total-count'),
+      skinCollectionGrid: document.getElementById('skin-collection-grid'),
+      btnSkinPull1: document.getElementById('btn-skin-pull-1'),
+      btnSkinPull5: document.getElementById('btn-skin-pull-5'),
+      barracksSkinStrip: document.getElementById('barracks-skin-strip'),
       flagShopShelf: document.getElementById('flag-shop-shelf'),
       physInventoryGrid: document.getElementById('phys-inventory-grid'),
       psychInventoryGrid: document.getElementById('psych-inventory-grid'),
@@ -630,18 +640,33 @@ class GameUI {
     if (this.el.btnTabUnits && this.el.btnTabTraits) {
       const switchRecruitTab = (tab) => {
         const isUnits = tab === 'units';
+        const isTraits = tab === 'traits';
+        const isSkins = tab === 'skins';
         this.el.btnTabUnits.classList.toggle('active', isUnits);
-        this.el.btnTabTraits.classList.toggle('active', !isUnits);
+        this.el.btnTabTraits.classList.toggle('active', isTraits);
+        if (this.el.btnTabSkins) this.el.btnTabSkins.classList.toggle('active', isSkins);
         if (this.el.recruitPaneUnits) this.el.recruitPaneUnits.classList.toggle('hidden', !isUnits);
-        if (this.el.recruitPaneTraits) this.el.recruitPaneTraits.classList.toggle('hidden', isUnits);
+        if (this.el.recruitPaneTraits) this.el.recruitPaneTraits.classList.toggle('hidden', !isTraits);
+        if (this.el.recruitPaneSkins) this.el.recruitPaneSkins.classList.toggle('hidden', !isSkins);
         if (this.rorschachClinic) {
-          if (!isUnits) this.rorschachClinic.start();
+          if (isTraits) this.rorschachClinic.start();
           else this.rorschachClinic.stop();
         }
+        if (isSkins) this.renderSkinRecruitCenter();
         this.engine.sound.playClick();
       };
       this.el.btnTabUnits.addEventListener('click', () => switchRecruitTab('units'));
       this.el.btnTabTraits.addEventListener('click', () => switchRecruitTab('traits'));
+      if (this.el.btnTabSkins) {
+        this.el.btnTabSkins.addEventListener('click', () => switchRecruitTab('skins'));
+      }
+    }
+
+    if (this.el.btnSkinPull1) {
+      this.el.btnSkinPull1.addEventListener('click', () => this.handleSkinPull(false));
+    }
+    if (this.el.btnSkinPull5) {
+      this.el.btnSkinPull5.addEventListener('click', () => this.handleSkinPull(true));
     }
 
     if (this.el.btnClinicPsych && this.el.btnClinicPhys) {
@@ -1947,6 +1972,7 @@ class GameUI {
   }
 
   renderRecruitCenter() {
+    this.renderSkinRecruitCenter();
     if (!this.el.recruitCollectionGrid) return;
     const save = this.engine.saveData;
     const cfg = window.WWIIStick.RECRUIT_CONFIG;
@@ -2563,16 +2589,44 @@ class GameUI {
 
   createMockPreviewUnit(unitId, vetRank, vetSpec, pose = 'idle', time = 0, vetSpec2 = null) {
     const isMoving = pose === 'move';
+    const skinId = this.barracksPreviewSkinId !== undefined && this.barracksPreviewUnitId === unitId
+      ? this.barracksPreviewSkinId
+      : this.engine.getEquippedSkin(unitId);
     let shootAnim = 0;
     let bayonetAnim = 0;
+    let katanaSlashAnim = 0;
+    let boltAnim = 0;
     let fireFlash = 0;
-    if (pose === 'shoot') {
-      const cycle = (time * 1.45) % 1;
-      if (unitId === 'rifleman' && vetSpec === 'bayonet_charge') {
+    let reloadTimer = 0;
+    let reloadTime = 0;
+    let _previewMelee = false;
+
+    if (pose === 'melee') {
+      const cycle = (time * 1.15) % 1;
+      if (skinId === 'ija_elite') {
+        _previewMelee = true;
+        katanaSlashAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
+      } else if (skinId === 'soviet_ppsh') {
+        reloadTime = 1.0;
+        reloadTimer = Math.max(0.01, 1 - cycle);
+      } else {
+        bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
+      }
+    } else if (pose === 'shoot') {
+      const cycle = (time * 1.35) % 1;
+      if (skinId === 'ija_elite') {
+        shootAnim = cycle < 0.25 ? 1 - cycle / 0.25 : 0;
+        fireFlash = cycle < 0.11 ? 0.12 : 0;
+        boltAnim = cycle >= 0.32 && cycle < 0.85 ? 1 - (cycle - 0.32) / 0.53 : 0;
+      } else if (skinId === 'soviet_ppsh') {
+        const subCycle = (time * 4.5) % 1;
+        shootAnim = subCycle < 0.5 ? 1 - subCycle / 0.5 : 0;
+        fireFlash = subCycle < 0.35 ? 0.12 : 0;
+      } else if (unitId === 'rifleman' && vetSpec === 'bayonet_charge') {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       } else {
         shootAnim = cycle < 0.42 ? 1 - cycle / 0.42 : 0;
-        fireFlash = cycle < 0.14 ? 0.12 : 0;
+        fireFlash = cycle < 0.14 ? (skinId === 'white_death' ? 0.03 : 0.12) : 0;
       }
     }
     return {
@@ -2582,6 +2636,7 @@ class GameUI {
       vetRank,
       vetSpec,
       vetSpec2,
+      skinId,
       x: 0,
       yOffset: 0,
       zOffset: 24,
@@ -2596,11 +2651,15 @@ class GameUI {
       shootAnim,
       hitAnim: 0,
       bayonetAnim,
+      katanaSlashAnim,
+      katanaDrawnTimer: _previewMelee ? 1 : 0,
+      boltAnim,
+      _previewMelee,
       fireFlash,
       hitFlash: 0,
-      reloadTimer: 0,
-      reloadTime: 0,
-      crouchAmount: unitId === 'sniper' && !isMoving ? 0.85 : 0,
+      reloadTimer,
+      reloadTime,
+      crouchAmount: unitId === 'sniper' && !isMoving ? (skinId === 'white_death' ? 1.0 : 0.85) : 0,
       peekAmount: 1,
       suppressedTimer: 0,
       burnTimer: 0,
@@ -3104,7 +3163,125 @@ class GameUI {
       }
     }
 
+    this.renderBarracksSkinStrip(uid);
     this.renderBarracksStageCanvas();
+  }
+
+  renderBarracksSkinStrip(unitId) {
+    const strip = this.el.barracksSkinStrip;
+    if (!strip) return;
+    const skins = Object.values(window.WWIIStick.UNIT_SKINS || {}).filter((s) => s.unitId === unitId);
+    if (!skins.length) {
+      this.barracksPreviewSkinId = undefined;
+      this.barracksPreviewUnitId = null;
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+
+    const unlocked = this.engine.saveData.unlockedSkins || [];
+    const equipped = this.engine.getEquippedSkin(unitId);
+    if (this.barracksPreviewUnitId !== unitId) {
+      this.barracksPreviewUnitId = unitId;
+      this.barracksPreviewSkinId = equipped;
+    }
+
+    strip.classList.remove('hidden');
+    strip.innerHTML = `<span class="barracks-skin-label">🎨 典藏軍服：</span>`;
+
+    const addChip = (skinId, label, isOwned, isEq) => {
+      const btn = document.createElement('button');
+      const isShowing = this.barracksPreviewSkinId === skinId;
+      btn.className = `skin-chip-btn ${isShowing ? 'active' : ''} ${!isOwned ? 'is-locked' : ''}`;
+      btn.innerHTML = `${label}${isEq ? ' <small style="color:#86efac;">✓裝備中</small>' : !isOwned ? ' <small>🔒試穿</small>' : ''}`;
+      btn.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.barracksPreviewUnitId = unitId;
+        this.barracksPreviewSkinId = skinId;
+        if (isOwned) {
+          this.engine.equipSkin(unitId, skinId);
+          this.showToast(skinId ? `🎨 已換裝典藏皮膚：${label}` : '🎨 已切回原版二戰軍服');
+        } else {
+          this.showToast('🔒 預覽試穿中！請至「盟軍徵兵處 → 🎨 典藏軍服抽獎」抽取解鎖');
+        }
+        this.renderBarracksSkinStrip(unitId);
+        this.renderBarracksStageCanvas();
+      });
+      strip.appendChild(btn);
+    };
+
+    addChip(null, '原版軍服', true, !equipped);
+    for (const sk of skins) {
+      const owned = unlocked.includes(sk.id);
+      addChip(sk.id, `${sk.icon} ${sk.name}`, owned, equipped === sk.id);
+    }
+  }
+
+  renderSkinRecruitCenter() {
+    const grid = this.el.skinCollectionGrid;
+    if (!grid) return;
+    const skins = Object.values(window.WWIIStick.UNIT_SKINS || {});
+    const unlocked = this.engine.saveData.unlockedSkins || [];
+    const cfg = window.WWIIStick.SKIN_GACHA_CONFIG;
+    const pity = this.engine.saveData.skinPityCounter || 0;
+
+    if (this.el.skinPityLabel) {
+      this.el.skinPityLabel.textContent = `典藏 SSR 保底計數：${pity} / ${cfg.pityThreshold}`;
+    }
+    if (this.el.skinCollectionCount) this.el.skinCollectionCount.textContent = unlocked.length;
+    if (this.el.skinTotalCount) this.el.skinTotalCount.textContent = skins.length;
+
+    grid.innerHTML = '';
+    for (const sk of skins) {
+      const owned = unlocked.includes(sk.id);
+      const uDef = window.WWIIStick.UNIT_TYPES[sk.unitId];
+      const equipped = this.engine.getEquippedSkin(sk.unitId) === sk.id;
+      const card = document.createElement('div');
+      card.className = `skin-showcase-card ${owned ? '' : 'is-locked'}`;
+      const tagsHtml = (sk.tags || []).map((t) => `<span>${t}</span>`).join('');
+      card.innerHTML = `
+        <div class="skin-sc-top">
+          <span class="skin-sc-badge">${sk.rarity} 典藏 • ${uDef ? uDef.name : sk.unitId}</span>
+          <span class="skin-sc-status">${equipped ? '✦ 裝備中' : owned ? '✓ 已解鎖（可至老兵營換裝）' : '🔒 抽獎限定'}</span>
+        </div>
+        <div class="skin-sc-title">${sk.icon} ${sk.name}</div>
+        <div class="skin-sc-sub">${sk.subtitle}</div>
+        <p class="skin-sc-desc">${sk.desc}</p>
+        <div class="skin-sc-tags">${tagsHtml}</div>
+      `;
+      grid.appendChild(card);
+    }
+  }
+
+  handleSkinPull(isMulti) {
+    const res = this.engine.rollSkinGacha(isMulti);
+    if (!res.ok) {
+      this.showToast(`⚠️ ${res.error}`);
+      return;
+    }
+    this.engine.sound.playWhistle();
+    const box = this.el.skinGachaResults;
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = '';
+      for (const r of res.results) {
+        const card = document.createElement('div');
+        card.className = `recruit-result-card rarity-${r.rarity}`;
+        card.innerHTML = `
+          <span class="rr-rarity">${r.rarity}</span>
+          <div class="rr-icon" style="font-size:26px;">${r.icon}</div>
+          <strong>${r.name}</strong>
+          <small>${r.kind === 'skin' ? (r.isNew ? '✨ 全新典藏解鎖！' : `重複返還 +${r.refundMedals} 勳章`) : '軍備補給物資'}</small>
+        `;
+        box.appendChild(card);
+      }
+    }
+    const gotNewSkin = res.results.find((r) => r.kind === 'skin' && r.isNew);
+    if (gotNewSkin) {
+      this.showToast(`🎉 恭喜抽中典藏軍服：${gotNewSkin.icon} ${gotNewSkin.name}（已自動穿戴）！`);
+    }
+    this.renderCampaignAndUpgrades();
+    this.renderSkinRecruitCenter();
   }
 
   openTraitPickerModal(kind = 'phys') {

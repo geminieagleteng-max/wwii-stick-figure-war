@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=rogue1" />
+  <link rel="stylesheet" href="styles.css?v=skin1" />
 </head>
 <body>
   <div id="game-shell">
@@ -531,6 +531,7 @@
           <div class="recruit-tabs">
             <button id="btn-tab-units" class="recruit-tab-btn active">✈️ 兵種空投招募</button>
             <button id="btn-tab-traits" class="recruit-tab-btn">🦋 軍醫精神鑑定所（羅夏克測驗・特質商店）</button>
+            <button id="btn-tab-skins" class="recruit-tab-btn">🎨 典藏軍服抽獎（獨立動畫皮膚）</button>
           </div>
 
           <!-- Tab 1: Unit Airdrop Gacha -->
@@ -564,6 +565,37 @@
               🪖 盟軍全兵種解鎖圖鑑（<span id="recruit-collection-count">2</span> / <span id="recruit-total-count">19</span>）
             </div>
             <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
+          </div>
+
+          <!-- Tab 3: Collectible Historical Skins Gacha (Scheme 1 + Gacha B) -->
+          <div id="recruit-pane-skins" class="hidden">
+            <div class="recruit-banner skin-gacha-banner">
+              <div class="recruit-banner-info">
+                <h2>🎨 典藏軍服補給箱（獨立武器與動作皮膚）</h2>
+                <p>純外觀與獨立專屬動畫（不影響數值平衡）：包含<strong>🇯🇵 日軍甲種步兵（三八式拉栓 × 武士刀斬擊）</strong>、<strong>❄️ 芬蘭白色死神</strong>與<strong>⭐ 蘇聯波波沙近衛</strong>！15 抽必中未擁有 SSR 典藏皮膚，重複抽中返還 🎖️8 勳章。</p>
+                <div class="recruit-pity-bar">
+                  <span id="skin-pity-label">典藏 SSR 保底計數：0 / 15</span>
+                  <span class="recruit-rate-tag">SSR 典藏 12% • 15抽必出未擁有</span>
+                </div>
+              </div>
+              <div class="recruit-pull-actions">
+                <button id="btn-skin-pull-1" class="recruit-pull-btn">
+                  <strong>單抽軍服箱</strong>
+                  <small>🎖️ 3 勳章</small>
+                </button>
+                <button id="btn-skin-pull-5" class="recruit-pull-btn recruit-pull-multi">
+                  <strong>五連典藏空投</strong>
+                  <small>🎖️ 13 勳章（省 2 枚）</small>
+                </button>
+              </div>
+            </div>
+
+            <div id="skin-gacha-results" class="recruit-results hidden"></div>
+
+            <div class="recruit-collection-wrap">
+              <h3>典藏軍服圖鑑（已解鎖 <span id="skin-collection-count">0</span> / <span id="skin-total-count">3</span>）</h3>
+              <div id="skin-collection-grid" class="skin-collection-grid"></div>
+            </div>
           </div>
 
           <!-- Tab 2: WWII Army Psychiatrist Rorschach Clinic & Flag Shop -->
@@ -649,9 +681,11 @@
                 <button class="pose-btn active" data-pose="idle">待命</button>
                 <button class="pose-btn" data-pose="move">行軍</button>
                 <button class="pose-btn" data-pose="shoot">開火</button>
+                <button class="pose-btn" data-pose="melee">⚔️ 近戰</button>
               </div>
               <div id="barracks-visual-caption" class="stage-visual-caption"></div>
             </div>
+            <div id="barracks-skin-strip" class="barracks-skin-strip hidden"></div>
 
             <div class="barracks-detail-body">
               <div class="inspector-top-row">
@@ -1045,16 +1079,17 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=rogue1"></script>
-  <script defer src="src/audio.js?v=news3"></script>
+  <script defer src="src/config.js?v=skin1"></script>
+  <script defer src="src/audio.js?v=skin1"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
-  <script defer src="src/renderer.js?v=tut4"></script>
-  <script defer src="src/engine.js?v=rogue2"></script>
+  <script defer src="src/skins.js?v=skin1"></script>
+  <script defer src="src/renderer.js?v=skin1"></script>
+  <script defer src="src/engine.js?v=skin1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=rogue1"></script>
+  <script defer src="src/ui.js?v=skin1"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

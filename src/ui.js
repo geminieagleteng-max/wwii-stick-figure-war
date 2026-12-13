@@ -2541,23 +2541,23 @@ class GameUI {
     const rankStr = isAlly && rankObj ? `Lv.${u.vetRank} ${rankObj.name}` : u.isBoss ? 'BOSS' : '敵軍';
     const hpPct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
 
-    // Physiological & Psychological Flags HTML
+    // Physiological & Psychological Flags HTML (Concise Name-Only Display in Battle)
     let flagsHtml = '';
     if (u.physDef || u.psychDef) {
       const lines = [];
       if (u.physDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name}</strong><br/><span style="color:#86efac;">＋${u.physDef.pros}</span></div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${u.physDef.rarity}]</strong></div>`
         );
       }
       if (u.psychDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name}</strong><br/><span style="color:#86efac;">＋${u.psychDef.pros}</span> <span style="color:#fca5a5;">／ －${u.psychDef.cons}</span></div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${u.psychDef.rarity}]</strong></div>`
         );
       }
       flagsHtml = `<div class="uhc-flags">${lines.join('')}</div>`;
     } else if (isAlly && u.type !== 'tank') {
-      flagsHtml = `<div class="uhc-flags"><div class="uhc-flag-line" style="color:var(--text-dim);">尚未裝配身心特質（可於老兵營設定）</div></div>`;
+      flagsHtml = `<div class="uhc-flags"><div class="uhc-flag-line" style="color:var(--text-dim);">尚未裝配身心特質</div></div>`;
     }
 
     // Status & Spec tags

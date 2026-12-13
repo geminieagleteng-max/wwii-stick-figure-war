@@ -2441,7 +2441,67 @@ window.WWIIStick.UNIT_SKINS = {
     desc: '【珍藏・全獨立動畫】致敬諾曼第登陸無畏吹奏的蘇格蘭風笛手！插羽高地貝雷帽、物理擺動紅綠格紋蘇格蘭裙、白色長襪與毛皮佩袋；全程昂首正步懷抱三管大風笛吹奏，氣囊起伏並飄出金色音符與波紋光環！',
     tags: ['紅綠格紋蘇格蘭裙', '三管大風笛氣囊起伏', '金色音符波紋光環'],
   },
+  // === Special Edition (Google Account Binding Exclusive) ===
+  roc_german_div: {
+    id: 'roc_german_div',
+    unitId: 'rifleman',
+    name: '國軍德械師（第 88 師精銳）',
+    subtitle: 'Google 帳號綁定特典 • M35 德式鋼盔 × 中正式步槍長刺刀',
+    icon: '🛡️',
+    rarity: 'SP',
+    color: '#2dd4bf',
+    googleExclusive: true,
+    desc: '【特典・綁定 Google 帳號免費解鎖】忠實還原抗戰國軍德械師精銳：青天白日徽 M35 深灰鋼盔、德式藍灰中山領軍服與金色領章、斜背棕皮帶與卡其背囊、標誌性白色作戰手套與中正式步槍超長刺刀，近戰演出「後拉蓄力 ➔ 猛力貫穿刺槍」專屬改良白刃動作！',
+    tags: ['Google 綁定特典', 'M35 鋼盔＋白手套', '改良蓄力長刺刀'],
+  },
 };
+
+// Endless Mode Battle Pass: Missions (Repeatable Escalating) & 30-Tier Reward Track
+window.WWIIStick.ENDLESS_PASS_XP_PER_LEVEL = 100;
+
+window.WWIIStick.ENDLESS_PASS_MISSIONS = [
+  { id: 'bp_rifle_kills', statKey: 'rifleKills', icon: '🔫', title: '步兵前線清剿', desc: '無盡模式使用「步兵」擊殺敵軍', baseTarget: 12, stepTarget: 8, xp: 120 },
+  { id: 'bp_assault_kills', statKey: 'assaultKills', icon: '⚡', title: '突擊衝鋒掃蕩', desc: '無盡模式使用「突擊兵」擊殺敵軍', baseTarget: 15, stepTarget: 10, xp: 130 },
+  { id: 'bp_sniper_kills', statKey: 'sniperKills', icon: '🎯', title: '狙擊精準獵殺', desc: '無盡模式使用「狙擊手」擊殺敵軍', baseTarget: 10, stepTarget: 8, xp: 135 },
+  { id: 'bp_heavy_kills', statKey: 'heavyKills', icon: '💥', title: '重火力壓制', desc: '無盡模式以機槍/迫擊砲/火焰/火箭/戰車擊殺', baseTarget: 18, stepTarget: 12, xp: 140 },
+  { id: 'bp_heal_total', statKey: 'healTotal', icon: '🩺', title: '戰地救護先鋒', desc: '無盡模式累計治療友軍生命值', baseTarget: 1200, stepTarget: 900, xp: 145 },
+  { id: 'bp_damage_total', statKey: 'damageTotal', icon: '🔥', title: '傾瀉火力輸出', desc: '無盡模式全軍累計造成傷害量', baseTarget: 10000, stepTarget: 8000, xp: 150 },
+  { id: 'bp_total_kills', statKey: 'totalKills', icon: '☠️', title: '堅守陣地殲敵', desc: '無盡模式全軍累計擊殺敵軍', baseTarget: 50, stepTarget: 40, xp: 150 },
+  { id: 'bp_waves_cleared', statKey: 'wavesCleared', icon: '🌊', title: '無盡波次歷練', desc: '無盡模式累計突破波次數', baseTarget: 5, stepTarget: 4, xp: 160 },
+];
+
+window.WWIIStick.ENDLESS_PASS_TIERS = [
+  { level: 1, kind: 'medals', amount: 3, label: '🎖️ 戰功勳章 ×3', rarity: 'R' },
+  { level: 2, kind: 'skin', skinId: 'us_101st', label: '🦅 美軍 101 空降師', rarity: 'R' },
+  { level: 3, kind: 'trait', traitKind: 'phys', traitId: 'stamina', label: '🧬 身理：長跑選手', rarity: 'SR' },
+  { level: 4, kind: 'skin', skinId: 'fr_legion', label: '🇫🇷 自由法國外籍兵團', rarity: 'R' },
+  { level: 5, kind: 'medals', amount: 5, label: '🎖️ 戰功勳章 ×5', rarity: 'SR' },
+  { level: 6, kind: 'skin', skinId: 'usmc_trench', label: '🌴 陸戰隊清壕手', rarity: 'R' },
+  { level: 7, kind: 'points', amount: 5, label: '⚙️ 軍備點數 ×5', rarity: 'R' },
+  { level: 8, kind: 'skin', skinId: 'us_hacksaw_medic', label: '⛑️ 鋼鋸嶺醫護兵', rarity: 'R' },
+  { level: 9, kind: 'trait', traitKind: 'psych', traitId: 'unit_cohesion', label: '🧠 心理：同袍凝聚力', rarity: 'SSR' },
+  { level: 10, kind: 'skin', skinId: 'uk_bren', label: '🇬🇧 英軍布倫輕機槍手', rarity: 'SR' },
+  { level: 11, kind: 'medals', amount: 6, label: '🎖️ 戰功勳章 ×6', rarity: 'SR' },
+  { level: 12, kind: 'skin', skinId: 'ger_panzerschreck', label: '🚀 德軍鐵拳獵手', rarity: 'SR' },
+  { level: 13, kind: 'trait', traitKind: 'phys', traitId: 'eagle_eye', label: '🧬 身理：獵人出身', rarity: 'SSR' },
+  { level: 14, kind: 'skin', skinId: 'uk_desert_rat', label: '🏜️ 沙漠之鼠斥候', rarity: 'SR' },
+  { level: 15, kind: 'medals', amount: 8, label: '🎖️ 戰功勳章 ×8', rarity: 'SR' },
+  { level: 16, kind: 'skin', skinId: 'ija_knee_mortar', label: '💣 八九式擲彈筒砲手', rarity: 'SR' },
+  { level: 17, kind: 'points', amount: 8, label: '⚙️ 軍備點數 ×8', rarity: 'SR' },
+  { level: 18, kind: 'skin', skinId: 'soviet_ppsh', label: '⭐ 蘇聯波波沙近衛', rarity: 'SSR' },
+  { level: 19, kind: 'trait', traitKind: 'psych', traitId: 'desensitized', label: '🧠 心理：去敏感老兵', rarity: 'SSR' },
+  { level: 20, kind: 'skin', skinId: 'white_death', label: '❄️ 芬蘭白色死神', rarity: 'SSR' },
+  { level: 21, kind: 'medals', amount: 10, label: '🎖️ 戰功勳章 ×10', rarity: 'SSR' },
+  { level: 22, kind: 'skin', skinId: 'ger_officer', label: '🎖️ 德軍裝甲軍官', rarity: 'SSR' },
+  { level: 23, kind: 'trait', traitKind: 'phys', traitId: 'iron_body', label: '🧬 身理：鋼鐵體魄', rarity: 'SSR' },
+  { level: 24, kind: 'skin', skinId: 'obsidian_flamer', label: '🔥 黑曜石重甲噴火兵', rarity: 'SSR' },
+  { level: 25, kind: 'medals', amount: 12, label: '🎖️ 戰功勳章 ×12', rarity: 'SSR' },
+  { level: 26, kind: 'skin', skinId: 'sas_phantom', label: '🗡️ 英國 SAS 暗夜幽靈', rarity: 'SSR' },
+  { level: 27, kind: 'points', amount: 12, label: '⚙️ 軍備點數 ×12', rarity: 'SSR' },
+  { level: 28, kind: 'skin', skinId: 'scottish_piper', label: '🎺 蘇格蘭高地風笛手', rarity: 'SSR' },
+  { level: 29, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
+  { level: 30, kind: 'skin', skinId: 'ija_elite', label: '⚔️ 日軍甲種步兵（終極壓軸）', rarity: 'SSR' },
+];
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {
   singleCost: 3,

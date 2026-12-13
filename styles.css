@@ -6740,3 +6740,213 @@ button,
   padding: 0 4px;
   margin-left: 3px;
 }
+
+/* ============================================================================
+   ENDLESS MODE BATTLE PASS & GOOGLE SPECIAL EDITION (ROC GERMAN DIVISION)
+   ============================================================================ */
+.skin-sc-badge.rarity-SP {
+  background: linear-gradient(90deg, #2dd4bf, #facc15);
+  color: #0b1113;
+}
+.bp-special-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(45, 212, 191, 0.22), transparent 55%),
+    linear-gradient(135deg, rgba(16, 30, 32, 0.96), rgba(20, 24, 20, 0.96));
+  border: 2px solid #2dd4bf;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.bp-sp-left h3 {
+  margin: 4px 0 3px;
+  font-size: 16px;
+  color: #5eead4;
+}
+.bp-sp-left p {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.bp-sp-btn {
+  padding: 9px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bp-header-card {
+  padding: 13px 16px;
+  margin-bottom: 12px;
+  background: linear-gradient(180deg, rgba(26, 32, 26, 0.95), rgba(15, 19, 16, 0.98));
+  border: 1.5px solid #8a7343;
+  border-radius: 10px;
+}
+.bp-hdr-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.bp-hdr-top h2 {
+  margin: 0 0 3px;
+  font-size: 18px;
+  color: #fde68a;
+}
+.bp-hdr-top p {
+  margin: 0;
+  font-size: 12px;
+  color: #a7b4a5;
+}
+.bp-level-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 14px;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1.5px solid #facc15;
+  border-radius: 8px;
+  min-width: 112px;
+}
+.bp-level-pill span { font-size: 10px; color: #cbd5e1; }
+.bp-level-pill strong { font-size: 17px; color: #fef08a; font-family: var(--font-mono); }
+.bp-level-pill small { font-size: 10.5px; color: #86efac; font-family: var(--font-mono); }
+
+.bp-xp-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bp-xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+  transition: width 0.25s ease;
+}
+
+.bp-section-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.bp-section-hdr h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.bp-missions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+.bp-mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  background: rgba(22, 27, 23, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+}
+.bp-mission-card.is-ready {
+  border-color: #4ade80;
+  background: rgba(20, 42, 28, 0.92);
+}
+.bp-m-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+.bp-m-xp {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #fde68a;
+}
+.bp-m-desc {
+  font-size: 11px;
+  color: #9ca3af;
+}
+.bp-m-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bp-m-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #60a5fa, #4ade80);
+}
+.bp-m-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #cbd5e1;
+}
+.bp-claim-btn {
+  padding: 3px 10px;
+  border-radius: 5px;
+  border: 1px solid #4ade80;
+  background: #15803d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.bp-claim-btn:disabled {
+  opacity: 0.4;
+  background: #1f2937;
+  border-color: #4b5563;
+  cursor: not-allowed;
+}
+
+.bp-tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.bp-tier-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 9px 10px;
+  background: rgba(20, 24, 21, 0.94);
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  text-align: center;
+}
+.bp-tier-card.rarity-R { border-color: rgba(96, 165, 250, 0.5); }
+.bp-tier-card.rarity-SR { border-color: rgba(168, 85, 247, 0.55); }
+.bp-tier-card.rarity-SSR { border-color: rgba(250, 204, 21, 0.65); }
+.bp-tier-card.is-claimed {
+  opacity: 0.58;
+}
+.bp-tier-card.is-claimable {
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+  border-color: #4ade80;
+}
+.bp-t-lvl {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  color: #fde68a;
+}
+.bp-t-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #f8fafc;
+  line-height: 1.3;
+}

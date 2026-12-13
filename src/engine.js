@@ -71,6 +71,29 @@ class GameEngine {
         ? p.unlockedSkins.filter((sid) => !!(window.WWIIStick.UNIT_SKINS && window.WWIIStick.UNIT_SKINS[sid]))
         : [],
       equippedSkins: p.equippedSkins && typeof p.equippedSkins === 'object' ? Object.assign({}, p.equippedSkins) : {},
+      endlessPass: {
+        xp: (p.endlessPass && Number(p.endlessPass.xp)) || 0,
+        claimedTiers: Array.isArray(p.endlessPass && p.endlessPass.claimedTiers)
+          ? p.endlessPass.claimedTiers.filter((n) => Number.isFinite(n))
+          : [],
+        missionStats: Object.assign(
+          {
+            rifleKills: 0,
+            assaultKills: 0,
+            sniperKills: 0,
+            heavyKills: 0,
+            healTotal: 0,
+            damageTotal: 0,
+            totalKills: 0,
+            wavesCleared: 0,
+          },
+          (p.endlessPass && p.endlessPass.missionStats) || {}
+        ),
+        missionStage:
+          p.endlessPass && p.endlessPass.missionStage && typeof p.endlessPass.missionStage === 'object'
+            ? Object.assign({}, p.endlessPass.missionStage)
+            : {},
+      },
       unlockedUnits,
       upgrades: Object.assign(
         { income: 0, bunker: 0, infantry: 0, heavy: 0, support: 0, logistics: 0, reload: 0 },
@@ -169,6 +192,83 @@ class GameEngine {
     const sid = eq[unitId] || null;
     if (sid && (this.saveData.unlockedSkins || []).includes(sid)) return sid;
     return null;
+  }
+
+  unlockGoogleSpecialSkin() {
+    if (!Array.isArray(this.saveData.unlockedSkins)) this.saveData.unlockedSkins = [];
+    if (this.saveData.unlockedSkins.includes('roc_german_div')) return false;
+    this.saveData.unlockedSkins.push('roc_german_div');
+    if (!this.saveData.equippedSkins) this.saveData.equippedSkins = {};
+    if (!this.saveData.equippedSkins.rifleman) {
+      this.saveData.equippedSkins.rifleman = 'roc_german_div';
+    }
+    this.persistSave();
+    return true;
+  }
+
+  addEndlessPassStat(key, delta) {
+    if (!delta || !this.saveData.endlessPass || !this.saveData.endlessPass.missionStats) return;
+    this.saveData.endlessPass.missionStats[key] = (this.saveData.endlessPass.missionStats[key] || 0) + delta;
+  }
+
+  getEndlessPassInfo() {
+    const bp = this.saveData.endlessPass || { xp: 0, claimedTiers: [], missionStats: {}, missionStage: {} };
+    const perLvl = window.WWIIStick.ENDLESS_PASS_XP_PER_LEVEL || 100;
+    const maxLvl = (window.WWIIStick.ENDLESS_PASS_TIERS || []).length || 30;
+    const level = Math.min(maxLvl, Math.floor((bp.xp || 0) / perLvl));
+    const curXp = level >= maxLvl ? perLvl : (bp.xp || 0) % perLvl;
+    return { level, maxLvl, curXp, perLvl, totalXp: bp.xp || 0, bp };
+  }
+
+  getEndlessMissionProgress(mDef) {
+    const bp = this.saveData.endlessPass || { missionStats: {}, missionStage: {} };
+    const stage = (bp.missionStage && bp.missionStage[mDef.id]) || 0;
+    const target = mDef.baseTarget + stage * mDef.stepTarget;
+    const prevThreshold = stage === 0 ? 0 : stage * mDef.baseTarget + ((stage * (stage - 1)) / 2) * mDef.stepTarget;
+    const raw = (bp.missionStats && bp.missionStats[mDef.statKey]) || 0;
+    const cur = Math.max(0, Math.floor(raw - prevThreshold));
+    return { stage, cur, target, canClaim: cur >= target };
+  }
+
+  claimEndlessPassMission(missionId) {
+    const mDef = (window.WWIIStick.ENDLESS_PASS_MISSIONS || []).find((m) => m.id === missionId);
+    if (!mDef) return { ok: false };
+    const prog = this.getEndlessMissionProgress(mDef);
+    if (!prog.canClaim) return { ok: false };
+    const bp = this.saveData.endlessPass;
+    bp.missionStage[missionId] = prog.stage + 1;
+    bp.xp = (bp.xp || 0) + mDef.xp;
+    this.persistSave();
+    return { ok: true, xp: mDef.xp, title: mDef.title };
+  }
+
+  claimEndlessPassTier(level) {
+    const tier = (window.WWIIStick.ENDLESS_PASS_TIERS || []).find((t) => t.level === level);
+    if (!tier) return { ok: false };
+    const info = this.getEndlessPassInfo();
+    if (info.level < level) return { ok: false, error: '通行證等級尚未達標' };
+    const bp = this.saveData.endlessPass;
+    if (bp.claimedTiers.includes(level)) return { ok: false, error: '已領取過此獎勵' };
+
+    bp.claimedTiers.push(level);
+    if (tier.kind === 'skin' && tier.skinId) {
+      if (!this.saveData.unlockedSkins.includes(tier.skinId)) {
+        this.saveData.unlockedSkins.push(tier.skinId);
+      }
+      const sk = window.WWIIStick.UNIT_SKINS && window.WWIIStick.UNIT_SKINS[tier.skinId];
+      if (sk && !this.saveData.equippedSkins[sk.unitId]) {
+        this.saveData.equippedSkins[sk.unitId] = tier.skinId;
+      }
+    } else if (tier.kind === 'medals') {
+      this.saveData.medals = (this.saveData.medals || 0) + (tier.amount || 3);
+    } else if (tier.kind === 'points') {
+      this.saveData.upgradePoints = (this.saveData.upgradePoints || 0) + (tier.amount || 5);
+    } else if (tier.kind === 'trait' && tier.traitKind && tier.traitId) {
+      const inv = this.saveData.flagInventory && this.saveData.flagInventory[tier.traitKind];
+      if (inv) inv[tier.traitId] = (inv[tier.traitId] || 0) + 1;
+    }
+    this.persistSave();
+    return { ok: true, tier };
   }
 
   equipSkin(unitId, skinId) {
@@ -2794,6 +2894,8 @@ class GameEngine {
       if (s.waveTimer <= 0) {
         s.endlessWave++;
         s.waveTimer = 32;
+        this.addEndlessPassStat('wavesCleared', 1);
+        this.persistSave();
         lvl.name = `無盡生存防線 • 第 ${s.endlessWave} 波`;
         lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.14 + (s.endlessWave > 12 ? (s.endlessWave - 12) * 0.06 : 0);
         lvl.aiInterval = Math.max(0.85, 2.7 - (s.endlessWave - 1) * 0.08);
@@ -4245,6 +4347,16 @@ class GameEngine {
         }
         if (u.faction === 'enemy') {
           s.stats.kills++;
+          if (s.isEndless) {
+            this.addEndlessPassStat('totalKills', 1);
+            const atk = u.lastAttackerType;
+            if (atk === 'rifleman') this.addEndlessPassStat('rifleKills', 1);
+            else if (atk === 'assault') this.addEndlessPassStat('assaultKills', 1);
+            else if (atk === 'sniper') this.addEndlessPassStat('sniperKills', 1);
+            else if (atk === 'mg' || atk === 'mortar' || atk === 'flamethrower' || atk === 'bazooka' || atk === 'tank') {
+              this.addEndlessPassStat('heavyKills', 1);
+            }
+          }
           if (u.isHvt) {
             s.objectiveHvtKilled = (s.objectiveHvtKilled || 0) + 1;
             // If HVT #1 dies early, accelerate HVT #2 arrival to 3s later!
@@ -4488,7 +4600,12 @@ class GameEngine {
     u.shootAnim = 0.9;
     const healVal = Math.round(u.healAmount * (isManual ? 1.2 : 1));
     const applyOne = (targetUnit, amount, isSplash = false) => {
+      const beforeHp = targetUnit.hp;
       targetUnit.hp = Math.min(targetUnit.maxHp, targetUnit.hp + amount);
+      const healed = Math.max(0, targetUnit.hp - beforeHp);
+      if (s.isEndless && u.faction === 'ally' && healed > 0) {
+        this.addEndlessPassStat('healTotal', healed);
+      }
       targetUnit.suppressedTimer = 0;
       targetUnit.burnTimer = 0;
       // Balanced WWII PIES Frontline Intervention: moderate stress relief (-12 primary / -6 splash)
@@ -5218,6 +5335,9 @@ class GameEngine {
     }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
+    if (this.state.isEndless && unit.faction === 'enemy') {
+      this.addEndlessPassStat('damageTotal', finalDmg);
+    }
     // Commando T2: Auto-pop personal smoke veil once when HP drops below 50%
     if (unit.vetSpec2 === 't2_smoke_escape' && !unit.smokeEscapeUsed && unit.hp > 0 && unit.hp <= unit.maxHp * 0.5) {
       unit.smokeEscapeUsed = true;

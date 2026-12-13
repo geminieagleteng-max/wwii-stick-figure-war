@@ -24,7 +24,8 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'sas_phantom' ||
       skinId === 'us_hacksaw_medic' ||
       skinId === 'ija_knee_mortar' ||
-      skinId === 'scottish_piper'
+      skinId === 'scottish_piper' ||
+      skinId === 'roc_german_div'
     );
   },
 
@@ -96,6 +97,8 @@ window.WWIIStick.SkinRenderer = {
       this.drawIjaKneeMortarUniform(ctx, unit, pose);
     } else if (skinId === 'scottish_piper') {
       this.drawScottishPiperUniform(ctx, unit, pose);
+    } else if (skinId === 'roc_german_div') {
+      this.drawRocGermanDivUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -490,7 +493,215 @@ window.WWIIStick.SkinRenderer = {
       this.drawScottishPiperWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'roc_german_div') {
+      this.drawRocGermanDivWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // SPECIAL EDITION (GOOGLE BINDING EXCLUSIVE): ROC GERMAN-TRAINED DIVISION
+  // =========================================================================
+  drawRocGermanDivUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, isMoving, runPhase } = pose;
+
+    // 1. Rear Khaki Canvas Rucksack Pack (背後卡其色帆布背囊 — 如實拍圖左側士兵)
+    ctx.fillStyle = '#a8966e';
+    ctx.strokeStyle = '#4a3f29';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - dir * 8.2 - 2.4, shoulderY + 0.5, 5.2, 11.5, 1.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Authentic German-Style Slate-Blue Wool Zhongshan Tunic (德式藍灰毛呢中山領軍服 — 貼合脊椎!)
+    this.drawAlignedTunic(ctx, pose, 4.7, 5.4, '#546b78', '#223038', 2.0, (c, len) => {
+      // Iconic Gold Collar Rank Tabs (金黃色階級領章!)
+      c.fillStyle = '#facc15';
+      c.strokeStyle = '#78350f';
+      c.lineWidth = 0.55;
+      c.fillRect(dir * 0.6 - 1.6, -len - 1.2, 3.2, 2.0);
+      c.strokeRect(dir * 0.6 - 1.6, -len - 1.2, 3.2, 2.0);
+      // Chest flapped pocket + silver buttons
+      c.strokeStyle = '#2d3f4a';
+      c.lineWidth = 0.8;
+      c.strokeRect(dir * 0.8 - 1.6, -len + 2.4, 3.2, 3.0);
+      c.fillStyle = '#e2e8f0';
+      c.beginPath();
+      c.arc(dir * 0.8, -len + 3.4, 0.65, 0, Math.PI * 2);
+      c.arc(dir * 0.8, -len + 8.0, 0.65, 0, Math.PI * 2);
+      c.fill();
+      // Diagonal dark brown leather Sam Browne cross-strap (斜背深棕皮武裝帶)
+      c.strokeStyle = '#4a2812';
+      c.lineWidth = 1.75;
+      c.beginPath();
+      c.moveTo(-dir * 2.8, -len - 0.8);
+      c.lineTo(dir * 2.8, 0.8);
+      c.stroke();
+    });
+
+    // Dark brown leather waist belt with silver frame buckle & leather ammo pouch
+    ctx.strokeStyle = '#3b1f0d';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.8, hipY + 0.5);
+    ctx.lineTo(hipX + 4.8, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(hipX + dir * 1.4 - 1.2, hipY - 0.8, 2.4, 2.4);
+
+    // Slate-blue puttees / boots on lower legs
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.35 : -0.35;
+      const fx = hipX + dir * (isMoving ? swing * 10 : ph === 0 ? 5 : -4);
+      const fy = Math.min(-0.5, hipY + 15.5);
+      ctx.strokeStyle = '#3c4e59';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.4, fy - 5.2);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    // 3. Iconic M35 German Steel Stahlhelm with Blue-Sky-White-Sun Emblem (德製 M35 鋼盔＋青天白日國徽!)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#4b5248';
+    ctx.strokeStyle = '#181c17';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.8, 6.7, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.lineTo(dir * 7.8, -0.6);
+    ctx.lineTo(dir * 4.8, -1.0);
+    ctx.lineTo(-dir * 3.0, 1.4); // classic deep M35 Stahlhelm skirt
+    ctx.lineTo(-dir * 7.6, 1.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Metallic dome sheen
+    ctx.strokeStyle = 'rgba(235, 240, 230, 0.38)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(-dir * 0.8, -3.4, 4.1, Math.PI * 1.15, Math.PI * 1.78);
+    ctx.stroke();
+    // Crisp Blue-Sky-White-Sun Nationalist emblem on helmet side!
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.arc(dir * 1.8, -3.2, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(dir * 1.8, -3.2, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  /**
+   * Chiang Kai-shek Mauser Rifle + Extra-Long Steel Bayonet + Bespoke White-Glove Pullback-Lunge Thrust!
+   */
+  drawRocGermanDivWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const bayAnim = unit.bayonetAnim || 0;
+    const aim = bayAnim > 0.05 ? -0.1 * Math.sin(bayAnim * Math.PI) : unit.aimAngle || 0;
+
+    // Refined Bayonet Thrust Animation: brief wind-up pullback -> explosive forward piercing lunge + slight upward snap!
+    let thrustOffset = -recoil * 3.5;
+    let thrustY = 0;
+    if (bayAnim > 0.02) {
+      const prog = 1 - bayAnim; // 0 -> 1
+      if (prog < 0.28) {
+        // Phase 1: Crisp pullback wind-up!
+        thrustOffset = -(prog / 0.28) * 6.5;
+        thrustY = 1.5;
+      } else {
+        // Phase 2: Explosive forward piercing lunge & upward finish!
+        const lp = (prog - 0.28) / 0.72;
+        thrustOffset = -6.5 + Math.sin(lp * Math.PI) * 19.5;
+        thrustY = 1.5 - Math.sin(lp * Math.PI) * 3.2;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + thrustY);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Slate-blue wool sleeves + SIGNATURE CRISP WHITE GLOVES (附圖標誌性白手套!)
+    ctx.strokeStyle = '#546b78';
+    ctx.lineWidth = 2.6;
+    const lHandX = 12 + thrustOffset;
+    const rHandX = 3.5 + thrustOffset;
+    renderer.drawArmIK(ctx, 0, 0, lHandX, 2.5, 8.6, 8.6, 1);
+    renderer.drawArmIK(ctx, -1, 0.5, rHandX, 3.4, 8.4, 8.4, 1);
+
+    // Crisp White Cotton Gloves gripping the rifle!
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.arc(lHandX, 2.5, 2.0, 0, Math.PI * 2);
+    ctx.arc(rHandX, 3.4, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chiang Kai-shek Mauser Rifle (中正式步槍 — 深紅褐核桃木托＋精鋼槍管)
+    ctx.strokeStyle = '#6b3416';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(-4.5 + thrustOffset, 3.8);
+    ctx.lineTo(5 + thrustOffset, 1.4);
+    ctx.lineTo(18.5 + thrustOffset, 1.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(5.5 + thrustOffset, 0.2);
+    ctx.lineTo(26 + thrustOffset, 0.2);
+    ctx.stroke();
+
+    // SIGNATURE EXTRA-LONG GLEAMING SINGLE-EDGE BAYONET (附圖中超修長雪亮長刺刀!)
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(23.5 + thrustOffset, 1.8);
+    ctx.lineTo(41 + thrustOffset, 1.4);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(24.5 + thrustOffset, 1.4);
+    ctx.lineTo(41 + thrustOffset, 1.4);
+    ctx.stroke();
+
+    // Piercing Silver-Teal Thrust Flash Streak during forward lunge!
+    if (bayAnim > 0.12 && bayAnim < 0.72) {
+      const a = Math.sin(((bayAnim - 0.12) / 0.6) * Math.PI) * 0.92;
+      ctx.strokeStyle = `rgba(45, 212, 191, ${a.toFixed(2)})`;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(26 + thrustOffset, 1.4);
+      ctx.lineTo(49 + thrustOffset, 1.4);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(30 + thrustOffset, 1.4);
+      ctx.lineTo(51 + thrustOffset, 1.4);
+      ctx.stroke();
+    }
+
+    if ((unit.fireFlash || 0) > 0.01 && bayAnim <= 0.02) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(26 + thrustOffset, 0.2);
+      ctx.lineTo(36 + thrustOffset, -3.4);
+      ctx.lineTo(33 + thrustOffset, 0.2);
+      ctx.lineTo(36 + thrustOffset, 3.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   },
 
   // =========================================================================

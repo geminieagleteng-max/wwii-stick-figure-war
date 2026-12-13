@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=endless5" />
+  <link rel="stylesheet" href="styles.css?v=pass1" />
 </head>
 <body>
   <div id="game-shell">
@@ -537,7 +537,7 @@
           <div class="recruit-tabs">
             <button id="btn-tab-units" class="recruit-tab-btn active">✈️ 兵種空投招募</button>
             <button id="btn-tab-traits" class="recruit-tab-btn">🦋 軍醫精神鑑定所（羅夏克測驗・特質商店）</button>
-            <button id="btn-tab-skins" class="recruit-tab-btn">🎨 典藏軍服抽獎（獨立動畫皮膚）</button>
+            <button id="btn-tab-skins" class="recruit-tab-btn">🏆 無盡模式通行證（外觀・特質・勳章）</button>
           </div>
 
           <!-- Tab 1: Unit Airdrop Gacha -->
@@ -573,35 +573,52 @@
             <div id="recruit-collection-grid" class="recruit-collection-grid"></div>
           </div>
 
-          <!-- Tab 3: Collectible Historical Skins Gacha (Scheme 1 + Gacha B) -->
+          <!-- Tab 3: Endless Mode Battle Pass + Google Special Edition Skin -->
           <div id="recruit-pane-skins" class="hidden">
-            <div class="recruit-banner skin-gacha-banner">
-              <div class="recruit-banner-info">
-                <h2>🎨 典藏軍服補給箱（獨立武器與動作皮膚）</h2>
-                <p>純外觀與獨立專屬動畫（不影響數值平衡）：包含<strong>🇯🇵 日軍甲種步兵（三八式拉栓 × 武士刀斬擊）</strong>、<strong>❄️ 芬蘭白色死神</strong>與<strong>⭐ 蘇聯波波沙近衛</strong>！15 抽必中未擁有 SSR 典藏皮膚，重複抽中返還 🎖️8 勳章。</p>
-                <div class="recruit-pity-bar">
-                  <span id="skin-pity-label">典藏 SSR 保底計數：0 / 15</span>
-                  <span class="recruit-rate-tag">常規 R 42% • 稀有 SR 16% • 珍藏 SSR 8%（15抽保底）</span>
+            <!-- Special Edition Google Binding Banner: ROC German-Trained Division -->
+            <div class="bp-special-banner">
+              <div class="bp-sp-left">
+                <span class="skin-sc-badge rarity-SP">✨ 特典品質 SP • 步兵</span>
+                <h3>🛡️ 國軍德械師（中央軍第 88 師精銳）</h3>
+                <p>青天白日 M35 德式鋼盔、藍灰中山領軍服、標誌性白手套與中正式步槍長刺刀（專屬蓄力突刺動作）！</p>
+              </div>
+              <div class="bp-sp-right">
+                <button id="btn-claim-google-skin" class="primary-btn bp-sp-btn">🔗 綁定 Google 帳號免費領取</button>
+              </div>
+            </div>
+
+            <!-- Endless Battle Pass Header & Level Bar -->
+            <div class="bp-header-card">
+              <div class="bp-hdr-top">
+                <div>
+                  <h2>🏆 無盡模式通行證（ENDLESS BATTLE PASS）</h2>
+                  <p>在「無盡生存防線」完成兵種擊殺、醫療量與傷害任務領取經驗，一路解鎖全部 <strong>15 套二戰歷史外觀、頂級身心特質與戰功勳章</strong>！</p>
+                </div>
+                <div class="bp-level-pill">
+                  <span>目前等級</span>
+                  <strong id="bp-level-text">Lv. 0 / 30</strong>
+                  <small id="bp-xp-text">0 / 100 XP</small>
                 </div>
               </div>
-              <div class="recruit-pull-actions">
-                <button id="btn-skin-pull-1" class="recruit-pull-btn">
-                  <strong>單抽軍服箱</strong>
-                  <small>🎖️ 3 勳章</small>
-                </button>
-                <button id="btn-skin-pull-5" class="recruit-pull-btn recruit-pull-multi">
-                  <strong>五連典藏空投</strong>
-                  <small>🎖️ 13 勳章（省 2 枚）</small>
-                </button>
-              </div>
+              <div class="bp-xp-track"><div id="bp-xp-fill" class="bp-xp-fill"></div></div>
             </div>
 
-            <div id="skin-gacha-results" class="recruit-results hidden"></div>
-
-            <div class="recruit-collection-wrap">
-              <h3>典藏軍服圖鑑（已解鎖 <span id="skin-collection-count">0</span> / <span id="skin-total-count">3</span>）</h3>
-              <div id="skin-collection-grid" class="skin-collection-grid"></div>
+            <!-- Endless Pass Missions Grid -->
+            <div class="bp-section-hdr">
+              <h3>📋 無盡通行證任務（完成可重複進階領取 XP）</h3>
+              <button id="btn-bp-claim-all" class="secondary-btn" style="padding:5px 12px;font-size:12px;">✨ 一鍵領取全部已完成</button>
             </div>
+            <div id="bp-missions-grid" class="bp-missions-grid"></div>
+
+            <!-- 30-Tier Battle Pass Reward Track -->
+            <div class="bp-section-hdr" style="margin-top:14px;">
+              <h3>🎁 30 級通行證獎勵軌道（外觀已解鎖 <span id="skin-collection-count">0</span> / <span id="skin-total-count">16</span>）</h3>
+            </div>
+            <div id="bp-tiers-grid" class="bp-tiers-grid"></div>
+
+            <!-- Legacy hidden containers for compatibility -->
+            <div id="skin-gacha-results" class="hidden"></div>
+            <div id="skin-collection-grid" class="hidden"></div>
           </div>
 
           <!-- Tab 2: WWII Army Psychiatrist Rorschach Clinic & Flag Shop -->
@@ -1085,17 +1102,17 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=endless5"></script>
-  <script defer src="src/audio.js?v=endless5"></script>
+  <script defer src="src/config.js?v=pass1"></script>
+  <script defer src="src/audio.js?v=pass1"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
-  <script defer src="src/skins.js?v=endless5"></script>
-  <script defer src="src/renderer.js?v=endless5"></script>
-  <script defer src="src/engine.js?v=endless5"></script>
+  <script defer src="src/skins.js?v=pass1"></script>
+  <script defer src="src/renderer.js?v=pass1"></script>
+  <script defer src="src/engine.js?v=pass1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=endless5"></script>
+  <script defer src="src/ui.js?v=pass1"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

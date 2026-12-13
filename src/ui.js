@@ -142,8 +142,13 @@ class GameUI {
       skinCollectionCount: document.getElementById('skin-collection-count'),
       skinTotalCount: document.getElementById('skin-total-count'),
       skinCollectionGrid: document.getElementById('skin-collection-grid'),
-      btnSkinPull1: document.getElementById('btn-skin-pull-1'),
-      btnSkinPull5: document.getElementById('btn-skin-pull-5'),
+      btnClaimGoogleSkin: document.getElementById('btn-claim-google-skin'),
+      bpLevelText: document.getElementById('bp-level-text'),
+      bpXpText: document.getElementById('bp-xp-text'),
+      bpXpFill: document.getElementById('bp-xp-fill'),
+      btnBpClaimAll: document.getElementById('btn-bp-claim-all'),
+      bpMissionsGrid: document.getElementById('bp-missions-grid'),
+      bpTiersGrid: document.getElementById('bp-tiers-grid'),
       barracksSkinStrip: document.getElementById('barracks-skin-strip'),
       flagShopShelf: document.getElementById('flag-shop-shelf'),
       physInventoryGrid: document.getElementById('phys-inventory-grid'),
@@ -665,11 +670,53 @@ class GameUI {
       }
     }
 
-    if (this.el.btnSkinPull1) {
-      this.el.btnSkinPull1.addEventListener('click', () => this.handleSkinPull(false));
+    if (this.el.btnClaimGoogleSkin) {
+      this.el.btnClaimGoogleSkin.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        const isLoggedIn = !!(this.cloud && this.cloud.user);
+        if (isLoggedIn) {
+          this.engine.unlockGoogleSpecialSkin();
+          this.engine.equipSkin('rifleman', 'roc_german_div');
+          this.showToast('🛡️ 已裝備特典外觀「國軍德械師（第 88 師精銳）」！');
+          this.renderSkinRecruitCenter();
+          this.renderBarracks();
+        } else if (this.cloud && typeof this.cloud.signIn === 'function') {
+          this.cloud.signIn();
+        } else {
+          this.showToast('⚠️ 請先在主封面左上角登入 Google 帳號即可免費領取！');
+        }
+      });
     }
-    if (this.el.btnSkinPull5) {
-      this.el.btnSkinPull5.addEventListener('click', () => this.handleSkinPull(true));
+    if (this.el.btnBpClaimAll) {
+      this.el.btnBpClaimAll.addEventListener('click', () => {
+        let claimedMissions = 0;
+        let claimedTiers = 0;
+        let gainedXp = 0;
+        for (const m of window.WWIIStick.ENDLESS_PASS_MISSIONS || []) {
+          let guard = 0;
+          while (guard++ < 20) {
+            const res = this.engine.claimEndlessPassMission(m.id);
+            if (!res.ok) break;
+            claimedMissions++;
+            gainedXp += res.xp || 0;
+          }
+        }
+        const info = this.engine.getEndlessPassInfo();
+        for (const t of window.WWIIStick.ENDLESS_PASS_TIERS || []) {
+          if (t.level <= info.level && !info.bp.claimedTiers.includes(t.level)) {
+            const res = this.engine.claimEndlessPassTier(t.level);
+            if (res.ok) claimedTiers++;
+          }
+        }
+        if (claimedMissions > 0 || claimedTiers > 0) {
+          this.engine.sound.playWhistle();
+          this.showToast(`✨ 一鍵領取成功！任務 +${gainedXp} XP，領取 ${claimedTiers} 項通行證獎勵！`);
+          this.renderCampaignAndUpgrades();
+          this.renderSkinRecruitCenter();
+        } else {
+          this.showToast('目前尚無可領取的任務或獎勵，快去無盡模式累積進度吧！');
+        }
+      });
     }
 
     if (this.el.btnClinicPsych && this.el.btnClinicPhys) {
@@ -3268,7 +3315,12 @@ class GameUI {
           this.engine.equipSkin(unitId, skinId);
           this.showToast(skinId ? `🎨 已換裝典藏皮膚：${label}` : '🎨 已切回原版二戰軍服');
         } else {
-          this.showToast('🔒 預覽試穿中！請至「盟軍徵兵處 → 🎨 典藏軍服抽獎」抽取解鎖');
+          const skDef = skinId && window.WWIIStick.UNIT_SKINS && window.WWIIStick.UNIT_SKINS[skinId];
+          this.showToast(
+            skDef && skDef.googleExclusive
+              ? '🔒 預覽試穿中！綁定 Google 帳號即可免費領取特典外觀「國軍德械師」'
+              : '🔒 預覽試穿中！請至「盟軍徵兵處 → 🏆 無盡模式通行證」解鎖'
+          );
         }
         this.renderBarracksSkinStrip(unitId);
         this.renderBarracksStageCanvas();
@@ -3284,40 +3336,103 @@ class GameUI {
   }
 
   renderSkinRecruitCenter() {
-    const grid = this.el.skinCollectionGrid;
-    if (!grid) return;
     const skins = Object.values(window.WWIIStick.UNIT_SKINS || {});
     const unlocked = this.engine.saveData.unlockedSkins || [];
-    const cfg = window.WWIIStick.SKIN_GACHA_CONFIG;
-    const pity = this.engine.saveData.skinPityCounter || 0;
-
-    if (this.el.skinPityLabel) {
-      this.el.skinPityLabel.textContent = `典藏 SSR 保底計數：${pity} / ${cfg.pityThreshold}`;
-    }
     if (this.el.skinCollectionCount) this.el.skinCollectionCount.textContent = unlocked.length;
     if (this.el.skinTotalCount) this.el.skinTotalCount.textContent = skins.length;
 
-    const tierNames = { R: '常規', SR: '稀有', SSR: '珍藏' };
-    grid.innerHTML = '';
-    for (const sk of skins) {
-      const owned = unlocked.includes(sk.id);
-      const uDef = window.WWIIStick.UNIT_TYPES[sk.unitId];
-      const equipped = this.engine.getEquippedSkin(sk.unitId) === sk.id;
-      const rKey = sk.rarity || 'R';
-      const card = document.createElement('div');
-      card.className = `skin-showcase-card rarity-${rKey} ${owned ? '' : 'is-locked'}`;
-      const tagsHtml = (sk.tags || []).map((t) => `<span>${t}</span>`).join('');
-      card.innerHTML = `
-        <div class="skin-sc-top">
-          <span class="skin-sc-badge rarity-${rKey}">${tierNames[rKey] || rKey} ${rKey} • ${uDef ? uDef.name : sk.unitId}</span>
-          <span class="skin-sc-status">${equipped ? '✦ 裝備中' : owned ? '✓ 已解鎖（可至老兵營換裝）' : '🔒 抽獎限定'}</span>
-        </div>
-        <div class="skin-sc-title" style="color:${sk.color || '#fef08a'};">${sk.icon} ${sk.name}</div>
-        <div class="skin-sc-sub">${sk.subtitle}</div>
-        <p class="skin-sc-desc">${sk.desc}</p>
-        <div class="skin-sc-tags">${tagsHtml}</div>
-      `;
-      grid.appendChild(card);
+    // 1. Update Google Special Edition Skin Banner (ROC German-Trained Division)
+    if (this.el.btnClaimGoogleSkin) {
+      const hasRoc = unlocked.includes('roc_german_div');
+      const eqRoc = this.engine.getEquippedSkin('rifleman') === 'roc_german_div';
+      const loggedIn = !!(this.cloud && this.cloud.user);
+      if (eqRoc) {
+        this.el.btnClaimGoogleSkin.textContent = '✦ 已領取並裝備中（步兵）';
+      } else if (hasRoc) {
+        this.el.btnClaimGoogleSkin.textContent = '🛡️ 已解鎖・點此立即裝備';
+      } else if (loggedIn) {
+        this.el.btnClaimGoogleSkin.textContent = '🎁 點此免費領取國軍德械師';
+      } else {
+        this.el.btnClaimGoogleSkin.textContent = '🔗 綁定 Google 帳號免費領取';
+      }
+    }
+
+    // 2. Update Endless Battle Pass Level & XP Progress Bar
+    const info = this.engine.getEndlessPassInfo();
+    if (this.el.bpLevelText) this.el.bpLevelText.textContent = `Lv. ${info.level} / ${info.maxLvl}`;
+    if (this.el.bpXpText) {
+      this.el.bpXpText.textContent =
+        info.level >= info.maxLvl ? 'MAX 滿級！' : `${info.curXp} / ${info.perLvl} XP`;
+    }
+    if (this.el.bpXpFill) {
+      this.el.bpXpFill.style.width = `${Math.min(100, (info.curXp / info.perLvl) * 100)}%`;
+    }
+
+    // 3. Render 8 Repeatable Endless Missions
+    if (this.el.bpMissionsGrid) {
+      this.el.bpMissionsGrid.innerHTML = '';
+      for (const m of window.WWIIStick.ENDLESS_PASS_MISSIONS || []) {
+        const prog = this.engine.getEndlessMissionProgress(m);
+        const pct = Math.min(100, (prog.cur / Math.max(1, prog.target)) * 100);
+        const card = document.createElement('div');
+        card.className = `bp-mission-card ${prog.canClaim ? 'is-ready' : ''}`;
+        card.innerHTML = `
+          <div class="bp-m-top">
+            <span>${m.icon} ${m.title} <small style="color:#94a3b8;">(階段 ${prog.stage + 1})</small></span>
+            <span class="bp-m-xp">+${m.xp} XP</span>
+          </div>
+          <div class="bp-m-desc">${m.desc}</div>
+          <div class="bp-m-bar"><div style="width:${pct.toFixed(1)}%"></div></div>
+          <div class="bp-m-foot">
+            <span>${Math.min(prog.cur, prog.target)} / ${prog.target}</span>
+            <button class="bp-claim-btn" ${prog.canClaim ? '' : 'disabled'}>${prog.canClaim ? '領取經驗' : '進行中'}</button>
+          </div>
+        `;
+        const btn = card.querySelector('.bp-claim-btn');
+        if (btn && prog.canClaim) {
+          btn.addEventListener('click', () => {
+            const res = this.engine.claimEndlessPassMission(m.id);
+            if (res.ok) {
+              this.engine.sound.playClick();
+              this.showToast(`📋 完成「${res.title}」，獲得 +${res.xp} 通行證經驗！`);
+              this.renderSkinRecruitCenter();
+            }
+          });
+        }
+        this.el.bpMissionsGrid.appendChild(card);
+      }
+    }
+
+    // 4. Render 30-Tier Reward Track (15 Skins + Traits + Medals + Upgrade Points)
+    if (this.el.bpTiersGrid) {
+      const tierNames = { R: '常規', SR: '稀有', SSR: '珍藏' };
+      this.el.bpTiersGrid.innerHTML = '';
+      for (const t of window.WWIIStick.ENDLESS_PASS_TIERS || []) {
+        const claimed = info.bp.claimedTiers.includes(t.level);
+        const unlockedTier = info.level >= t.level;
+        const canClaim = unlockedTier && !claimed;
+        const rKey = t.rarity || 'R';
+        const card = document.createElement('div');
+        card.className = `bp-tier-card rarity-${rKey} ${claimed ? 'is-claimed' : ''} ${canClaim ? 'is-claimable' : ''}`;
+        card.innerHTML = `
+          <div class="bp-t-lvl">Lv.${t.level} • <span class="skin-sc-badge rarity-${rKey}" style="font-size:9px;padding:1px 4px;">${tierNames[rKey] || rKey}</span></div>
+          <div class="bp-t-label">${t.label}</div>
+          <button class="bp-claim-btn" ${canClaim ? '' : 'disabled'}>${claimed ? '✓ 已領取' : canClaim ? '領取獎勵' : `需 Lv.${t.level}`}</button>
+        `;
+        const btn = card.querySelector('.bp-claim-btn');
+        if (btn && canClaim) {
+          btn.addEventListener('click', () => {
+            const res = this.engine.claimEndlessPassTier(t.level);
+            if (res.ok) {
+              this.engine.sound.playWhistle();
+              this.showToast(`🎁 領取 Lv.${t.level} 通行證獎勵：${t.label}！`);
+              this.renderCampaignAndUpgrades();
+              this.renderSkinRecruitCenter();
+            }
+          });
+        }
+        this.el.bpTiersGrid.appendChild(card);
+      }
     }
   }
 
@@ -3950,6 +4065,12 @@ class GameUI {
   updateCloudAuthUI(user, status) {
     if (!this.el.btnGoogleLogin || !this.el.googleUserPill) return;
     if (user) {
+      if (this.engine && typeof this.engine.unlockGoogleSpecialSkin === 'function') {
+        const newlyWon = this.engine.unlockGoogleSpecialSkin();
+        if (newlyWon) {
+          this.showToast('🎉 已綁定 Google 帳號！免費獲得特典外觀「🛡️ 國軍德械師」！');
+        }
+      }
       this.el.btnGoogleLogin.classList.add('hidden');
       this.el.googleUserPill.classList.remove('hidden');
       this.el.googleUserName.textContent = user.displayName || '盟軍指揮官';

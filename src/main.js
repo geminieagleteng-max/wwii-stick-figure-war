@@ -262,6 +262,24 @@
   }
 
   bindHoldButton(
+    'btn-touch-up',
+    () => {
+      engine.keys['KeyW'] = true;
+    },
+    () => {
+      engine.keys['KeyW'] = false;
+    }
+  );
+  bindHoldButton(
+    'btn-touch-down',
+    () => {
+      engine.keys['KeyS'] = true;
+    },
+    () => {
+      engine.keys['KeyS'] = false;
+    }
+  );
+  bindHoldButton(
     'btn-touch-left',
     () => {
       engine.keys['KeyA'] = true;

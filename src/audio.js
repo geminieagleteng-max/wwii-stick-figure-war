@@ -75,6 +75,114 @@ class SoundManager {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
+    this.stopAmbience();
+  }
+
+  startAmbience(theme = 'ruins') {
+    this.stopAmbience();
+    if (this.muted) return;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    try {
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.03 * white) / 1.03; // Soft pink/brown noise bed
+        lastOut = data[i];
+        data[i] *= 2.4;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+
+      if (theme === 'beach' || theme === 'dunkirk') {
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+        gain.gain.value = 0.048;
+        lfo.frequency.value = 0.16; // Slow ocean surf swell
+        lfoGain.gain.value = 0.024;
+      } else if (theme === 'snow' || theme === 'stalingrad' || theme === 'abbey') {
+        filter.type = 'bandpass';
+        filter.frequency.value = 620;
+        filter.Q.value = 2.2;
+        gain.gain.value = 0.042;
+        lfo.frequency.value = 0.24; // Howling winter wind gusts
+        lfoGain.gain.value = 0.022;
+      } else if (theme === 'desert' || theme === 'kursk') {
+        filter.type = 'bandpass';
+        filter.frequency.value = 460;
+        filter.Q.value = 1.4;
+        gain.gain.value = 0.036;
+        lfo.frequency.value = 0.2;
+        lfoGain.gain.value = 0.016;
+      } else if (theme === 'plague') {
+        filter.type = 'lowpass';
+        filter.frequency.value = 260;
+        gain.gain.value = 0.045;
+        lfo.frequency.value = 0.12;
+        lfoGain.gain.value = 0.014;
+      } else {
+        // Urban ruins / Berlin / Warsaw / Volcano / Blitz: deep muffled war-front rumble
+        filter.type = 'lowpass';
+        filter.frequency.value = 220;
+        gain.gain.value = 0.05;
+        lfo.frequency.value = 0.28;
+        lfoGain.gain.value = 0.018;
+      }
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+      lfo.start();
+      this.ambienceNodes = { src, lfo, gain };
+    } catch (_) {}
+  }
+
+  stopAmbience() {
+    if (!this.ambienceNodes) return;
+    try {
+      this.ambienceNodes.src.stop();
+      this.ambienceNodes.lfo.stop();
+      this.ambienceNodes.gain.disconnect();
+    } catch (_) {}
+    this.ambienceNodes = null;
+  }
+
+  playCritHit() {
+    if (this.muted) return;
+    const now = performance.now();
+    if (now - (this.lastPlayed.crit || 0) < 75) return;
+    this.lastPlayed.crit = now;
+    // Crisp metallic headshot/crit confirmation ping + snappy punch
+    this.playTone(1380, 1960, 0.075, 'triangle', 0.075);
+    this.playNoise(0.045, 3200, 0.06, 'highpass');
+  }
+
+  playBunkerAlarm() {
+    if (this.muted) return;
+    const now = performance.now();
+    if (now - (this.lastPlayed.alarm || 0) < 6500) return;
+    this.lastPlayed.alarm = now;
+    // WWII low-HP bunker warning klaxon double-pulse
+    this.playTone(440, 390, 0.22, 'sawtooth', 0.045);
+    setTimeout(() => this.playTone(440, 390, 0.22, 'sawtooth', 0.045), 280);
+  }
+
+  playReloadClick() {
+    if (this.muted) return;
+    this.playTone(680, 1020, 0.045, 'square', 0.04);
+    setTimeout(() => this.playTone(920, 1280, 0.04, 'triangle', 0.045), 65);
   }
 
   initRealSfx() {

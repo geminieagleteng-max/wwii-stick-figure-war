@@ -902,6 +902,7 @@ class GameEngine {
 
     this.onStateChange('level_start', this.state);
     this.sound.startBGM();
+    this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
 
     // Send tailored Opening Commander Radio Telegram!
@@ -953,6 +954,7 @@ class GameEngine {
 
     this.onStateChange('level_start', this.state);
     this.sound.startBGM();
+    this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
   }
 
@@ -1034,6 +1036,7 @@ class GameEngine {
     this.onStateChange('level_start', this.state);
     this.emitTutorialBanner();
     this.sound.startBGM();
+    this.sound.startAmbience(this.state.level.theme);
     this.startLoop();
   }
 
@@ -4424,6 +4427,9 @@ class GameEngine {
       unit.vxKnock += knockVx;
     }
 
+    if (isCrit && this.sound && this.sound.playCritHit) {
+      this.sound.playCritHit();
+    }
     // Commercial game-feel Hit-Stop & Kill-Cam Slow-Mo on high-impact kills!
     if (unit.hp <= 0) {
       if (unit.isBoss) {
@@ -4469,6 +4475,9 @@ class GameEngine {
   applyDamageToBunker(bunker, rawDmg, antiArmorMult, attackerType = null) {
     const finalDmg = Math.max(1, Math.round(rawDmg * (antiArmorMult > 1 ? antiArmorMult : 1)));
     bunker.hp = Math.max(0, bunker.hp - finalDmg);
+    if (bunker === this.state.allyBunker && bunker.hp > 0 && bunker.hp / bunker.maxHp < 0.35) {
+      if (this.sound && this.sound.playBunkerAlarm) this.sound.playBunkerAlarm();
+    }
     if (attackerType && bunker === this.state.enemyBunker) {
       this.state.bunkerDmgAccum[attackerType] = (this.state.bunkerDmgAccum[attackerType] || 0) + finalDmg;
       while (this.state.bunkerDmgAccum[attackerType] >= 150) {

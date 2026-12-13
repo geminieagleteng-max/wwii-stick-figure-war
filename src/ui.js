@@ -118,6 +118,8 @@ class GameUI {
       clinicResultStrip: document.getElementById('clinic-result-strip'),
       barracksTraitSection: document.getElementById('barracks-trait-section'),
       barracksFlagDesk: document.getElementById('barracks-flag-desk'),
+      btnBarracksAutoFlags: document.getElementById('btn-barracks-auto-flags'),
+      barracksRecHint: document.getElementById('barracks-rec-hint'),
       psychEncGrid: document.getElementById('psych-enc-grid'),
       btnGuideTabEnc: document.getElementById('btn-guide-tab-enc'),
       btnGuideTabManual: document.getElementById('btn-guide-tab-manual'),
@@ -511,6 +513,24 @@ class GameUI {
           this.buildUnitButtons();
           this.renderCampaignAndUpgrades();
           this.showToast(`🎖️ ${uDef ? uDef.name : uid} 晉升為 Lv.${this.engine.getUnitVet(uid).rank}！`);
+        }
+      });
+    }
+
+    if (this.el.btnBarracksAutoFlags) {
+      this.el.btnBarracksAutoFlags.addEventListener('click', () => {
+        const uid = this.selectedBarracksUnitId;
+        const res = this.engine.autoEquipRecommendedFlags(uid);
+        if (!res.ok) {
+          this.showToast(`⚠️ ${res.error}`);
+          return;
+        }
+        this.renderBarracks();
+        this.renderTraitRecruitCenter();
+        if (res.equippedPhys === 0 && res.equippedPsych === 0) {
+          this.showToast('⚠️ 庫存尚無此流派推薦特質，請先至軍醫鑑定所取得！');
+        } else {
+          this.showToast(`✨ 已依「${res.reason}」裝配 ${res.equippedPhys} 身理 ＋ ${res.equippedPsych} 心理！`);
         }
       });
     }
@@ -2370,6 +2390,26 @@ class GameUI {
     // Infantry Physiological (2 slots) + Psychological (3 slots) Pool Equip Desk
     if (this.el.barracksFlagDesk) {
       const isTank = uid === 'tank';
+      if (this.el.btnBarracksAutoFlags) {
+        this.el.btnBarracksAutoFlags.classList.toggle('hidden', isTank);
+      }
+      if (this.el.barracksRecHint) {
+        if (isTank) {
+          this.el.barracksRecHint.classList.add('hidden');
+        } else {
+          const rec = this.engine.getRecommendedFlags(uid);
+          if (rec) {
+            const pDict = this.engine.getFlagDict('phys');
+            const psyDict = this.engine.getFlagDict('psych');
+            const pNames = rec.phys.slice(0, 2).map((id) => (pDict[id] ? `${pDict[id].icon}${pDict[id].name}` : id)).join(' + ');
+            const psyNames = rec.psych.slice(0, 3).map((id) => (psyDict[id] ? `${psyDict[id].icon}${psyDict[id].name}` : id)).join(' + ');
+            this.el.barracksRecHint.classList.remove('hidden');
+            this.el.barracksRecHint.innerHTML = `<strong style="color:#fde047;">💡 當前推薦（${rec.reason}）：</strong>🧬 ${pNames} ｜ 🧠 ${psyNames}`;
+          } else {
+            this.el.barracksRecHint.classList.add('hidden');
+          }
+        }
+      }
       this.el.barracksFlagDesk.innerHTML = '';
       if (isTank) {
         this.el.barracksFlagDesk.innerHTML =

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>火柴人戰爭：二戰前線 | WWII Stick Figure War</title>
-  <link rel="stylesheet" href="styles.css?v=rorschach1" />
+  <link rel="stylesheet" href="styles.css?v=rec1" />
 </head>
 <body>
   <div id="game-shell">
@@ -550,7 +550,9 @@
               <div id="barracks-trait-section" class="vet-spec-section barracks-trait-section">
                 <div class="barracks-trait-hdr">
                   <span class="vet-spec-label">🧬🧠 身心特質池裝配（2 身理 ＋ 3 心理 → 出兵隨機 1 身＋1 心）</span>
+                  <button id="btn-barracks-auto-flags" class="auto-equip-btn" title="依目前兵種與已選專精自動裝配最佳庫存特質">✨ 一鍵推薦裝配</button>
                 </div>
+                <div id="barracks-rec-hint" class="barracks-rec-hint"></div>
                 <div id="barracks-flag-desk" class="barracks-flag-desk"></div>
               </div>
 
@@ -819,16 +821,16 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=rorschach1"></script>
+  <script defer src="src/config.js?v=rec1"></script>
   <script defer src="src/audio.js?v=rorschach1"></script>
   <script defer src="src/menu_bg.js?v=rorschach1"></script>
   <script defer src="src/cutscene.js?v=rorschach1"></script>
   <script defer src="src/renderer.js?v=stress1"></script>
-  <script defer src="src/engine.js?v=native1"></script>
+  <script defer src="src/engine.js?v=rec1"></script>
   <script defer src="src/cloud.js?v=rorschach1"></script>
   <script defer src="src/gacha_anim.js?v=rorschach1"></script>
   <script defer src="src/rorschach.js?v=rorschach1"></script>
-  <script defer src="src/ui.js?v=native1"></script>
+  <script defer src="src/ui.js?v=rec1"></script>
   <script defer src="src/main.js?v=rorschach1"></script>
 </body>
 </html>

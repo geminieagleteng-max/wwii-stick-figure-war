@@ -3942,6 +3942,35 @@ body {
   border: 1px solid rgba(248, 113, 113, 0.28);
 }
 
+.auto-equip-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brass);
+  background: linear-gradient(180deg, #4b3d1a 0%, #2b230f 100%);
+  color: #fde047;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.13s ease, box-shadow 0.15s ease;
+}
+
+.auto-equip-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.3);
+}
+
+.barracks-rec-hint {
+  font-size: 11px;
+  color: #cbd5e1;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.22);
+  border-radius: 7px;
+  padding: 6px 9px;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+
 /* Responsive HUD & HQ Layouts for smaller laptop / tablet screens */
 @media (max-width: 1080px) {
   #top-hud {

@@ -328,6 +328,75 @@ class GameEngine {
     return true;
   }
 
+  getRecommendedFlags(unitId) {
+    if (unitId === 'tank') return null;
+    const recCfg = window.WWIIStick.FLAG_RECOMMENDATIONS;
+    if (!recCfg) return null;
+    const vet = this.getUnitVet(unitId);
+    const base = (recCfg.byUnit && recCfg.byUnit[unitId]) || { phys: [], psych: [], reason: '標準均衡配置' };
+    const sp1 = vet.rank >= 3 && vet.spec && recCfg.bySpec ? recCfg.bySpec[vet.spec] : null;
+    const sp2 = vet.rank >= 5 && vet.spec2 && recCfg.bySpec2 ? recCfg.bySpec2[vet.spec2] : null;
+
+    const mergeUnique = (...lists) => {
+      const seen = new Set();
+      const out = [];
+      for (const list of lists) {
+        if (!Array.isArray(list)) continue;
+        for (const id of list) {
+          if (!seen.has(id)) {
+            seen.add(id);
+            out.push(id);
+          }
+        }
+      }
+      return out;
+    };
+
+    const phys = mergeUnique(sp2 && sp2.phys, sp1 && sp1.phys, base.phys);
+    const psych = mergeUnique(sp2 && sp2.psych, sp1 && sp1.psych, base.psych);
+    const reason = (sp2 && sp2.reason) || (sp1 && sp1.reason) || base.reason;
+    return { phys, psych, reason };
+  }
+
+  autoEquipRecommendedFlags(unitId) {
+    if (unitId === 'tank') return { ok: false, error: '戰車無法裝配步兵身心特質！' };
+    const rec = this.getRecommendedFlags(unitId);
+    if (!rec) return { ok: false, error: '找不到推薦配置' };
+    const cfg = window.WWIIStick.FLAG_SHOP_CONFIG || { maxPhysSlots: 2, maxPsychSlots: 3 };
+
+    if (!this.saveData.unitFlags) this.saveData.unitFlags = {};
+    // Return existing flags on this unit back to inventory pool first
+    this.saveData.unitFlags[unitId] = { phys: [], psych: [] };
+
+    let equippedPhys = 0;
+    let equippedPsych = 0;
+
+    for (const pid of rec.phys) {
+      if (equippedPhys >= cfg.maxPhysSlots) break;
+      if (this.getFlagAvailable('phys', pid) > 0) {
+        this.saveData.unitFlags[unitId].phys.push(pid);
+        equippedPhys++;
+      }
+    }
+    for (const psyId of rec.psych) {
+      if (equippedPsych >= cfg.maxPsychSlots) break;
+      if (this.getFlagAvailable('psych', psyId) > 0) {
+        this.saveData.unitFlags[unitId].psych.push(psyId);
+        equippedPsych++;
+      }
+    }
+
+    this.persistSave();
+    this.sound.playClick();
+    return {
+      ok: true,
+      equippedPhys,
+      equippedPsych,
+      reason: rec.reason,
+      rec,
+    };
+  }
+
   ensureFlagShop() {
     if (!Array.isArray(this.saveData.flagShop) || this.saveData.flagShop.length === 0) {
       this.refreshFlagShop(true);

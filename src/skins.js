@@ -692,83 +692,137 @@ window.WWIIStick.SkinRenderer = {
 
   /**
    * 6. [Collector SSR] Obsidian Heavy-Armor Flamethrower (Flamethrower)
-   * Armored Fireproof Visor + Gas Mask, Asbestos Coat with Hazard Stripes, Triple Aluminum Tanks + Pressure Gauge,
-   * Blue Pilot Flame + 3-Layer Blue/Orange/Smoke Flame Jet & 60° Sweeping Firewall!
+   * Redesigned to faithfully match the iconic WWII Stahlhelm + Heavy Gas Mask + Corrugated Hose + Field-Grey Y-Strap Tunic + Black Leather Gauntlets reference!
+   * (Keeps the beloved Blue Pilot Flame + 3-Layer Flame Jet + 60° Sweeping Firewall!)
    */
   drawObsidianFlamerUniform(ctx, unit, pose) {
     const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
 
-    // 1. Triple High-Pressure Aluminum Fuel Tanks on Back with Red Pressure Gauge (背後三聯鋁色燃料罐＋壓力錶)
-    ctx.fillStyle = '#94a3b8';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1.0;
-    for (let i = 0; i < 3; i++) {
-      const tx = shoulderX - dir * (6.2 + i * 2.5);
+    // 1. Dark Iron-Steel Pressurized Fuel Pack on Back + Corrugated Breathing Hose Over Shoulder
+    ctx.fillStyle = '#3a3e42';
+    ctx.strokeStyle = '#111315';
+    ctx.lineWidth = 1.05;
+    for (let i = 0; i < 2; i++) {
+      const tx = shoulderX - dir * (6.8 + i * 3.0);
       ctx.beginPath();
-      ctx.roundRect(tx - 1.5, shoulderY - 1.5, 3.0, 14.5, 1.4);
+      ctx.roundRect(tx - 1.8, shoulderY - 1.2, 3.6, 15.0, 1.6);
       ctx.fill();
       ctx.stroke();
     }
-    // Yellow-black hazard warning band across fuel tanks
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(shoulderX - dir * 11.5 - (dir > 0 ? 1 : -1), shoulderY + 4, dir * 7.8, 2.2);
-    // Tiny pressure gauge dial on top tank
-    ctx.fillStyle = '#f8fafc';
+    // Thick corrugated rubber gas-mask hose looping over rear shoulder!
+    ctx.strokeStyle = '#1b1d20';
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.arc(shoulderX - dir * 7.5, shoulderY - 2.6, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX - dir * 7.5, shoulderY - 2.6);
-    ctx.lineTo(shoulderX - dir * 6.5, shoulderY - 3.6);
+    ctx.moveTo(headX + dir * 1.5, headY + 3.5);
+    ctx.quadraticCurveTo(shoulderX - dir * 5.5, shoulderY - 3.8, shoulderX - dir * 7.8, shoulderY + 3.5);
     ctx.stroke();
+    // Corrugated hose rib highlights
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([1.2, 1.6]);
+    ctx.beginPath();
+    ctx.moveTo(headX + dir * 1.5, headY + 3.5);
+    ctx.quadraticCurveTo(shoulderX - dir * 5.5, shoulderY - 3.8, shoulderX - dir * 7.8, shoulderY + 3.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 2. Heavy Obsidian Fireproof Asbestos Coat (黑曜石防火重甲大衣)
-    ctx.fillStyle = '#1f2329';
-    ctx.strokeStyle = '#090b0d';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath();
-    ctx.roundRect(shoulderX - 5.2, shoulderY - 1.5, 10.4, hipY - shoulderY + 7.2, 2.4);
-    ctx.fill();
-    ctx.stroke();
-    // Subtle industrial yellow-orange piping on shoulders
-    ctx.strokeStyle = '#f59e0b';
+    // 2. Authentic WWII Field-Grey Wool Tunic with Chest Pockets & Black Leather Y-Straps (原野灰雙胸袋軍服＋黑色皮革 Y 字背帶)
+    ctx.fillStyle = '#6b6f6c';
+    ctx.strokeStyle = '#252826';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(shoulderX - 4.4, shoulderY + 0.5);
-    ctx.lineTo(shoulderX + 4.4, shoulderY + 0.5);
+    ctx.roundRect(shoulderX - 4.8, shoulderY - 1.4, 9.6, hipY - shoulderY + 7.2, 1.8);
+    ctx.fill();
     ctx.stroke();
 
-    // 3. Fireproof Metal Faceplate Helmet + Twin Reflective Goggles + Gas Mask Filter (防焰金屬面甲＋防毒面具)
+    // Flapped chest pocket & front placket
+    ctx.strokeStyle = '#383c39';
+    ctx.lineWidth = 0.85;
+    ctx.strokeRect(shoulderX + dir * 0.8 - 1.6, shoulderY + 1.8, 3.2, 3.2);
+    // Heavy black leather Y-harness straps with silver buckles!
+    ctx.strokeStyle = '#161719';
+    ctx.lineWidth = 1.85;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 2.6, shoulderY - 1.2);
+    ctx.lineTo(hipX - 2.3, hipY + 0.5);
+    ctx.moveTo(shoulderX + 2.6, shoulderY - 1.2);
+    ctx.lineTo(hipX + 2.3, hipY + 0.5);
+    ctx.stroke();
+    // Silver buckle glints on straps
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(shoulderX - 3.4, shoulderY + 5.0, 1.7, 1.2);
+    ctx.fillRect(shoulderX + 1.7, shoulderY + 5.0, 1.7, 1.2);
+
+    // Waist belt + silver rectangular buckle
+    ctx.strokeStyle = '#18191b';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.9, hipY + 0.5);
+    ctx.lineTo(hipX + 4.9, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#d1d5db';
+    ctx.fillRect(hipX + dir * 1.4 - 1.3, hipY - 0.9, 2.6, 2.6);
+
+    // 3. Iconic M35/M40 Deep-Skirt Stahlhelm + Teardrop Gas Mask Lenses + Side Filter Canister (德式鋼盔＋大型水滴雙目防毒面具＋側掛濾毒罐!)
     ctx.save();
     ctx.translate(headX, headY);
-    ctx.fillStyle = '#272c35';
-    ctx.strokeStyle = '#0b0d11';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(0, -0.8, 6.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Metallic brow ridge
-    ctx.strokeStyle = '#94a3b8';
+    // Gas mask dark rubber face shell
+    ctx.fillStyle = '#1f2226';
+    ctx.strokeStyle = '#090a0c';
     ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.arc(0, -2.0, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.ellipse(dir * 1.2, 1.0, 4.8, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
-    // Glowing amber-reflective twin goggle lenses!
-    ctx.fillStyle = '#fb923c';
+
+    // Large reflective teardrop glass goggle lenses (大水滴反光目鏡)
+    ctx.fillStyle = '#94a3b8';
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 0.8;
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.arc(dir * 2.4, -1.2, 1.9, 0, Math.PI * 2);
+    ctx.ellipse(dir * 3.4, -0.4, 2.0, 2.5, dir * 0.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // Gas mask respirator snout
-    ctx.fillStyle = '#111827';
+    // Crisp specular glass glint inside lens
+    ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.roundRect(dir > 0 ? 3.2 : -6.6, 0.8, 3.4, 3.2, 1.0);
+    ctx.arc(dir * 3.8, -1.2, 0.75, 0, Math.PI * 2);
     ctx.fill();
+
+    // Side cylindrical gas-mask filter canister (側面圓柱濾毒罐!)
+    ctx.fillStyle = '#2e3338';
+    ctx.strokeStyle = '#0d0f11';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(dir * 5.2, 2.6, 2.4, 2.9, dir * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(dir * 3.8, 1.6);
+    ctx.lineTo(dir * 6.2, 3.4);
+    ctx.stroke();
+
+    // Classic M35/M40 Steel Stahlhelm sitting cleanly over the gas mask brow!
+    ctx.fillStyle = '#363a3e';
+    ctx.strokeStyle = '#111315';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -2.0, 6.8, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.lineTo(dir * 7.8, -0.8); // front visor peak
+    ctx.lineTo(dir * 5.0, -1.2);
+    ctx.lineTo(-dir * 3.2, 1.4); // iconic deep Stahlhelm rear neck skirt!
+    ctx.lineTo(-dir * 7.6, 1.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Subtle metallic steel highlight on Stahlhelm dome
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.arc(-dir * 0.8, -3.5, 4.2, Math.PI * 1.15, Math.PI * 1.75);
+    ctx.stroke();
     ctx.restore();
   },
 
@@ -791,11 +845,16 @@ window.WWIIStick.SkinRenderer = {
     ctx.scale(dir, 1);
     ctx.rotate(sweepAngle);
 
-    // Heavy asbestos-gloved arms
-    ctx.strokeStyle = '#1f2329';
+    // Field-grey sleeves + heavy black leather gauntlet gloves (原野灰袖＋黑色長筒皮革防火手套!)
+    ctx.strokeStyle = '#6b6f6c';
     ctx.lineWidth = 2.9;
     renderer.drawArmIK(ctx, 0, -1.5, 11 - rx, 1.8, 8.5, 8.5, 1);
     renderer.drawArmIK(ctx, -1, -1.5, 3 - rx, 2.5, 8.2, 8.2, 1);
+    ctx.fillStyle = '#141517';
+    ctx.beginPath();
+    ctx.arc(11 - rx, 1.8, 2.1, 0, Math.PI * 2);
+    ctx.arc(3 - rx, 2.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
 
     // Twin-Barrel Obsidian Heavy Flame Projector (重型雙管噴火槍)
     ctx.fillStyle = '#1e293b';
@@ -1562,24 +1621,36 @@ window.WWIIStick.SkinRenderer = {
   },
 
   /**
-   * Finnish White Death Sniper:
-   * - Iron-Sight Mosin-Nagant M/28-30 (distinctively NO scope!) + snow-muffled fire
+   * Finnish White Death Sniper (SSR):
+   * - Iron-Sight Mosin-Nagant M/28-30 (NO scope!) + Bolt-Action cycling + Ice-Blue Crosshair Flash
+   * - Special Ambush Pose: Snow-cloak hunkered aiming + swirling frost mist + sudden ice-blue precision shot!
    */
   drawWhiteDeathWeapon(ctx, renderer, unit, pose) {
-    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const { shoulderX, shoulderY, dir, recoil, shootAnim, time } = pose;
     const aim = unit.aimAngle || 0;
+    const boltAnim = unit.boltAnim || 0;
+    const isAmbush = !!unit._previewAmbush;
     const rx = recoil * 3.5;
 
     ctx.save();
-    ctx.translate(shoulderX, shoulderY + 1.5);
+    ctx.translate(shoulderX, shoulderY + (isAmbush ? 3.2 : 1.5));
     ctx.scale(dir, 1);
     ctx.rotate(aim);
 
-    // White winter-gloved arms
+    // Left white-gloved support arm
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 2.6;
     renderer.drawArmIK(ctx, 0, 0, 13 - rx, 2.5, 8.5, 8.5, 1);
-    renderer.drawArmIK(ctx, -1, 0.5, 4 - rx, 3.2, 8.2, 8.2, 1);
+
+    // Right arm: pulls Mosin bolt handle UP & BACK after firing!
+    let rHandX = 4 - rx;
+    let rHandY = 3.2;
+    if (boltAnim > 0.05) {
+      const pull = Math.sin(boltAnim * Math.PI);
+      rHandX = 6 - pull * 5.0;
+      rHandY = 1.2 - pull * 3.6;
+    }
+    renderer.drawArmIK(ctx, -1, 0.5, rHandX, rHandY, 8.2, 8.2, 1);
 
     // Birch-wood Mosin-Nagant M/28-30 (NO SCOPE — pure iron sights!)
     ctx.strokeStyle = '#a16207';
@@ -1597,6 +1668,12 @@ window.WWIIStick.SkinRenderer = {
     ctx.moveTo(6 - rx, 0.2);
     ctx.lineTo(31 - rx, 0.2);
     ctx.stroke();
+
+    // Cycling steel bolt knob glint
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(6.5 - rx - (boltAnim > 0 ? Math.sin(boltAnim * Math.PI) * 3.2 : 0), -0.6, 1.15, 0, Math.PI * 2);
+    ctx.fill();
 
     // White snow-camo cloth wraps around rifle barrel
     ctx.strokeStyle = '#f8fafc';
@@ -1616,26 +1693,53 @@ window.WWIIStick.SkinRenderer = {
     ctx.lineTo(29.5 - rx, -1.8);
     ctx.stroke();
 
-    // Tiny pale snow-muffled glint instead of loud bright muzzle flash
-    if ((unit.fireFlash || 0) > 0.005) {
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+    // Ambush mode: swirling icy snow mist & precision ice-blue crosshair glint!
+    if (isAmbush) {
+      const pulse = 0.5 + 0.5 * Math.sin((time || 0) * 6);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.35 + pulse * 0.55).toFixed(2)})`;
+      ctx.lineWidth = 1.2;
+      const cx = 36;
+      const cy = 0;
       ctx.beginPath();
-      ctx.arc(33 - rx, 0.2, 4.2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 4.5 + pulse * 1.5, 0, Math.PI * 2);
+      ctx.moveTo(cx - 7, cy);
+      ctx.lineTo(cx + 7, cy);
+      ctx.moveTo(cx, cy - 7);
+      ctx.lineTo(cx, cy + 7);
+      ctx.stroke();
+    }
+
+    // Snow-muffled frost puff + ice-blue precision flash on shot!
+    if ((unit.fireFlash || 0) > 0.005 || shootAnim > 0.72) {
+      const f = Math.max((unit.fireFlash || 0) * 20, (shootAnim - 0.72) / 0.28);
+      ctx.fillStyle = `rgba(186, 230, 253, ${(Math.min(1, f) * 0.85).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(33 - rx, 0.2, 5.2, 0, Math.PI * 2);
       ctx.fill();
+      // Razor ice-blue sniper flash cross
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(Math.min(1, f) * 0.95).toFixed(2)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(31 - rx, 0.2);
+      ctx.lineTo(44 - rx, 0.2);
+      ctx.moveTo(34 - rx, -4.5);
+      ctx.lineTo(34 - rx, 4.8);
+      ctx.stroke();
     }
     ctx.restore();
   },
 
   /**
-   * Soviet Red Army Guards Submachine Gunner:
-   * - Aggressive Hip-Fire PPSh-41 with 71-round Circular Drum Magazine
-   * - Bespoke Drum-Swap Reload Animation!
+   * Soviet Red Army Guards Submachine Gunner (SSR):
+   * - Aggressive Urrah Hip-Fire PPSh-41 Spray (vibrating muzzle + flying brass shells!)
+   * - 3-Stage Tactical Drum-Swap Reload: Tilt up -> Drop empty drum -> Pull fresh drum from hip -> Slap & rack bolt!
    */
   drawSovietPpshWeapon(ctx, renderer, unit, pose) {
-    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const { shoulderX, shoulderY, dir, recoil, shootAnim, time } = pose;
     const isReloading = (unit.reloadTimer || 0) > 0 && (unit.reloadTime || 0) > 0;
     const reloadProg = isReloading ? 1 - unit.reloadTimer / unit.reloadTime : 0;
-    const aim = isReloading ? -0.22 : (unit.aimAngle || 0) * 0.65;
+    const sprayJitter = !isReloading && (unit.fireFlash || 0) > 0.01 ? Math.sin((time || 0) * 65) * 0.07 : 0;
+    const aim = isReloading ? -0.34 : (unit.aimAngle || 0) * 0.65 + sprayJitter;
     const rx = recoil * 2.6;
 
     ctx.save();
@@ -1645,19 +1749,41 @@ window.WWIIStick.SkinRenderer = {
     ctx.rotate(aim);
 
     // Padded olive arms
-    ctx.strokeStyle = '#6b6346';
+    ctx.strokeStyle = '#6f6549';
     ctx.lineWidth = 2.8;
     renderer.drawArmIK(ctx, 0, -2, 10 - rx, 1.8, 8.2, 8.2, 1);
 
-    // Right hand swaps the drum during reload!
+    // 3-Stage Tactical Drum Swap Reload Animation!
     let rHandX = 3 - rx;
     let rHandY = 2.5;
+    let drumDropX = 0;
     let drumDropY = 0;
+    let drumAlpha = 1;
     if (isReloading) {
-      const swap = Math.sin(reloadProg * Math.PI);
-      rHandX = 11 - rx;
-      rHandY = 3.5 + swap * 7.5;
-      drumDropY = swap * 8.5;
+      if (reloadProg < 0.35) {
+        // Stage 1: Detach & toss empty drum down-backward
+        const p = reloadProg / 0.35;
+        rHandX = 10.5 - rx - p * 3;
+        rHandY = 4 + p * 8;
+        drumDropX = -p * 4;
+        drumDropY = p * 12;
+        drumAlpha = 1 - p * 0.85;
+      } else if (reloadProg < 0.75) {
+        // Stage 2: Draw fresh drum from hip pouch & slap UP into receiver!
+        const p = (reloadProg - 0.35) / 0.4;
+        const ease = 1 - Math.pow(1 - p, 2);
+        rHandX = 1.5 + ease * 9.2 - rx;
+        rHandY = 12 - ease * 7.8;
+        drumDropX = (1 - ease) * -8;
+        drumDropY = (1 - ease) * 9.5;
+        drumAlpha = 1;
+      } else {
+        // Stage 3: Slap bolt handle back to chamber!
+        const p = (reloadProg - 0.75) / 0.25;
+        const pull = Math.sin(p * Math.PI);
+        rHandX = 8 - pull * 5 - rx;
+        rHandY = -1.5 - pull * 1.5;
+      }
     }
     renderer.drawArmIK(ctx, -1, -2, rHandX, rHandY, 8.0, 8.0, 1);
 
@@ -1729,8 +1855,10 @@ window.WWIIStick.SkinRenderer = {
     ctx.stroke();
 
     // Iconic Ribbed 71-Round Circular Drum Magazine seated flush under forward receiver!
-    const drumX = 10.6 - rx;
+    const drumX = 10.6 - rx + drumDropX;
     const drumY = 4.2 + drumDropY;
+    ctx.save();
+    ctx.globalAlpha = drumAlpha;
     ctx.fillStyle = '#1f242c';
     ctx.strokeStyle = '#0b0e12';
     ctx.lineWidth = 1.1;
@@ -1748,17 +1876,22 @@ window.WWIIStick.SkinRenderer = {
     ctx.beginPath();
     ctx.arc(drumX, drumY, 1.0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
-    // High-rate-of-fire PPSh muzzle blaze!
+    // High-rate-of-fire PPSh muzzle blaze + flying brass casings!
     if ((unit.fireFlash || 0) > 0.01 && !isReloading) {
       ctx.fillStyle = 'rgba(251, 146, 60, 0.94)';
       ctx.beginPath();
       ctx.moveTo(26.5 - rx, -0.4);
-      ctx.lineTo(38 - rx, -4.6);
-      ctx.lineTo(34 - rx, -0.4);
-      ctx.lineTo(38 - rx, 3.8);
+      ctx.lineTo(40 - rx, -5.2);
+      ctx.lineTo(35 - rx, -0.4);
+      ctx.lineTo(40 - rx, 4.2);
       ctx.closePath();
       ctx.fill();
+      // Ejecting golden brass shells arcing up-back from top ejection port!
+      const sh = ((time || 0) * 18) % 1;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(6 - rx - sh * 8, -3 - Math.sin(sh * Math.PI) * 9, 2.2, 1.0);
     }
     ctx.restore();
   },

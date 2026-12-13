@@ -3447,7 +3447,10 @@ class GameEngine {
           targetCrouch = activelyFiring ? 0.25 : 0.85;
         } else if (u.type === 'sniper' && !u.isMoving) {
           // Sniper kneels when stationary
-          targetCrouch = 0.9;
+          targetCrouch = u.skinId === 'white_death' ? 1.0 : 0.9;
+        } else if (u.skinId === 'ger_panzerschreck' && !u.isMoving && (u.shootAnim > 0.05 || u.attackTimer < 0.75)) {
+          // German Panzerschreck hunter drops to one knee behind the blast shield when firing!
+          targetCrouch = 0.92;
         } else if (u.suppressedTimer > 0) {
           // Hunched/ducked under heavy MG suppression
           targetCrouch = 0.6;
@@ -4411,6 +4414,7 @@ class GameEngine {
       u.boltAnim = 1.0;
       u.katanaDrawnTimer = 0; // Sheathe katana immediately when switching to Type 38 Arisaka rifle!
     } else if (u.skinId === 'white_death') {
+      u.boltAnim = 1.0;
       // Simo Hayha snow-packing technique: subtle snow mist puff instead of bright muzzle flash
       for (let k = 0; k < 4; k++) {
         s.particles.push({

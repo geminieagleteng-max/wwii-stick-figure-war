@@ -2604,6 +2604,7 @@ class GameUI {
     let _previewMelee = false;
     let _previewFlare = false;
     let _previewFireSweep = false;
+    let _previewAmbush = false;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2615,6 +2616,11 @@ class GameUI {
       } else if (skinId === 'soviet_ppsh' || skinId === 'uk_bren') {
         reloadTime = 1.0;
         reloadTimer = Math.max(0.01, 1 - cycle);
+      } else if (skinId === 'white_death') {
+        _previewAmbush = true;
+        shootAnim = cycle > 0.62 && cycle < 0.92 ? 1 - (cycle - 0.62) / 0.3 : 0;
+        fireFlash = cycle > 0.62 && cycle < 0.72 ? 0.04 : 0;
+        boltAnim = cycle >= 0.75 ? 1 - (cycle - 0.75) / 0.25 : 0;
       } else if (skinId === 'ger_officer') {
         _previewFlare = true;
         signalFlareAnim = Math.max(0.02, 1 - cycle);
@@ -2630,19 +2636,19 @@ class GameUI {
       }
     } else if (pose === 'shoot') {
       const cycle = (time * 1.35) % 1;
-      if (skinId === 'ija_elite') {
+      if (skinId === 'ija_elite' || skinId === 'white_death') {
         shootAnim = cycle < 0.25 ? 1 - cycle / 0.25 : 0;
-        fireFlash = cycle < 0.11 ? 0.12 : 0;
+        fireFlash = cycle < 0.11 ? (skinId === 'white_death' ? 0.035 : 0.12) : 0;
         boltAnim = cycle >= 0.32 && cycle < 0.85 ? 1 - (cycle - 0.32) / 0.53 : 0;
       } else if (skinId === 'soviet_ppsh') {
-        const subCycle = (time * 4.5) % 1;
+        const subCycle = (time * 5.2) % 1;
         shootAnim = subCycle < 0.5 ? 1 - subCycle / 0.5 : 0;
-        fireFlash = subCycle < 0.35 ? 0.12 : 0;
+        fireFlash = subCycle < 0.4 ? 0.12 : 0;
       } else if (unitId === 'rifleman' && vetSpec === 'bayonet_charge') {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       } else {
         shootAnim = cycle < 0.42 ? 1 - cycle / 0.42 : 0;
-        fireFlash = cycle < 0.14 ? (skinId === 'white_death' ? 0.03 : 0.12) : 0;
+        fireFlash = cycle < 0.14 ? 0.12 : 0;
       }
     }
     return {
@@ -2673,13 +2679,21 @@ class GameUI {
       signalFlareAnim,
       _previewFlare,
       _previewFireSweep,
+      _previewAmbush,
       boltAnim,
       _previewMelee,
       fireFlash,
       hitFlash: 0,
       reloadTimer,
       reloadTime,
-      crouchAmount: unitId === 'sniper' && !isMoving ? (skinId === 'white_death' ? 1.0 : 0.85) : 0,
+      crouchAmount:
+        skinId === 'ger_panzerschreck' && (pose === 'shoot' || pose === 'melee')
+          ? 0.92
+          : unitId === 'sniper' && !isMoving
+          ? skinId === 'white_death'
+            ? 1.0
+            : 0.85
+          : 0,
       peekAmount: 1,
       suppressedTimer: 0,
       burnTimer: 0,

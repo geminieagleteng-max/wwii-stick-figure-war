@@ -1341,9 +1341,9 @@ class GameEngine {
     this.state.endlessTrenchChoice = 1; // Default: Trench #2 (Center Line); Z=1, X=2, C=3 (Front Flag Trench!)
     // 3 Strategic Trenches aligned directly with the 3 flags — including the frontmost flag!
     this.state.trenches = [
-      { id: 0, x: 560, halfWidth: 60 },
-      { id: 1, x: 1100, halfWidth: 60 },
-      { id: 2, x: 1580, halfWidth: 60 },
+      { id: 0, x: 550, halfWidth: 62 },
+      { id: 1, x: 1090, halfWidth: 62 },
+      { id: 2, x: 1615, halfWidth: 62 },
     ];
     this.state.running = true;
     this.state.paused = false;
@@ -5446,9 +5446,10 @@ class GameEngine {
       u.type === 'bazooka' ||
       u.type === 'radio_op';
 
-    // Rear support units stay in the chosen trench OR 1 trench behind when defending Trench #2/#3
-    const targetT = isRear && choice > 0 ? trenches[choice - 1] : mainT;
-    return targetT.x + Math.max(-32, Math.min(32, (u.laneJitter || 0) * 0.72));
+    // All troops garrison the EXACT selected trench together so nobody sits out of range!
+    // (Ranged support stands slightly toward the rear lip of the same trench; frontline toward the front lip)
+    const lipOffset = isRear ? -18 : 14;
+    return mainT.x + lipOffset + Math.max(-22, Math.min(22, (u.laneJitter || 0) * 0.55));
   }
 
   checkWinLoss() {

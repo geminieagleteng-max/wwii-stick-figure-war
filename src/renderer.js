@@ -1760,11 +1760,15 @@ class BattlefieldRenderer {
       ctx.fill();
     }
 
-    // Apply Physiological Flag visual body deformation (tall / short / fat / thin / limp)
+    // Apply Physiological Flag visual body proportions uniformly (never squish head/weapon!)
+    let limbThickMult = 1;
+    let torsoBulk = 0;
     if (unit.physDef) {
-      const sx = unit.physDef.scaleX || 1;
       const sy = unit.physDef.scaleY || 1;
-      if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+      const sx = unit.physDef.scaleX || 1;
+      if (sy !== 1) ctx.scale(sy, sy);
+      limbThickMult = Math.max(0.75, Math.min(1.45, 0.55 + sx * 0.45));
+      if (sx > 1.15) torsoBulk = (sx - 1) * 9;
       if (unit.physDef.hasLimp && unit.isMoving) {
         ctx.rotate(Math.sin(runPhase) * 0.14);
       }
@@ -1772,7 +1776,7 @@ class BattlefieldRenderer {
 
     ctx.strokeStyle = blackCol;
     ctx.fillStyle = blackCol;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.2 * limbThickMult;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -1842,6 +1846,16 @@ class BattlefieldRenderer {
     ctx.moveTo(hipX, hipY);
     ctx.lineTo(shoulderX, shoulderY);
     ctx.stroke();
+
+    if (torsoBulk > 0.5) {
+      ctx.save();
+      ctx.translate((hipX + shoulderX) * 0.5, (hipY + shoulderY) * 0.5);
+      ctx.rotate(torsoLean);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.2 + torsoBulk, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Backpack / fuel tanks / medic field pack / specialization gear
     if (unit.type === 'engineer' || unit.type === 'bazooka' || unit.type === 'medic') {

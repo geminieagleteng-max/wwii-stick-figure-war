@@ -1247,16 +1247,22 @@ class GameEngine {
 
     const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
     let enemyBunkerBase = Math.round(level.enemyBunkerHp * 0.72 * diff.enemyMult);
-    if (vCfg.mode === 'capture_hold' || vCfg.mode === 'assassinate' || vCfg.mode === 'breakthrough') {
-      enemyBunkerBase = Math.round(enemyBunkerBase * 1.45);
-    } else if (vCfg.mode === 'survive_timer') {
-      enemyBunkerBase = 99999;
-      this.state.objectiveSurviveLeft = vCfg.targetSec || 75;
-      level.enemyIncomeMult *= 1.18;
-      this.state.enemyGold = 175;
+    if (vCfg.mode !== 'destroy_bunker') {
+      // Stages 1-4 (and 12-5/15-5 survival finales): NO enemy bunker! Victory is purely the mission objective!
+      this.state.enemyBunker.disabled = true;
+      this.state.enemyBunker.hp = 999999;
+      this.state.enemyBunker.maxHp = 999999;
+      if (vCfg.mode === 'survive_timer') {
+        this.state.objectiveSurviveLeft = vCfg.targetSec || 75;
+        this.state.stance = 'defend';
+        level.enemyIncomeMult *= 1.18;
+        this.state.enemyGold = 175;
+      }
+    } else {
+      this.state.enemyBunker.disabled = false;
+      this.state.enemyBunker.hp = enemyBunkerBase;
+      this.state.enemyBunker.maxHp = enemyBunkerBase;
     }
-    this.state.enemyBunker.hp = enemyBunkerBase;
-    this.state.enemyBunker.maxHp = enemyBunkerBase;
 
     // Spawn 1 starting engineer & rifleman for both sides so battle begins briskly
     this.spawnUnit('engineer', 'ally', cfg.ALLY_BUNKER_X + 70);
@@ -2048,12 +2054,12 @@ class GameEngine {
     } else {
       const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
       if (this.state.isEndless) {
-        // Exponential late-game Endless scaling so enemies keep pace with stacked Roguelike builds!
+        // Balanced smooth Endless scaling: challenging in late waves without sudden one-shot spikes!
         const w = this.state.endlessWave || 1;
-        const hpScale = w <= 10 ? 1 + (w - 1) * 0.085 : 1.765 * Math.pow(1.082, w - 10);
-        const dmgScale = w <= 10 ? 1 + (w - 1) * 0.06 : 1.54 * Math.pow(1.055, w - 10);
-        hpMult = 0.85 * hpScale * diff.enemyMult;
-        dmgMult = 0.85 * dmgScale * diff.enemyMult;
+        const hpScale = w <= 12 ? 1 + (w - 1) * 0.055 : 1.605 * Math.pow(1.045, w - 12);
+        const dmgScale = w <= 12 ? 1 + (w - 1) * 0.038 : 1.42 * Math.pow(1.032, w - 12);
+        hpMult = 0.82 * hpScale * diff.enemyMult;
+        dmgMult = 0.82 * dmgScale * diff.enemyMult;
       } else {
         // Asymmetric Horde Rule: enemies rely on 2x+ numbers, NOT inflated bullet-sponge stats!
         const lvlIdx = Math.max(0, (this.state.level.id || 1) - 1);
@@ -2448,14 +2454,14 @@ class GameEngine {
     const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
     const ew = s.endlessWave || 1;
     const bossHpScale = s.isEndless
-      ? ew <= 10
-        ? 1 + Math.max(0, ew - 5) * 0.1
-        : 1.5 * Math.pow(1.085, ew - 10)
+      ? ew <= 12
+        ? 1 + Math.max(0, ew - 5) * 0.065
+        : 1.455 * Math.pow(1.048, ew - 12)
       : 1;
     const bossDmgScale = s.isEndless
-      ? ew <= 10
-        ? 1 + Math.max(0, ew - 5) * 0.07
-        : 1.35 * Math.pow(1.055, ew - 10)
+      ? ew <= 12
+        ? 1 + Math.max(0, ew - 5) * 0.045
+        : 1.315 * Math.pow(1.03, ew - 12)
       : 1;
     const hpVal = Math.round(bossDef.hp * diff.enemyMult * bossHpScale);
     const dmgVal = bossDef.damage * diff.enemyMult * bossDmgScale;
@@ -2574,7 +2580,7 @@ class GameEngine {
     this.updateSupportEffects(dt);
     this.updateMines(dt);
     this.updateBunkerTurret(s.allyBunker, 'ally', dt);
-    if (!s.isEndless) this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
+    if (!s.isEndless && !s.enemyBunker.disabled) this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
@@ -2586,6 +2592,7 @@ class GameEngine {
   spawnHvtTarget(idx) {
     const s = this.state;
     const cfg = window.WWIIStick.CONFIG;
+    const diff = window.WWIIStick.DIFFICULTIES[this.saveData.difficulty] || window.WWIIStick.DIFFICULTIES.normal;
     const lvlId = (s.level && s.level.id) || 1;
     const allowed = (s.level && s.level.allowedUnits) || ['rifleman'];
     const useTank = idx === 2 && allowed.includes('tank');
@@ -2593,18 +2600,29 @@ class GameEngine {
     const u = this.spawnUnit(hvtType, 'enemy', cfg.ENEMY_BUNKER_X - 85);
     u.isHvt = true;
     u.hvtIndex = idx;
-    const hvtHp = useTank ? Math.round(640 + lvlId * 36) : Math.round(360 + lvlId * 26);
+    // Mini-Boss HVT durability (3x+ tankier, armored & knockback-immune!)
+    const hvtHp = useTank
+      ? Math.round((1850 + lvlId * 180) * diff.enemyMult)
+      : Math.round((1250 + lvlId * 140) * diff.enemyMult);
     u.hp = hvtHp;
     u.maxHp = hvtHp;
-    u.damage *= 1.15;
-    // Spawn 3 bodyguard escorts so the HVT cannot be cheesed solo!
-    for (let k = 0; k < 3; k++) {
-      this.spawnUnit(k === 0 && allowed.includes('assault') ? 'assault' : 'rifleman', 'enemy', cfg.ENEMY_BUNKER_X - 115 - k * 24);
+    u.damage *= 1.25;
+    u.armor = Math.max(u.armor || 0, useTank ? 0.35 : 0.3);
+    u.immuneKnockback = true;
+    // Full 5-unit bodyguard escort (including enemy medic/assault!)
+    for (let k = 0; k < 5; k++) {
+      const escType =
+        k === 0 && allowed.includes('medic')
+          ? 'medic'
+          : k <= 2 && allowed.includes('assault')
+          ? 'assault'
+          : 'rifleman';
+      this.spawnUnit(escType, 'enemy', cfg.ENEMY_BUNKER_X - 105 - k * 22);
     }
     s.objectiveHvtSpawned++;
     this.sound.playWhistle();
     this.sendTelegram(
-      `🎯 高價值目標 #${idx}（${useTank ? '敵軍王牌指揮戰車' : '敵軍前線指揮官'}）已率護衛隊進場！全軍鎖定紅標斬首！`,
+      `🎯 王牌小頭目 #${idx}（${useTank ? '敵軍王牌重戰車' : '敵軍前線砲兵旅長'}・${hvtHp} HP）率領 5 人護衛隊進場！全軍集中火力斬首！`,
       true,
       '戰場情報官'
     );
@@ -2777,8 +2795,8 @@ class GameEngine {
         s.endlessWave++;
         s.waveTimer = 32;
         lvl.name = `無盡生存防線 • 第 ${s.endlessWave} 波`;
-        lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.22 + (s.endlessWave > 10 ? Math.pow(s.endlessWave - 10, 1.25) * 0.12 : 0);
-        lvl.aiInterval = Math.max(0.55, 2.6 - (s.endlessWave - 1) * 0.12);
+        lvl.enemyIncomeMult = 1.0 + (s.endlessWave - 1) * 0.14 + (s.endlessWave > 12 ? (s.endlessWave - 12) * 0.06 : 0);
+        lvl.aiInterval = Math.max(0.85, 2.7 - (s.endlessWave - 1) * 0.08);
         if (s.endlessWave === 2) lvl.allowedUnits.push('sniper', 'mg', 'medic');
         else if (s.endlessWave === 3) lvl.allowedUnits.push('flamethrower', 'bazooka');
         else if (s.endlessWave === 4) lvl.allowedUnits.push('mortar', 'officer', 'tank');
@@ -2789,13 +2807,13 @@ class GameEngine {
           this.persistSave();
           this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波來襲！堅守獎勵 +1 軍備點數！`);
         } else {
-          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波敵軍攻勢大幅增強！`);
+          this.onStateChange('toast', `🌊 第 ${s.endlessWave} 波敵軍攻勢增強！`);
         }
 
-        // Endless Mode Boss every 5 waves (Multi-Boss surges from Wave 15+!)
+        // Endless Mode Boss every 5 waves (2 Bosses at Wave 20+, 3 Bosses at Wave 40+)
         if (s.endlessWave % 5 === 0) {
           const bossCycle = ['tiger_boss', 'flamer_boss', 'maus_boss'];
-          const bossCount = s.endlessWave >= 30 ? 3 : s.endlessWave >= 15 ? 2 : 1;
+          const bossCount = s.endlessWave >= 40 ? 3 : s.endlessWave >= 20 ? 2 : 1;
           for (let b = 0; b < bossCount; b++) {
             const pickBoss = bossCycle[(Math.floor(s.endlessWave / 5) - 1 + b) % bossCycle.length];
             this.spawnBoss(pickBoss);
@@ -3047,13 +3065,13 @@ class GameEngine {
       }
     }
 
-    // 2. Coordinated Enemy Assault Wave Formations (Scales dynamically in late-game Endless!)
+    // 2. Coordinated Enemy Assault Wave Formations (Balanced scaling in late-game Endless!)
     const enemyCap = s.isEndless
-      ? Math.min(62, 26 + Math.floor((s.endlessWave || 1) * 0.75))
+      ? Math.min(46, 26 + Math.floor((s.endlessWave || 1) * 0.45))
       : cfg.ENEMY_POP_CAP || 26;
     s.aiWaveTimer = (s.aiWaveTimer || 20) - dt;
     if (s.aiWaveTimer <= 0 && enemyPop <= enemyCap - 4) {
-      s.aiWaveTimer = (s.isEndless ? Math.max(9, 19 - (s.endlessWave || 1) * 0.25) : 21 + Math.random() * 6) * diff.aiIntervalMult;
+      s.aiWaveTimer = (s.isEndless ? Math.max(13, 21 - (s.endlessWave || 1) * 0.16) : 21 + Math.random() * 6) * diff.aiIntervalMult;
       const templates = [
         { name: '步兵人海突擊營', units: ['conscript', 'rifleman', 'rifleman', 'rifleman', 'assault'] },
         { name: '塹壕壓制聯隊', units: ['mg', 'rifleman', 'rifleman', 'conscript', 'sniper'] },
@@ -3844,7 +3862,7 @@ class GameEngine {
         }
       }
 
-      if (!(s.isEndless && u.faction === 'ally')) {
+      if (!((s.isEndless || s.enemyBunker.disabled) && u.faction === 'ally')) {
         const bunkerDist = Math.abs(enemyBunker.x - u.x) - 48;
         if (bunkerDist < targetDist) {
           targetDist = bunkerDist;
@@ -5479,7 +5497,7 @@ class GameEngine {
         return;
       }
     }
-    if (s.enemyBunker.hp <= 0) {
+    if (!s.enemyBunker.disabled && s.enemyBunker.hp <= 0) {
       this.finishBattle(true);
     }
   }
@@ -5658,7 +5676,7 @@ class GameEngine {
     }
 
     // In Defend stance, clicking battlefield sets custom defense rally point
-    if (this.state.stance === 'defend') {
+    if (this.state.stance === 'defend' && !this.state.isEndless) {
       const clampedX = Math.max(200, Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 200, wx));
       this.state.defendX = clampedX;
       this.sound.playClick();

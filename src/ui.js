@@ -3556,6 +3556,15 @@ class GameUI {
       const wavePct = Math.max(0, Math.min(100, ((32 - (s.waveTimer || 0)) / 32) * 100));
       this.el.enemyHpFill.style.width = `${wavePct}%`;
       if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.remove('hp-critical');
+    } else if (s.enemyBunker && s.enemyBunker.disabled) {
+      const vCfg = s.victoryCfg || {};
+      const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
+      if (labelEl && labelEl.firstChild) {
+        labelEl.firstChild.textContent = `${vCfg.icon || '🎯'} 任務目標 `;
+      }
+      this.el.enemyHpText.textContent = vCfg.badge || '進行中';
+      this.el.enemyHpFill.style.width = this.el.hudObjectiveFill ? this.el.hudObjectiveFill.style.width : '0%';
+      if (this.el.enemyHpFill.parentElement) this.el.enemyHpFill.parentElement.classList.remove('hp-critical');
     } else {
       const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
       if (labelEl && labelEl.firstChild) {
@@ -3720,8 +3729,9 @@ class GameUI {
   onEngineEvent(event, payload) {
     if (event === 'level_start') {
       const isEnd = !!(payload && payload.isEndless);
+      const isSurvive = !isEnd && payload && payload.victoryMode === 'survive_timer';
       this.updateStanceButtonLabels(isEnd);
-      this.setStanceUI(isEnd ? 'attack' : 'attack'); // Endless 'attack'(X) = Trench #2 default!
+      this.setStanceUI(isEnd ? 'attack' : isSurvive ? 'defend' : 'attack');
       this.el.controlBanner.classList.add('hidden');
       if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
       this.renderRogueHudBar(payload.rogueRelics || []);

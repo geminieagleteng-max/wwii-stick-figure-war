@@ -2596,11 +2596,13 @@ class GameUI {
     let bayonetAnim = 0;
     let katanaSlashAnim = 0;
     let katanaComboStep = 0;
+    let signalFlareAnim = 0;
     let boltAnim = 0;
     let fireFlash = 0;
     let reloadTimer = 0;
     let reloadTime = 0;
     let _previewMelee = false;
+    let _previewFlare = false;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2609,9 +2611,12 @@ class GameUI {
         _previewMelee = true;
         katanaComboStep = Math.floor(beat) % 3;
         katanaSlashAnim = cycle < 0.62 ? 1 - cycle / 0.62 : 0;
-      } else if (skinId === 'soviet_ppsh') {
+      } else if (skinId === 'soviet_ppsh' || skinId === 'uk_bren') {
         reloadTime = 1.0;
         reloadTimer = Math.max(0.01, 1 - cycle);
+      } else if (skinId === 'ger_officer') {
+        _previewFlare = true;
+        signalFlareAnim = Math.max(0.02, 1 - cycle);
       } else {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       }
@@ -2657,6 +2662,8 @@ class GameUI {
       katanaSlashAnim,
       katanaComboStep,
       katanaDrawnTimer: _previewMelee ? 1 : 0,
+      signalFlareAnim,
+      _previewFlare,
       boltAnim,
       _previewMelee,
       fireFlash,
@@ -3235,20 +3242,22 @@ class GameUI {
     if (this.el.skinCollectionCount) this.el.skinCollectionCount.textContent = unlocked.length;
     if (this.el.skinTotalCount) this.el.skinTotalCount.textContent = skins.length;
 
+    const tierNames = { R: '常規', SR: '稀有', SSR: '珍藏' };
     grid.innerHTML = '';
     for (const sk of skins) {
       const owned = unlocked.includes(sk.id);
       const uDef = window.WWIIStick.UNIT_TYPES[sk.unitId];
       const equipped = this.engine.getEquippedSkin(sk.unitId) === sk.id;
+      const rKey = sk.rarity || 'R';
       const card = document.createElement('div');
-      card.className = `skin-showcase-card ${owned ? '' : 'is-locked'}`;
+      card.className = `skin-showcase-card rarity-${rKey} ${owned ? '' : 'is-locked'}`;
       const tagsHtml = (sk.tags || []).map((t) => `<span>${t}</span>`).join('');
       card.innerHTML = `
         <div class="skin-sc-top">
-          <span class="skin-sc-badge">${sk.rarity} 典藏 • ${uDef ? uDef.name : sk.unitId}</span>
+          <span class="skin-sc-badge rarity-${rKey}">${tierNames[rKey] || rKey} ${rKey} • ${uDef ? uDef.name : sk.unitId}</span>
           <span class="skin-sc-status">${equipped ? '✦ 裝備中' : owned ? '✓ 已解鎖（可至老兵營換裝）' : '🔒 抽獎限定'}</span>
         </div>
-        <div class="skin-sc-title">${sk.icon} ${sk.name}</div>
+        <div class="skin-sc-title" style="color:${sk.color || '#fef08a'};">${sk.icon} ${sk.name}</div>
         <div class="skin-sc-sub">${sk.subtitle}</div>
         <p class="skin-sc-desc">${sk.desc}</p>
         <div class="skin-sc-tags">${tagsHtml}</div>

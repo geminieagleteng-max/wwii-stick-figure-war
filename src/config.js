@@ -2179,8 +2179,42 @@ window.WWIIStick.UNIT_SKINS = {
     icon: '⭐',
     rarity: 'SSR',
     color: '#facc15',
-    desc: '【獨立波波沙掃射動畫】紅星毛皮雷鋒帽（Ushanka）、絎縫厚棉襖與備用圓彈鼓。衝鋒採腰際連發掃射高頻噴火，換彈演出「拆下 71 發圓彈鼓 ➔ 拍上新彈鼓」專屬動作！',
+    desc: '【珍藏・全獨立動畫】深黑毛皮五角星雷鋒帽（Ushanka）、絎縫厚棉襖與備用圓彈鼓。衝鋒採腰際連發掃射高頻噴火，換彈演出「拆下 71 發圓彈鼓 ➔ 拍上新彈鼓」專屬動作！',
     tags: ['PPSh-41 圓彈鼓', '腰際掃射動作', '拆裝彈鼓換彈'],
+  },
+  // === Batch 1: Normandy & European Elite ===
+  us_101st: {
+    id: 'us_101st',
+    unitId: 'rifleman',
+    name: '美軍 101 空降師「嘯鷹」',
+    subtitle: '諾曼第空降精銳 • M42 跳傘服 × 黑桃 A 鋼盔',
+    icon: '🦅',
+    rarity: 'R',
+    color: '#60a5fa',
+    desc: '【常規・細緻歷史外觀】M1 網罩鋼盔（側面黑桃 A 徽章）、M42 卡其多口袋跳傘服、斜背子彈帶與高筒傘兵靴，搭配核桃木帆布背帶 M1 加蘭德步槍。',
+    tags: ['黑桃 A 網罩鋼盔', 'M42 傘兵服', '精細加蘭德'],
+  },
+  uk_bren: {
+    id: 'uk_bren',
+    unitId: 'mg',
+    name: '英軍布倫輕機槍手',
+    subtitle: '大英國協前線火力 • Mk.II 飛碟盔 × 上置彈匣',
+    icon: '🇬🇧',
+    rarity: 'SR',
+    color: '#a855f7',
+    desc: '【稀有・招牌動作改動】標誌性 Mk.II 飛碟型布洛迪鋼盔、英軍卡其野戰夾克與雙聯彈匣袋。裝備正上方插匣的經典 Bren 布倫輕機槍，換彈演出「正上方拔出 ➔ 拍入弧形彈匣」專屬動作！',
+    tags: ['飛碟型布洛迪盔', '布倫上置弧形彈匣', '上方換彈動作'],
+  },
+  ger_officer: {
+    id: 'ger_officer',
+    unitId: 'officer',
+    name: '德軍裝甲榴彈兵長官',
+    subtitle: '歐陸裝甲師指揮官 • 長皮風衣 × 魯格 P08 × 信號槍',
+    icon: '🎖️',
+    rarity: 'SSR',
+    color: '#facc15',
+    desc: '【珍藏・全獨立動畫】高頂大簷軍官帽、物理飄擺原野灰長款皮革風衣、領口鐵十字勳章與雙筒望遠鏡。單手背身威嚴行軍、橫舉魯格 P08 肘節手槍點射，鼓舞時朝天發射金色空爆信號彈！',
+    tags: ['物理長風衣大簷帽', '魯格 P08 肘節跳動', '朝天金色信號彈'],
   },
 };
 
@@ -2189,6 +2223,14 @@ window.WWIIStick.SKIN_GACHA_CONFIG = {
   multiCost: 13,
   multiCount: 5,
   pityThreshold: 15, // 15-pull hard pity guarantees an unowned SSR skin!
-  skinBaseRate: 0.12, // 12% base chance per pull for a Collectible Skin
-  dupRefundMedals: 8,
+  rates: {
+    SSR: 0.08, // 8% 珍藏 (Gold)
+    SR: 0.16,  // 16% 稀有 (Purple)
+    R: 0.42,   // 42% 常規 (Blue)
+  },
+  dupRefund: {
+    SSR: 8,
+    SR: 4,
+    R: 2,
+  },
 };

@@ -9,7 +9,14 @@ window.WWIIStick.SkinRenderer = {
    * Returns true if the skin replaces the default helmet/headgear.
    */
   replacesHelmet(skinId) {
-    return skinId === 'ija_elite' || skinId === 'white_death' || skinId === 'soviet_ppsh';
+    return (
+      skinId === 'ija_elite' ||
+      skinId === 'white_death' ||
+      skinId === 'soviet_ppsh' ||
+      skinId === 'us_101st' ||
+      skinId === 'uk_bren' ||
+      skinId === 'ger_officer'
+    );
   },
 
   /**
@@ -19,7 +26,6 @@ window.WWIIStick.SkinRenderer = {
   drawUniformOverlay(ctx, unit, pose) {
     const skinId = unit.skinId;
     if (!skinId) return;
-    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, isMoving, runPhase } = pose;
 
     ctx.save();
     ctx.lineCap = 'round';
@@ -31,6 +37,12 @@ window.WWIIStick.SkinRenderer = {
       this.drawWhiteDeathUniform(ctx, unit, pose);
     } else if (skinId === 'soviet_ppsh') {
       this.drawSovietPpshUniform(ctx, unit, pose);
+    } else if (skinId === 'us_101st') {
+      this.drawUs101stUniform(ctx, unit, pose);
+    } else if (skinId === 'uk_bren') {
+      this.drawUkBrenUniform(ctx, unit, pose);
+    } else if (skinId === 'ger_officer') {
+      this.drawGerOfficerUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -385,7 +397,525 @@ window.WWIIStick.SkinRenderer = {
       this.drawSovietPpshWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'us_101st') {
+      this.drawUs101stWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'uk_bren') {
+      this.drawUkBrenWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'ger_officer') {
+      this.drawGerOfficerWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 1: US 101ST AIRBORNE (R), UK BREN GUNNER (SR), GERMAN OFFICER (SSR)
+  // =========================================================================
+
+  /**
+   * 1. [Common R] US 101st Airborne "Screaming Eagles" (Rifleman)
+   * M42 Khaki Jump Jacket, Netted M1 Helmet with Ace of Spades, Jump Boots, Detailed Garand
+   */
+  drawUs101stUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, isMoving, runPhase } = pose;
+
+    // 1. M42 Khaki-Olive Paratrooper Multi-Pocket Jump Jacket (M42 傘兵跳傘服)
+    ctx.fillStyle = '#8b8362';
+    ctx.strokeStyle = '#3f3b2a';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.4, shoulderY - 1, 8.8, hipY - shoulderY + 5.8, 2.0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Slanted chest pockets & shoulder reinforcement straps (傘兵斜口袋＋背帶)
+    ctx.strokeStyle = '#57513a';
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(shoulderX + dir * 0.5 - 1.5, shoulderY + 2, 3.0, 3.2);
+    ctx.strokeStyle = '#6c6348';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - dir * 2.5, shoulderY - 0.5);
+    ctx.lineTo(hipX + dir * 2.5, hipY + 1);
+    ctx.stroke();
+
+    // Waist web belt + cargo leg pockets + Corcoran brown leather jump boots
+    ctx.strokeStyle = '#5c533c';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.5, hipY + 0.5);
+    ctx.lineTo(hipX + 4.5, hipY + 0.5);
+    ctx.stroke();
+
+    // Brown leather Corcoran jump boots on ankles
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.35 : -0.35;
+      const fx = hipX + dir * (isMoving ? swing * 10 : ph === 0 ? 5 : -4);
+      const fy = Math.min(-0.5, hipY + 15.5);
+      ctx.strokeStyle = '#5c3419';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.5, fy - 4.2);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    // 2. Iconic M1 Steel Helmet with Camo Netting & White Ace of Spades (黑桃 A 網罩鋼盔)
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.fillStyle = '#4c573c';
+    ctx.strokeStyle = '#1f2418';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 6.5, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(dir * 7.2, -0.2);
+    ctx.lineTo(-dir * 7.2, -0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cross-hatched helmet net mesh
+    ctx.strokeStyle = 'rgba(28, 32, 22, 0.52)';
+    ctx.lineWidth = 0.65;
+    for (const nx of [-3.5, 0, 3.5]) {
+      ctx.beginPath();
+      ctx.moveTo(nx, -7.2);
+      ctx.lineTo(nx + dir * 1.4, -0.6);
+      ctx.stroke();
+    }
+
+    // Crisp White Ace of Spades 506th PIR insignia on helmet side!
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(dir * 1.5, -3.5, 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(dir * 1.5 - 0.5, -2.5, 1.0, 1.3);
+    ctx.restore();
+  },
+
+  drawUs101stWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = unit.aimAngle || 0;
+    const rx = recoil * 3.5;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    ctx.strokeStyle = '#8b8362';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, 0, 0, 12 - rx, 2.5, 8.5, 8.5, 1);
+    renderer.drawArmIK(ctx, -1, 0.5, 4 - rx, 3.4, 8.2, 8.2, 1);
+
+    // Detailed Walnut M1 Garand with Tan Canvas Sling (核桃木加蘭德＋帆布背帶)
+    ctx.strokeStyle = '#7c431f';
+    ctx.lineWidth = 3.1;
+    ctx.beginPath();
+    ctx.moveTo(-4.5 - rx, 3.8);
+    ctx.lineTo(4.5 - rx, 1.4);
+    ctx.lineTo(18.5 - rx, 1.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(5 - rx, 0.2);
+    ctx.lineTo(26 - rx, 0.2);
+    ctx.stroke();
+    // Tan canvas sling hanging beneath forend
+    ctx.strokeStyle = '#b49f73';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-1 - rx, 3.5);
+    ctx.quadraticCurveTo(8 - rx, 6.8, 17 - rx, 2.2);
+    ctx.stroke();
+
+    if ((unit.fireFlash || 0) > 0.01) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(26 - rx, 0.2);
+      ctx.lineTo(36 - rx, -3.5);
+      ctx.lineTo(33 - rx, 0.2);
+      ctx.lineTo(36 - rx, 4.0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 2. [Rare SR] British Bren Gunner (MG)
+   * Iconic Mk.II Brodie "Saucer" Helmet, Battledress Wool Tunic, Top-Fed Bren LMG + Top Reload Animation!
+   */
+  drawUkBrenUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. British P37 Khaki Wool Battledress Blouse (英軍卡其羊毛野戰夾克)
+    ctx.fillStyle = '#7e704c';
+    ctx.strokeStyle = '#3a3320';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.roundRect(shoulderX - 4.6, shoulderY - 1, 9.2, hipY - shoulderY + 5.2, 1.8);
+    ctx.fill();
+    ctx.stroke();
+
+    // P37 Webbing X-Straps & Twin Vertical Bren Ammo Pouches (雙聯布倫彈匣袋)
+    ctx.strokeStyle = '#a3956e';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 2.6, shoulderY - 0.5);
+    ctx.lineTo(hipX - 2.2, hipY + 0.5);
+    ctx.moveTo(shoulderX + 2.6, shoulderY - 0.5);
+    ctx.lineTo(hipX + 2.2, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#92845d';
+    ctx.strokeStyle = '#403824';
+    ctx.lineWidth = 0.8;
+    ctx.fillRect(hipX + dir * 1.6 - 2, hipY - 3.6, 4.2, 4.2);
+    ctx.strokeRect(hipX + dir * 1.6 - 2, hipY - 3.6, 4.2, 4.2);
+
+    // 2. Iconic Mk.II Brodie "Saucer" Steel Helmet (飛碟型布洛迪鋼盔 — 超寬平沿!)
+    ctx.save();
+    ctx.translate(headX, headY);
+    // Low shallow dome
+    ctx.fillStyle = '#59553e';
+    ctx.strokeStyle = '#242218';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -3.2, 5.8, 3.4, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Signature wide flat saucer brim!
+    ctx.fillStyle = '#6b664b';
+    ctx.beginPath();
+    ctx.ellipse(0, -2.5, 9.8, 2.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle crown highlight
+    ctx.strokeStyle = 'rgba(235, 230, 195, 0.35)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-3.2, -5.2);
+    ctx.lineTo(3.2, -5.2);
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  drawUkBrenWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const isReloading = (unit.reloadTimer || 0) > 0 && (unit.reloadTime || 0) > 0;
+    const reloadProg = isReloading ? 1 - unit.reloadTimer / unit.reloadTime : 0;
+    const aim = isReloading ? -0.15 : (unit.aimAngle || 0) * 0.65;
+    const rx = recoil * 2.8;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 3.2);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Support arm
+    ctx.strokeStyle = '#7e704c';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, 0, -1.5, 11 - rx, 2.0, 8.5, 8.5, 1);
+
+    // Signature SR Animation: Right hand reaches OVER TOP to pull & slap the top-mounted Bren curved magazine!
+    let rHandX = 3.5 - rx;
+    let rHandY = 2.6;
+    let magLiftY = 0;
+    if (isReloading) {
+      const lift = Math.sin(reloadProg * Math.PI);
+      rHandX = 11.5 - rx;
+      rHandY = -5.5 - lift * 8.5;
+      magLiftY = -lift * 9.5;
+    }
+    renderer.drawArmIK(ctx, -1, -1.5, rHandX, rHandY, 8.4, 8.4, 1);
+
+    // Bren LMG Wooden Buttstock
+    ctx.fillStyle = '#7a421d';
+    ctx.strokeStyle = '#381c0a';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-6 - rx, 4.6);
+    ctx.lineTo(-6 - rx, 0.6);
+    ctx.lineTo(4 - rx, -0.4);
+    ctx.lineTo(4 - rx, 2.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Heavy Square Bren Receiver + Barrel + Conical Flash Hider + Front Bipod
+    ctx.fillStyle = '#272c33';
+    ctx.strokeStyle = '#0e1114';
+    ctx.lineWidth = 0.9;
+    ctx.fillRect(3.5 - rx, -1.8, 12, 4.0);
+    ctx.strokeRect(3.5 - rx, -1.8, 12, 4.0);
+    // Barrel & gas cylinder
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(15.5 - rx, -0.6);
+    ctx.lineTo(29.5 - rx, -0.6);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(15.5 - rx, 1.4);
+    ctx.lineTo(24.5 - rx, 1.4);
+    ctx.stroke();
+    // Conical flash hider
+    ctx.fillStyle = '#374151';
+    ctx.beginPath();
+    ctx.moveTo(28.5 - rx, -1.5);
+    ctx.lineTo(32 - rx, -2.4);
+    ctx.lineTo(32 - rx, 1.2);
+    ctx.lineTo(28.5 - rx, 0.3);
+    ctx.closePath();
+    ctx.fill();
+    // Folded/deployed front bipod
+    ctx.strokeStyle = '#4b5563';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(23 - rx, 1.5);
+    ctx.lineTo(26 - rx, 7.2);
+    ctx.moveTo(23 - rx, 1.5);
+    ctx.lineTo(20 - rx, 7.2);
+    ctx.stroke();
+
+    // SIGNATURE TOP-MOUNTED CURVED BREN MAGAZINE (正上方垂直弧形彈匣 — 換彈時往上拔出拍入!)
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(10.5 - rx, -1.8 + magLiftY);
+    ctx.quadraticCurveTo(10.8 - rx, -7.5 + magLiftY, 13.8 - rx, -11.5 + magLiftY);
+    ctx.stroke();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(10.5 - rx, -2.2 + magLiftY);
+    ctx.quadraticCurveTo(10.8 - rx, -7.5 + magLiftY, 13.6 - rx, -11.2 + magLiftY);
+    ctx.stroke();
+
+    if ((unit.fireFlash || 0) > 0.01 && !isReloading) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(32 - rx, -0.6);
+      ctx.lineTo(43 - rx, -4.6);
+      ctx.lineTo(39 - rx, -0.6);
+      ctx.lineTo(43 - rx, 3.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 3. [Collector SSR] German Panzergrenadier Officer (Officer)
+   * Tall Peaked Visor Cap, Flowing Field-Grey Leather Greatcoat, Iron Cross, Luger P08 + Skyward Golden Signal Flare!
+   */
+  drawGerOfficerUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, isMoving, runPhase } = pose;
+    const coatFlow = Math.sin(time * (isMoving ? 9 : 2.6) + (unit.animSeed || 0)) * (isMoving ? 3.8 : 1.4);
+
+    // 1. Flowing Field-Grey Long Leather Greatcoat (原野灰長款皮革風衣＋物理飄擺下擺)
+    ctx.fillStyle = '#4b5552';
+    ctx.strokeStyle = '#1f2523';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - dir * 4.5, shoulderY - 1.5);
+    ctx.lineTo(shoulderX + dir * 4.5, shoulderY - 1.5);
+    ctx.lineTo(hipX + dir * 5.2, hipY + 9.5);
+    ctx.quadraticCurveTo(hipX - dir * 1, hipY + 11.5, hipX - dir * (9.5 + coatFlow), hipY + 10.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Double-breasted silver buttons & dark lapels (雙排銀扣＋翻領)
+    ctx.fillStyle = '#cbd5e1';
+    for (const by of [shoulderY + 2, shoulderY + 6, shoulderY + 10]) {
+      ctx.beginPath();
+      ctx.arc(shoulderX + dir * 2.0, by, 0.75, 0, Math.PI * 2);
+      ctx.arc(shoulderX - dir * 0.4, by, 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Knight's Iron Cross at collar (領口黑銀鐵十字勳章)
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 0.7;
+    ctx.fillRect(shoulderX + dir * 0.8 - 1.5, shoulderY - 1.2, 3.0, 3.0);
+    ctx.strokeRect(shoulderX + dir * 0.8 - 1.5, shoulderY - 1.2, 3.0, 3.0);
+
+    // Black leather officer belt & silver buckle + slung field binoculars
+    ctx.strokeStyle = '#141414';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 4.8, hipY + 0.5);
+    ctx.lineTo(hipX + 4.8, hipY + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(hipX + dir * 1.5 - 1.2, hipY - 0.8, 2.4, 2.4);
+
+    // High-gloss black officer jackboots (高筒亮黑馬靴)
+    for (const ph of [0, Math.PI]) {
+      const swing = isMoving ? Math.sin(runPhase + ph) : ph === 0 ? 0.3 : -0.3;
+      const fx = hipX + dir * (isMoving ? swing * 9.5 : ph === 0 ? 4.5 : -3.8);
+      const fy = Math.min(-0.5, hipY + 15.8);
+      ctx.strokeStyle = '#0f1012';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(fx - dir * 0.4, fy - 6.5);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+    }
+
+    // 2. Tall Saddle-Form Officer Peaked Visor Cap (高頂馬鞍大簷軍官帽＋銀色帽繩＋老鷹帽徽)
+    ctx.save();
+    ctx.translate(headX, headY);
+    // High peaked field-grey crown
+    ctx.fillStyle = '#4b5552';
+    ctx.strokeStyle = '#181c1b';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(-6.2, -2.5);
+    ctx.lineTo(-7.2, -6.5);
+    ctx.quadraticCurveTo(0, -9.2, dir * 7.8, -7.2);
+    ctx.lineTo(dir * 5.8, -2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Dark green cap band + silver chin cord
+    ctx.fillStyle = '#1e2b25';
+    ctx.fillRect(-5.8, -4.0, 11.6, 2.0);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -2.3);
+    ctx.lineTo(dir * 5.5, -2.3);
+    ctx.stroke();
+    // Glossy black visor peak
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.moveTo(dir * 1, -2.2);
+    ctx.lineTo(dir * 9.5, -1.0);
+    ctx.lineTo(dir * 4.5, -0.4);
+    ctx.closePath();
+    ctx.fill();
+    // Silver eagle insignia & wreath cockade
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(dir * 2.2 - 1.8, -6.5, 3.6, 1.2);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(dir * 2.2, -3.2, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawGerOfficerWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, hipX, hipY, dir, recoil, shootAnim } = pose;
+    const flareAnim = unit.signalFlareAnim || 0;
+    const isFlare = flareAnim > 0.02 || unit._previewFlare;
+
+    // Signature SSR Pose: Left hand dignified behind back! (單手背於身後威嚴姿態)
+    ctx.strokeStyle = '#3f4744';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, shoulderX - dir * 1.5, shoulderY + 1, hipX - dir * 4.5, hipY + 1.5, 8.2, 8.2, -dir);
+
+    if (isFlare) {
+      // Skyward Golden Signal Flare Pistol Animation! (朝天發射金色空爆信號彈!)
+      const prog = flareAnim > 0 ? 1 - flareAnim : 0.4;
+      const handX = shoulderX + dir * 7;
+      const handY = shoulderY - 12;
+      ctx.strokeStyle = '#4b5552';
+      ctx.lineWidth = 2.6;
+      renderer.drawArmIK(ctx, shoulderX + dir * 0.5, shoulderY, handX, handY, 8.8, 8.8, dir);
+
+      ctx.save();
+      ctx.translate(handX, handY);
+      ctx.scale(dir, 1);
+      ctx.rotate(-1.25);
+      // Brass & steel Leuchtpistole flare gun
+      ctx.fillStyle = '#374151';
+      ctx.fillRect(0, -2, 11, 3.6);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-3, 1, 4, 5);
+      ctx.restore();
+
+      // Rising golden signal flare orb & starburst in sky!
+      const rise = prog * 34;
+      const fx = handX + dir * (4 + prog * 6);
+      const fy = handY - 8 - rise;
+      ctx.save();
+      const glow = ctx.createRadialGradient(fx, fy, 1, fx, fy, 11);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+      glow.addColorStop(0.35, 'rgba(250, 204, 21, 0.9)');
+      glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
+      ctx.fill();
+      // Trail sparks
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(handX + dir * 3, handY - 6);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // Extended One-Handed Luger P08 Toggle-Lock Pistol Shot! (橫舉魯格 P08 肘節跳動點射)
+    const aim = (unit.aimAngle || 0) * 0.85;
+    const rx = recoil * 2.4;
+    const togglePop = shootAnim > 0.25 ? Math.sin(shootAnim * Math.PI) * 3.0 : 0;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    ctx.strokeStyle = '#4b5552';
+    ctx.lineWidth = 2.6;
+    renderer.drawArmIK(ctx, 0, 0, 12.5 - rx, 0.8, 8.6, 8.6, 1);
+
+    // Iconic Slanted Grip + Long Tapered Luger P08 Barrel + Toggle-Lock Pop!
+    ctx.strokeStyle = '#6b3410';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(12.2 - rx, 0.6);
+    ctx.lineTo(10.2 - rx, 5.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(11.5 - rx, -0.2);
+    ctx.lineTo(22.5 - rx, -0.2);
+    ctx.stroke();
+    // Signature Luger knee-joint toggle popping upward when firing!
+    if (togglePop > 0.2) {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(12 - rx, -0.6);
+      ctx.lineTo(14.5 - rx, -0.6 - togglePop);
+      ctx.lineTo(17 - rx, -0.6);
+      ctx.stroke();
+    }
+
+    if ((unit.fireFlash || 0) > 0.01) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(22.5 - rx, -0.2);
+      ctx.lineTo(31 - rx, -3.2);
+      ctx.lineTo(28.5 - rx, -0.2);
+      ctx.lineTo(31 - rx, 2.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   },
 
   /**

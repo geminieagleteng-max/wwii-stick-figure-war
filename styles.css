@@ -6593,6 +6593,9 @@ button,
   align-items: center;
   gap: 8px;
 }
+.skin-showcase-card.rarity-R { border-color: rgba(96, 165, 250, 0.55); }
+.skin-showcase-card.rarity-SR { border-color: rgba(168, 85, 247, 0.58); }
+.skin-showcase-card.rarity-SSR { border-color: rgba(250, 204, 21, 0.6); }
 .skin-sc-badge {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -6602,6 +6605,9 @@ button,
   background: #facc15;
   color: #111827;
 }
+.skin-sc-badge.rarity-R { background: #60a5fa; color: #0f172a; }
+.skin-sc-badge.rarity-SR { background: #a855f7; color: #ffffff; }
+.skin-sc-badge.rarity-SSR { background: #facc15; color: #111827; }
 .skin-sc-status {
   font-size: 11px;
   font-weight: 800;

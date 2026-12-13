@@ -189,7 +189,7 @@ class GameEngine {
   rollSkinGacha(isMulti = false) {
     const cfg = window.WWIIStick.SKIN_GACHA_CONFIG;
     const skinsMap = window.WWIIStick.UNIT_SKINS || {};
-    const allSkinIds = Object.keys(skinsMap);
+    const allSkins = Object.values(skinsMap);
     const drawCount = isMulti ? cfg.multiCount : 1;
     const cost = isMulti ? cfg.multiCost : cfg.singleCost;
 
@@ -203,39 +203,43 @@ class GameEngine {
     for (let i = 0; i < drawCount; i++) {
       this.saveData.skinPityCounter = (this.saveData.skinPityCounter || 0) + 1;
       const hitPity = this.saveData.skinPityCounter >= cfg.pityThreshold;
-      const gotSkin = hitPity || Math.random() < cfg.skinBaseRate;
+      const rates = cfg.rates || { SSR: 0.08, SR: 0.16, R: 0.42 };
+      const roll = Math.random();
+      let tier = null;
+      if (hitPity || roll < rates.SSR) tier = 'SSR';
+      else if (roll < rates.SSR + rates.SR) tier = 'SR';
+      else if (roll < rates.SSR + rates.SR + rates.R) tier = 'R';
 
-      if (gotSkin && allSkinIds.length > 0) {
-        this.saveData.skinPityCounter = 0;
-        const unowned = allSkinIds.filter((sid) => !this.saveData.unlockedSkins.includes(sid));
-        const pickedId =
-          unowned.length > 0
+      const tierPool = tier ? allSkins.filter((s) => s.rarity === tier) : [];
+      if (tier && tierPool.length > 0) {
+        if (tier === 'SSR') this.saveData.skinPityCounter = 0;
+        const unowned = tierPool.filter((s) => !this.saveData.unlockedSkins.includes(s.id));
+        const skinDef =
+          unowned.length > 0 && (tier === 'SSR' || Math.random() < 0.78)
             ? unowned[Math.floor(Math.random() * unowned.length)]
-            : allSkinIds[Math.floor(Math.random() * allSkinIds.length)];
-        const skinDef = skinsMap[pickedId];
-        const isNew = !this.saveData.unlockedSkins.includes(pickedId);
+            : tierPool[Math.floor(Math.random() * tierPool.length)];
+        const isNew = !this.saveData.unlockedSkins.includes(skinDef.id);
+        const refund = (cfg.dupRefund && cfg.dupRefund[tier]) || 2;
         if (isNew) {
-          this.saveData.unlockedSkins.push(pickedId);
-          // Auto-equip newly won skin if no skin is equipped on that unit yet!
+          this.saveData.unlockedSkins.push(skinDef.id);
           if (!this.saveData.equippedSkins[skinDef.unitId]) {
-            this.saveData.equippedSkins[skinDef.unitId] = pickedId;
+            this.saveData.equippedSkins[skinDef.unitId] = skinDef.id;
           }
         } else {
-          this.saveData.medals += cfg.dupRefundMedals;
+          this.saveData.medals += refund;
         }
         results.push({
           kind: 'skin',
-          skinId: pickedId,
+          skinId: skinDef.id,
           unitId: skinDef.unitId,
           name: skinDef.name,
           icon: skinDef.icon,
-          rarity: 'SSR',
-          color: '#facc15',
+          rarity: skinDef.rarity,
+          color: skinDef.color,
           isNew,
-          refundMedals: isNew ? 0 : cfg.dupRefundMedals,
+          refundMedals: isNew ? 0 : refund,
         });
       } else {
-        // Consolation military supply drop (Upgrade Points or Medal Rebate)
         const isSrSupply = Math.random() < 0.28;
         if (isSrSupply) {
           this.saveData.upgradePoints = (this.saveData.upgradePoints || 0) + 2;
@@ -3176,6 +3180,15 @@ class GameEngine {
       u.katanaSlashAnim = Math.max(0, (u.katanaSlashAnim || 0) - dt * 4.2);
       u.katanaDrawnTimer = Math.max(0, (u.katanaDrawnTimer || 0) - dt);
       u.boltAnim = Math.max(0, (u.boltAnim || 0) - dt * 2.1);
+      u.signalFlareAnim = Math.max(0, (u.signalFlareAnim || 0) - dt * 0.95);
+      if (u.skinId === 'ger_officer' && u.type === 'officer' && u.faction === 'ally') {
+        u._flareCd = Math.max(0, (u._flareCd || 4) - dt);
+        if (u._flareCd <= 0) {
+          u._flareCd = 9.5;
+          u.signalFlareAnim = 1.0;
+          if (this.sound && this.sound.playWhistle) this.sound.playWhistle();
+        }
+      }
       u.adrenalineTimer = Math.max(0, (u.adrenalineTimer || 0) - dt);
       u.markedTimer = Math.max(0, (u.markedTimer || 0) - dt);
       u.smokeVeilTimer = Math.max(0, (u.smokeVeilTimer || 0) - dt);

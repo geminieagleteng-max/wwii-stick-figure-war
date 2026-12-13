@@ -82,12 +82,19 @@ class GameUI {
       dossierSkillPreview: document.getElementById('dossier-skill-preview'),
       newspaperSheet: document.getElementById('newspaper-sheet'),
       newspaperIssueNo: document.getElementById('newspaper-issue-no'),
+      newspaperBrand: document.getElementById('newspaper-brand'),
+      newspaperMotto: document.getElementById('newspaper-motto'),
       newspaperDate: document.getElementById('newspaper-date'),
       newspaperStarsSummary: document.getElementById('newspaper-stars-summary'),
       newspaperClearedStamp: document.getElementById('newspaper-cleared-stamp'),
       newspaperPhotoCanvas: document.getElementById('newspaper-photo-canvas'),
       newspaperPhotoMini: document.getElementById('newspaper-photo-mini'),
       newspaperPhotoCaption: document.getElementById('newspaper-photo-caption'),
+      newsAdIcon: document.getElementById('news-ad-icon'),
+      newsAd1Title: document.getElementById('news-ad-1-title'),
+      newsAd1Sub: document.getElementById('news-ad-1-sub'),
+      newsAd2Title: document.getElementById('news-ad-2-title'),
+      newsAd2Sub: document.getElementById('news-ad-2-sub'),
       btnPaperPrev: document.getElementById('btn-paper-prev'),
       btnPaperNext: document.getElementById('btn-paper-next'),
       newspaperDrawer: document.getElementById('newspaper-drawer'),
@@ -1427,8 +1434,49 @@ class GameUI {
     const clearedCampaign = this.engine.isStageUnlocked(sel.id + 1, 1) || (save.stageStars && save.stageStars[`${sel.id}-${perCamp}`] > 0);
     const issuePad = String(sel.id).padStart(2, '0');
 
+    const editions = [
+      { brand: '倫 敦 前 線 號 外', motto: 'D-DAY CHRONICLE • 盟軍遠征軍司令部授權發行', paper: 'paper-navy', layout: 'layout-classic', icon: '⚓', ad1: ['防水軍用懷錶', '登陸官兵指定配發'], ad2: ['登陸艇搶修處', '海峽運輸線日夜運作'], f1: '拂曉潮汐漸退，登陸艇頂著大西洋海浪搶灘，工兵冒雨爆破鋼鐵拒馬。', f3: '灘頭火力交織成網，盟軍步兵依托彈坑逐尺推進，艦砲支援呼嘯而至。', f4: '峭壁碉堡群出現缺口，突擊群沿著崖壁小徑包抄敵後指揮所。' },
+      { brand: '諾 曼 第 戰 區 日 報', motto: 'CAEN DISPATCH • 法蘭西解放戰線特刊', paper: 'paper-cream', layout: 'layout-mirror', icon: '⚒', ad1: ['野戰工兵爆破手冊', '巷戰破牆必備指南'], ad2: ['自由法蘭西廣播', '每日晚間八時播音'], f1: '城郊石屋林立，偵察兵在鐘樓廢墟間標定敵軍狙擊點。', f3: '卡昂市中心爆發慘烈巷戰，重機槍於斷垣殘壁間封鎖十字路口。', f4: '裝甲縱隊碾過碎石街壘，迫使敵軍撤往奧恩河東岸。' },
+      { brand: '西 線 冬 日 特 刊', motto: 'ARDENNES EXTRA • 暴風雪急凍戰報', paper: 'paper-frost', layout: 'layout-wide-hero', icon: '❄', ad1: ['極寒防凍羊毛大衣', '零下二十度保暖御寒'], ad2: ['巴斯托涅補給空投', '放晴即刻投放彈藥'], f1: '濃霧籠罩阿登松林，巡邏隊踩著及膝積雪摸黑探查敵軍裝甲蹤跡。', f3: '暴風雪壓低能見度，敵軍迫擊砲與雪地狙擊手令戰線陷入苦戰。', f4: '寒冬清晨天空乍放晴光，盟軍反擊縱隊沿林道楔入敵軍側翼。' },
+      { brand: '萊 茵 渡 河 速 報', motto: 'RHINE EXPRESS • 跨河總攻特派員急電', paper: 'paper-navy', layout: 'layout-extra-split', icon: '🌉', ad1: ['工兵浮橋緊急徵召', '重型渡河駁船隊招募'], ad2: ['戰地砲兵觀測鏡', '精準校正對岸火力'], f1: '河霧瀰漫之際，先遣突擊舟悄然抵近東岸泥濘河灘。', f3: '敵岸要塞砲火猛烈封鎖橋頭堡，我軍工兵頂著砲彈搶修浮橋。', f4: '重裝甲跨過萊茵鐵橋，對岸防線全面動搖。' },
+      { brand: '歐 洲 勝 利 號 外', motto: 'BERLIN FINAL EDITION • 終戰總攻特大號', paper: 'paper-soot', layout: 'layout-classic', icon: '★', ad1: ['總攻榮譽勳章鑄造', '全軍功勳將士嘉獎'], ad2: ['戰地記者凱旋特集', '歷史時刻現場紀實'], f1: '砲兵萬砲齊發照亮柏林夜空，突擊尖兵殺入外環防禦圈。', f3: '國會大廈外圍烈焰沖天，雙方在每一層廢墟展開殊死肉搏。', f4: '紅藍旗幟逼近核心地堡，最後的鋼鐵堡壘即將瓦解。' },
+      { brand: '北 非 沙 漠 戰 報', motto: 'DESERT RAT DAILY • 撒哈拉熱浪前線版', paper: 'paper-sand', layout: 'layout-mirror', icon: '☀', ad1: ['沙漠防沙護目鏡', '風暴行軍必備裝備'], ad2: ['開羅淡水淨化錠', '高溫補給站限時領取'], f1: '炙熱沙丘之上，裝甲偵察車掀滾滾黃沙探明敵軍雷區。', f3: '沙塵暴席捲阿拉曼高地，戰車砲口火光在黃霧中此起彼落。', f4: '工兵清出雷區通道，盟軍裝甲師群發動沙漠包抄。' },
+      { brand: '伏 爾 加 前 線 真 理 報', motto: 'VOLGA FRONT • 誓死守衛每一寸焦土', paper: 'paper-soot', layout: 'layout-wide-hero', icon: '🎯', ad1: ['紅軍狙擊鏡校準所', '焦土巷戰精準點殺'], ad2: ['拖拉機廠戰車急造', '出廠即刻開赴前線'], f1: '焦黑瓦礫堆中，狙擊二人組於彈坑與工廠高塔間獵殺敵軍軍官。', f3: '伏爾加河渡輪冒火運送援軍，雙方於拖拉機廠車間拉鋸數晝夜。', f4: '冬季反攻鉗形合圍成形，焦土防線迎來逆轉契機。' },
+      { brand: '維 斯 瓦 黎 明 報', motto: 'WARSAW UNDERGROUND • 城市起義秘密印行', paper: 'paper-cream', layout: 'layout-extra-split', icon: '📻', ad1: ['地下暗號無線電班', '午夜短波秘密聯絡'], ad2: ['街壘醫護志願隊', '全城緊急募集繃帶'], f1: '下水道與地窖化作秘密通道，起義先鋒突襲敵軍街角哨所。', f3: '老城區街壘砲聲隆隆，游擊隊與正規軍聯手死守廣場防線。', f4: '夜襲爆破敵軍裝甲縱隊，曙光照亮維斯瓦河畔。' },
+      { brand: '空 降 師 閃 電 特 刊', motto: 'AIRBORNE GAZETTE • 天降奇兵奪橋行動', paper: 'paper-navy', layout: 'layout-mirror', icon: '🪂', ad1: ['絲質降落傘檢驗所', '空降突擊隊專屬整備'], ad2: ['阿納姆橋頭堡密電', '裝甲縱隊加速馳援'], f1: '數百朵傘花綻放荷蘭天空，空降先鋒迅速控制公路要道。', f3: '孤軍堅守鐵橋兩端，彈藥告急之際呼喚空投物資與砲火支援。', f4: '地面裝甲主力打通地獄公路，與空降官兵勝利會師。' },
+      { brand: '戰 地 防 疫 戒 嚴 報', motto: 'QUARANTINE GAZETTE • 疫區封鎖特別令', paper: 'paper-toxic', layout: 'layout-extra-split', icon: '☣', ad1: ['軍醫盤尼西林配給', '前線戰士優先施打'], ad2: ['防毒面具濾罐更換', '每日早晚強制檢查'], f1: '濃黃瘴氣籠罩低窪沼澤，防化偵察班標記安全推進走廊。', f3: '疫病陰影與高壓砲火雙重夾擊，戰地醫療兵成為穩定士氣關鍵。', f4: '火燄噴射隊淨化受污染塹壕，強行撕開隔離區防線。' },
+      { brand: '太 平 洋 艦 隊 特 報', motto: 'PACIFIC FLEET DAILY • 火山黑沙灘搶灘號外', paper: 'paper-volcanic', layout: 'layout-wide-hero', icon: '🌋', ad1: ['陸戰隊噴火器整備', '清剿坑道碉堡利器'], ad2: ['艦隊支援補給艦', '海上醫院全天候待命'], f1: '艦砲轟鳴震撼火山黑沙灘，陸戰隊涉過鬆軟火山灰艱難推進。', f3: '摺缽山暗堡交織成火網，工兵與火燄噴射兵協同拔除地堡群。', f4: '高地稜線全面肅清，星條旗準備插上火山之巔。' },
+      { brand: '倫 敦 防 空 號 外', motto: 'LONDON BLITZ DAILY • 不列顛永不屈服', paper: 'paper-soot', layout: 'layout-classic', icon: '✈', ad1: ['防空洞夜間燈火令', '警報響起請即刻避難'], ad2: ['皇家空軍雷達觀測', '海岸預警站急徵人員'], f1: '探照燈柱劃破倫敦夜空，防空高射砲火織起鋼鐵天幕。', f3: '空襲警報此起彼落，地面守軍於火光濃煙中攔截敵軍空降突擊。', f4: '黎明前敵機編隊折返，不列顛防線巍然屹立。' },
+      { brand: '鋼 鐵 草 原 大 會 戰', motto: 'KURSK ARMOR DAILY • 史上最大裝甲對決', paper: 'paper-sand', layout: 'layout-classic', icon: '⚙', ad1: ['反戰車穿甲彈專欄', '重甲弱點圖解大全'], ad2: ['裝甲師履帶搶修廠', '野戰焊接三十分鐘完工'], f1: '廣袤草原地動山搖，反戰車壕與雷區迎戰第一波裝甲洪流。', f3: '數百輛戰車近距離對轟，黑煙蔽日、砲殼如雨落下。', f4: '敵軍重裝甲集群耗盡衝力，我軍裝甲反擊群全面輾壓。' },
+      { brand: '義 大 利 山 岳 戰 報', motto: 'MONTE CASSINO POST • 古修道院高地攻堅', paper: 'paper-cream', layout: 'layout-mirror', icon: '⛰', ad1: ['阿爾卑斯山地軍靴', '碎石陡坡防滑強化'], ad2: ['修道院高地觀測哨', '迫擊砲仰角修正表'], f1: '陡峭岩坡遍布碎石與暗哨，山地突擊隊藉濃霧攀升奪取山腳據點。', f3: '修道院廢墟居高臨下壓制全線，我軍迫擊砲與狙擊手展開對決。', f4: '側翼山道奇襲得手，古修道院防線終於宣告易手。' },
+      { brand: '海 峽 撤 離 急 電', motto: 'DUNKIRK DISPATCH • 發電機行動奇蹟號外', paper: 'paper-navy', layout: 'layout-extra-split', icon: '⛵', ad1: ['民船徵集緊急公告', '凡能渡海小艇速赴港口'], ad2: ['英吉利海峽潮汐表', '夜間登船秩序須知'], f1: '無數民用漁船與驅逐艦雲集海峽，斷後部隊於防波堤構築首道防線。', f3: '敵軍俯衝轟炸機與裝甲先鋒步步進逼，海灘防線寸土不讓。', f4: '最後一批官兵順利登船，這場背水一戰將載入史冊。' },
+    ];
+    const ed = editions[sel.id - 1] || editions[0];
+
+    if (this.el.newspaperSheet) {
+      this.el.newspaperSheet.classList.remove(
+        'paper-cream', 'paper-navy', 'paper-frost', 'paper-sand', 'paper-soot', 'paper-toxic', 'paper-volcanic',
+        'layout-classic', 'layout-mirror', 'layout-wide-hero', 'layout-extra-split'
+      );
+      this.el.newspaperSheet.classList.add(ed.paper, ed.layout);
+    }
+    if (this.el.newspaperBrand) this.el.newspaperBrand.textContent = ed.brand;
+    if (this.el.newspaperMotto) this.el.newspaperMotto.textContent = ed.motto;
+    if (this.el.newsAdIcon) this.el.newsAdIcon.textContent = ed.icon;
+    if (this.el.newsAd1Title) this.el.newsAd1Title.textContent = ed.ad1[0];
+    if (this.el.newsAd1Sub) this.el.newsAd1Sub.textContent = ed.ad1[1];
+    if (this.el.newsAd2Title) this.el.newsAd2Title.textContent = ed.ad2[0];
+    if (this.el.newsAd2Sub) this.el.newsAd2Sub.textContent = ed.ad2[1];
+
+    const f1El = document.querySelector('#news-article-1 [data-role="filler"]');
+    const f3El = document.querySelector('#news-article-3 [data-role="filler"]');
+    const f4El = document.querySelector('#news-article-4 [data-role="filler"]');
+    if (f1El) f1El.textContent = ed.f1;
+    if (f3El) f3El.textContent = ed.f3;
+    if (f4El) f4El.textContent = ed.f4;
+
     if (this.el.newspaperIssueNo) {
-      this.el.newspaperIssueNo.textContent = `VOL. ${issuePad} • EXTRA EDITION`;
+      this.el.newspaperIssueNo.textContent = `第 ${issuePad} 號 • EXTRA EDITION`;
     }
     if (this.el.newspaperDate) {
       this.el.newspaperDate.textContent = issueDates[sel.id - 1] || `1944年 • 第 ${issuePad} 期`;

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=news2" />
+  <link rel="stylesheet" href="styles.css?v=news3" />
 </head>
 <body>
   <div id="game-shell">
@@ -312,12 +312,12 @@
             <header class="broadsheet-masthead">
               <div class="bs-meta-top">
                 <span id="newspaper-issue-no">第 01 號 • 戰地號外</span>
-                <span class="bs-paper-title">盟 軍 前 線 日 報</span>
+                <span id="newspaper-brand" class="bs-paper-title">盟 軍 前 線 日 報</span>
                 <span id="newspaper-date">一九四四年六月六日</span>
               </div>
               <div class="bs-meta-sub">
                 <span id="dossier-level-tag">OPERATION 01 • 階段 1-1</span>
-                <span>ALLIED FRONT DAILY • 軍事檢閱濟 • 戰地特派員急電</span>
+                <span id="newspaper-motto">ALLIED FRONT DAILY • 軍事檢閱濟 • 戰地特派員急電</span>
                 <span id="newspaper-stars-summary">戰星 0 / 15 ★</span>
               </div>
             </header>
@@ -336,7 +336,7 @@
                         <span class="bs-stars" data-role="stars">☆☆☆</span>
                       </div>
                       <p data-role="brief">敵軍剛剛建立警戒，先鋒搶點打開戰線缺口。</p>
-                      <p class="bs-filler-copy">前哨斥候於拂曉時分滲透敵陣外圍，回報敵方第一道鐵絲網防線尚未合龍，司令部急令先遣分隊趁霧色搶佔制高點。</p>
+                      <p class="bs-filler-copy" data-role="filler">前哨斥候於拂曉時分滲透敵陣外圍，回報敵方第一道鐵絲網防線尚未合龍，司令部急令先遣分隊趁霧色搶佔制高點。</p>
                     </div>
                   </div>
                   <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
@@ -382,7 +382,7 @@
                           <span class="bs-stars" data-role="stars">☆☆☆</span>
                         </div>
                         <p data-role="brief">雙方主力在中線展開正面拉鋸，善用克制兵種與控溫。</p>
-                        <p class="bs-filler-copy">砲火連天震徹戰區，兩軍於中央據點反覆爭奪，戰地醫療兵穿梭彈雨搶救傷患。</p>
+                        <p class="bs-filler-copy" data-role="filler">砲火連天震徹戰區，兩軍於中央據點反覆爭奪，戰地醫療兵穿梭彈雨搶救傷患。</p>
                       </div>
                     </div>
                     <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
@@ -398,7 +398,7 @@
                       <span class="bs-stars" data-role="stars">☆☆☆</span>
                     </div>
                     <p data-role="brief">突破敵軍第二道防線，壓縮敵方陣地準備總攻。</p>
-                    <p class="bs-filler-copy">工兵爆破反戰車障礙後，裝甲與突擊群撕開縱深缺口，敵後補給線已陷入混亂。</p>
+                    <p class="bs-filler-copy" data-role="filler">工兵爆破反戰車障礙後，裝甲與突擊群撕開縱深缺口，敵後補給線已陷入混亂。</p>
                     <span class="bs-stamp hidden" data-role="stamp">已攻克</span>
                     <div class="bs-censor hidden" data-role="censor">■ 機密未解禁 ■</div>
                   </section>
@@ -442,18 +442,18 @@
                 <div id="dossier-skill-preview" class="bs-ink-skills"></div>
               </div>
 
-              <!-- Ad 2: Authentic Period Classifieds Flavor (Clock & Radio School) -->
+              <!-- Ad 2: Authentic Period Classifieds Flavor (Dynamic per Campaign) -->
               <div class="bs-ad-box bs-ad-vintage" aria-hidden="true">
                 <div class="bs-ad-clock">
-                  <div class="bs-clock-face">XII</div>
+                  <div id="news-ad-icon" class="bs-clock-face">XII</div>
                   <div class="bs-ad-clock-txt">
-                    <strong>精工軍用時計</strong>
-                    <span>防震夜光・將校必備</span>
+                    <strong id="news-ad-1-title">精工軍用時計</strong>
+                    <span id="news-ad-1-sub">防震夜光・將校必備</span>
                   </div>
                 </div>
                 <div class="bs-ad-radio">
-                  <strong>盟軍無線電速成班</strong>
-                  <span>前線通訊兵急募中</span>
+                  <strong id="news-ad-2-title">盟軍無線電速成班</strong>
+                  <span id="news-ad-2-sub">前線通訊兵急募中</span>
                 </div>
               </div>
 
@@ -1026,16 +1026,16 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=news2"></script>
-  <script defer src="src/audio.js?v=news2"></script>
+  <script defer src="src/config.js?v=news3"></script>
+  <script defer src="src/audio.js?v=news3"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
-  <script defer src="src/cutscene.js?v=news2"></script>
+  <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/renderer.js?v=tut4"></script>
-  <script defer src="src/engine.js?v=news2"></script>
+  <script defer src="src/engine.js?v=news3"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=news2"></script>
+  <script defer src="src/ui.js?v=news3"></script>
   <script defer src="src/main.js?v=pwa2"></script>
 </body>
 </html>

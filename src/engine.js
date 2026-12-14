@@ -4793,8 +4793,34 @@ class GameEngine {
 
       // Determine march destination
       let destX = u.faction === 'ally' ? cfg.ENEMY_BUNKER_X : cfg.ALLY_BUNKER_X;
+      const isTrenchAttackStage =
+        !s.isEndless &&
+        !s.isTutorial &&
+        u.faction === 'ally' &&
+        s.stance === 'attack' &&
+        (s.victoryMode === 'capture_hold' || s.victoryMode === 'survive_timer');
+
       if (s.isEndless && u.faction === 'ally') {
         destX = this.getEndlessTrenchDestX(u);
+      } else if (isTrenchAttackStage) {
+        // X-1 (Capture & Hold) and X-2 (Survive Timer): deploy full Endless-style tiered echelon at frontmost trench!
+        // In X-1, if an uncaptured flag lies further ahead of the frontmost trench, capture it first, then hold echelon!
+        const trenches = s.trenches || [];
+        const frontTrenchX =
+          trenches.length > 0
+            ? trenches[trenches.length - 1].x
+            : s.flags.length > 0
+            ? s.flags[s.flags.length - 1].x
+            : cfg.ALLY_BUNKER_X + 1100;
+        const unownedAhead =
+          s.victoryMode === 'capture_hold'
+            ? s.flags.filter((f) => f.owner !== 'ally' && f.x > frontTrenchX + 35)
+            : [];
+        if (unownedAhead.length > 0) {
+          destX = unownedAhead[0].x;
+        } else {
+          destX = this.getAlignedTrenchPosition(u, frontTrenchX);
+        }
       } else if (u.requiresTrench && targetTrench) {
         // Follow troops to the target trench and walk well inside it
         destX = targetTrench.x + Math.max(-22, Math.min(22, u.laneJitter * 0.45));

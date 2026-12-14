@@ -235,6 +235,7 @@ class SoundManager {
 
   playReloadClick() {
     if (this.muted) return;
+    if (this.playSample('reload', 0.85)) return;
     this.playTone(680, 1020, 0.045, 'square', 0.04);
     setTimeout(() => this.playTone(920, 1280, 0.04, 'triangle', 0.045), 65);
   }
@@ -281,23 +282,23 @@ class SoundManager {
       }
     } else if (skinId === 'ger_officer') {
       if (eventType === 'spawn') {
-        // Sharp officer brass whistle shimmer
+        // Real flare launch + officer whistle
+        this.playSample('flare', 0.85);
         this.playTone(1760, 2093, 0.14, 'sine', 0.048);
       } else if (eventType === 'shoot') {
-        // Crisp Luger toggle-lock metallic snap
-        this.playTone(1450, 920, 0.04, 'triangle', 0.04);
+        this.playSample('pistol', 0.9);
       }
     } else if (skinId === 'obsidian_flamer') {
       if (eventType === 'spawn' || eventType === 'shoot') {
-        // Pressurized blue-gas whoosh ignition
-        this.playNoise(0.14, 720, 0.065, 'bandpass');
+        this.playSample('flame', 0.85, 260);
         this.playTone(140, 95, 0.12, 'sawtooth', 0.035);
       }
     } else if (skinId === 'sas_phantom') {
       if (eventType === 'shoot') {
-        // Ultra-quiet tactical suppressed "pff-t!"
-        this.playTone(460, 170, 0.045, 'sine', 0.042);
-        this.playNoise(0.035, 1900, 0.03, 'highpass');
+        // Authentic tactical suppressed gunshot!
+        if (!this.playSample('suppressed', 0.95)) {
+          this.playTone(460, 170, 0.045, 'sine', 0.042);
+        }
       } else if (eventType === 'spawn') {
         this.playNoise(0.18, 950, 0.055, 'lowpass');
       }
@@ -334,16 +335,25 @@ class SoundManager {
     const manifest = {
       rifle: { src: 'assets/sfx/rifle.mp3', voices: 6, volume: 0.34, minInterval: 55, pitchJitter: 0.08 },
       garand_ping: { src: 'assets/sfx/garand_ping.mp3', voices: 3, volume: 0.42, minInterval: 90, pitchJitter: 0.03 },
-      smg: { src: 'assets/sfx/smg.mp3', voices: 8, volume: 0.22, minInterval: 42, pitchJitter: 0.1 },
+      smg: { src: 'assets/sfx/smg.mp3', voices: 8, volume: 0.24, minInterval: 42, pitchJitter: 0.1 },
+      mg: { src: 'assets/sfx/mg.mp3', voices: 6, volume: 0.34, minInterval: 48, pitchJitter: 0.08 },
+      shotgun: { src: 'assets/sfx/shotgun.mp3', voices: 4, volume: 0.46, minInterval: 80, pitchJitter: 0.07 },
+      pistol: { src: 'assets/sfx/pistol.mp3', voices: 5, volume: 0.34, minInterval: 60, pitchJitter: 0.08 },
+      suppressed: { src: 'assets/sfx/suppressed.mp3', voices: 5, volume: 0.38, minInterval: 55, pitchJitter: 0.06 },
       sniper: { src: 'assets/sfx/sniper.mp3', voices: 4, volume: 0.46, minInterval: 90, pitchJitter: 0.05 },
+      at_rifle: { src: 'assets/sfx/at_rifle.mp3', voices: 4, volume: 0.52, minInterval: 100, pitchJitter: 0.05 },
       rocket: { src: 'assets/sfx/rocket.mp3', voices: 4, volume: 0.44, minInterval: 100, pitchJitter: 0.06 },
       mortar: { src: 'assets/sfx/mortar.mp3', voices: 4, volume: 0.45, minInterval: 120, pitchJitter: 0.06 },
+      grenade_throw: { src: 'assets/sfx/grenade_throw.mp3', voices: 4, volume: 0.42, minInterval: 90, pitchJitter: 0.08 },
       tank_cannon: { src: 'assets/sfx/tank_cannon.mp3', voices: 4, volume: 0.52, minInterval: 110, pitchJitter: 0.07 },
       explosion_small: { src: 'assets/sfx/tank_cannon.mp3', voices: 5, volume: 0.4, minInterval: 70, pitchJitter: 0.12 },
       explosion_big: { src: 'assets/sfx/explosion_big.mp3', voices: 5, volume: 0.56, minInterval: 90, pitchJitter: 0.1 },
-      flame: { src: 'assets/sfx/flame.mp3', voices: 3, volume: 0.2, minInterval: 140, pitchJitter: 0.1 },
+      flame: { src: 'assets/sfx/flame.mp3', voices: 3, volume: 0.24, minInterval: 140, pitchJitter: 0.1 },
       bayonet: { src: 'assets/sfx/bayonet.mp3', voices: 4, volume: 0.35, minInterval: 70, pitchJitter: 0.08 },
-      melee: { src: 'assets/sfx/melee.mp3', voices: 4, volume: 0.32, minInterval: 70, pitchJitter: 0.1 },
+      katana: { src: 'assets/sfx/katana.mp3', voices: 4, volume: 0.44, minInterval: 70, pitchJitter: 0.07 },
+      melee: { src: 'assets/sfx/melee.mp3', voices: 4, volume: 0.34, minInterval: 70, pitchJitter: 0.1 },
+      reload: { src: 'assets/sfx/reload.mp3', voices: 4, volume: 0.34, minInterval: 80, pitchJitter: 0.05 },
+      flare: { src: 'assets/sfx/flare.mp3', voices: 3, volume: 0.38, minInterval: 180, pitchJitter: 0.05 },
       heal: { src: 'assets/sfx/heal.mp3', voices: 3, volume: 0.28, minInterval: 180, pitchJitter: 0.05 },
       whistle: { src: 'assets/sfx/whistle.wav', voices: 2, volume: 0.3, minInterval: 400, pitchJitter: 0.04 },
       click: { src: 'assets/sfx/click.mp3', voices: 4, volume: 0.28, minInterval: 35, pitchJitter: 0.04 },
@@ -479,43 +489,92 @@ class SoundManager {
 
   playShoot(type) {
     if (this.muted) return;
+    // Supports BOTH projectile types AND all 19 unit IDs with dedicated real firearm MP3s!
     switch (type) {
       case 'bullet':
+      case 'rifleman':
+      case 'conscript':
         if (this.playSample('rifle')) return;
         this.playNoise(0.09, 2200, 0.08, 'bandpass');
         this.playTone(220, 70, 0.06, 'sawtooth', 0.05);
         break;
       case 'smg':
+      case 'assault':
+      case 'scout':
         if (this.playSample('smg')) return;
         this.playNoise(0.055, 2800, 0.05, 'bandpass');
+        break;
+      case 'mg':
+        if (this.playSample('mg')) return;
+        if (this.playSample('smg')) return;
+        this.playNoise(0.07, 1900, 0.08, 'bandpass');
+        break;
+      case 'shotgunner':
+      case 'shotgun':
+        if (this.playSample('shotgun')) return;
+        this.playNoise(0.16, 1200, 0.14, 'lowpass');
+        break;
+      case 'officer':
+      case 'radio_op':
+      case 'bugler':
+      case 'pistol':
+        if (this.playSample('pistol')) return;
+        if (this.playSample('rifle')) return;
+        this.playNoise(0.07, 2600, 0.07, 'bandpass');
+        break;
+      case 'commando':
+      case 'suppressed':
+        if (this.playSample('suppressed')) return;
+        this.playTone(460, 170, 0.045, 'sine', 0.05);
         break;
       case 'sniper':
         if (this.playSample('sniper')) return;
         this.playNoise(0.18, 3200, 0.14, 'highpass');
         this.playTone(340, 55, 0.12, 'sawtooth', 0.09);
         break;
+      case 'at_rifle':
+        if (this.playSample('at_rifle')) return;
+        if (this.playSample('sniper')) return;
+        this.playNoise(0.22, 1600, 0.16, 'lowpass');
+        break;
       case 'rocket':
+      case 'bazooka':
         if (this.playSample('rocket')) return;
         this.playNoise(0.24, 900, 0.12, 'bandpass');
         this.playTone(160, 290, 0.18, 'sawtooth', 0.06);
         break;
       case 'shell':
+      case 'tank':
         if (this.playSample('tank_cannon')) return;
         this.playNoise(0.32, 650, 0.2, 'lowpass');
         this.playTone(130, 35, 0.26, 'triangle', 0.16);
         break;
       case 'melee':
+      case 'engineer':
         if (this.playSample('melee')) return;
         this.playTone(240, 120, 0.06, 'square', 0.05);
         break;
       case 'flame':
+      case 'flamethrower':
         if (this.playSample('flame', 1, 260)) return;
         this.playNoise(0.14, 700, 0.06, 'bandpass');
+        break;
+      case 'grenadier':
+        if (this.playSample('grenade_throw')) return;
+        this.playNoise(0.12, 1400, 0.08, 'bandpass');
         break;
       case 'mortar':
         if (this.playSample('mortar')) return;
         this.playTone(165, 65, 0.18, 'sine', 0.13);
         this.playNoise(0.12, 480, 0.09, 'lowpass');
+        break;
+      case 'medic':
+      case 'heal':
+        this.playHeal();
+        break;
+      default:
+        if (this.playSample('rifle')) return;
+        this.playNoise(0.08, 2200, 0.07, 'bandpass');
         break;
     }
   }
@@ -572,6 +631,7 @@ class SoundManager {
 
   playKatanaSlash() {
     if (this.muted) return;
+    if (this.playSample('katana')) return;
     // Crisp Japanese Katana unsheathe shimmer + high-velocity blade slash whoosh
     this.playTone(2600, 920, 0.14, 'sine', 0.065);
     this.playTone(4100, 1850, 0.11, 'triangle', 0.04);

@@ -5029,7 +5029,7 @@ class GameEngine {
         });
       }
     }
-    this.sound.playShoot(u.projectileType);
+    this.sound.playShoot(u.type || u.projectileType);
 
     // Consume ammo & trigger reload when empty
     if (u.magSize > 0) {

@@ -8,8 +8,8 @@ class SoundManager {
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.bgmTracks = [
-      { id: 'allied', name: '🎺 曲目 1：盟軍反攻進行曲', src: 'assets/bgm/march_allied_advance.wav' },
-      { id: 'iron', name: '🥁 曲目 2：鋼鐵前線突擊', src: 'assets/bgm/march_iron_front.wav' },
+      { id: 'prussian', name: '🎺 曲目 1：普魯士銅管進行曲', src: 'music/01_Prussian_Brass_March.mp3' },
+      { id: 'resistance', name: '🥁 曲目 2：1930s 抗戰銅管進行曲', src: 'music/13_1930s_Resistance_Brass_March_120bpm.mp3.mp3' },
     ];
     this.bgmTrackIndex = 0;
     this.bgmManualLock = false;
@@ -21,7 +21,7 @@ class SoundManager {
 
   getBGMTrackName() {
     const t = this.bgmTracks[this.bgmTrackIndex] || this.bgmTracks[0];
-    return t ? t.name : '🎺 盟軍反攻進行曲';
+    return t ? t.name : '🎺 普魯士銅管進行曲';
   }
 
   cycleBGMTrack() {

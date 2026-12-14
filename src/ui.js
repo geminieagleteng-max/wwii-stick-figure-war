@@ -4668,11 +4668,14 @@ class GameUI {
   isBrandNewPlayer() {
     const s = this.engine && this.engine.saveData;
     if (!s || s.hqTourDone || s.tutorialDone) return false;
+    // Detect immediately even when NOT logged in!
     const maxStage = s.unlockedStage || 1;
-    const bestWave = s.bestWave || 0;
+    const bestWave = s.bestEndlessWave || 0;
     const medals = s.medals || 0;
-    const units = (s.unlockedUnits || []).length;
-    return maxStage <= 1 && bestWave === 0 && medals === 0 && units <= 2;
+    const upPts = s.upgradePoints || 0;
+    const stageStarsCnt = Object.keys(s.stageStars || {}).length;
+    // Note: brand-new save defaults to 2 starter medals (or 0 if cleared); check no battles won yet!
+    return maxStage <= 1 && bestWave === 0 && medals <= 2 && upPts === 0 && stageStarsCnt === 0;
   }
 
   bindHqTourEvents() {
@@ -4799,6 +4802,7 @@ class GameUI {
 
   checkNewPlayerOnboarding() {
     if (!this.el.menuModal || this.el.menuModal.classList.contains('hidden')) return;
+    if (this.hqTourMode) return;
     if (this.isBrandNewPlayer()) {
       this.showHQView('title');
       this.hqTourMode = 'welcome';

@@ -2563,7 +2563,13 @@ class GameEngine {
       moraleDmgMult: 1,
       x,
       yOffset: 0,
-      zOffset: typeId === 'tank' ? 20 + Math.random() * 44 : 12 + Math.random() * 64,
+      zOffset:
+        typeId === 'tank'
+          ? 20 + Math.random() * 44
+          : faction === 'enemy'
+          ? [14, 30, 46, 62, 76][(this.nextUnitId - 1) % 5] + (Math.random() * 3 - 1.5)
+          : [14, 30, 46, 62, 76][(this.nextUnitId - 1) % 5],
+      isSettled: false,
       inTrench: false,
       facing: faction === 'ally' ? 1 : -1,
       hp: Math.round(def.hp * hpMult * (faction === 'ally' && this.state.rogueMods ? this.state.rogueMods.hpMult : 1)),
@@ -4934,14 +4940,25 @@ class GameEngine {
         }
         dest = Math.max(cfg.ALLY_BUNKER_X + 55, Math.min(cfg.ENEMY_BUNKER_X - 55, dest));
         const d = dest - u.x;
-        if (Math.abs(d) > 18) {
-          u.facing = d > 0 ? 1 : -1;
-          u.x += u.facing * moveSpeed * dt;
+        const medThresh = u.isSettled ? 34 : 16;
+        if (Math.abs(d) > medThresh) {
+          u.isSettled = false;
+          if (Math.abs(d) > 28) u.facing = d > 0 ? 1 : -1;
+          else u.facing = dirSign;
+          u.x += Math.sign(d) * moveSpeed * dt;
           u.isMoving = true;
         } else {
+          u.isSettled = true;
           u.facing = dirSign;
           u.isMoving = false;
         }
+        // Keep multiple medics cleanly staggered on Z-lanes
+        const medPeers = s.units
+          .filter((a) => a.faction === u.faction && a.type === 'medic' && a.hp > 0)
+          .sort((a, b) => a.id - b.id);
+        const mIdx = Math.max(0, medPeers.findIndex((a) => a.id === u.id));
+        const mSlotZ = [20, 44, 68, 32, 56][mIdx % 5];
+        u.zOffset += (mSlotZ - (u.zOffset || 30)) * 0.08;
         continue;
       }
 
@@ -5307,18 +5324,22 @@ class GameEngine {
       }
 
       const delta = destX - u.x;
-      const moveThresh = u.type === 'mg' && u.mgState !== 'mobile' ? 46 : 14;
+      const defaultDir = u.faction === 'ally' ? 1 : -1;
+      const moveThresh = u.type === 'mg' && u.mgState !== 'mobile' ? 46 : u.isSettled ? 32 : 12;
       if (Math.abs(delta) > moveThresh) {
+        u.isSettled = false;
         if (u.type === 'mg' && u.mgState !== 'mobile') {
           u.isMoving = false;
           this.stepMgState(u, false, true, dt);
           continue;
         }
-        u.facing = delta > 0 ? 1 : -1;
-        u.x += u.facing * moveSpeed * dt;
+        // Anti-flip sidestep: only turn around for real marches (> 28px); tiny adjustments sidestep facing the enemy!
+        u.facing = Math.abs(delta) > 28 ? (delta > 0 ? 1 : -1) : defaultDir;
+        u.x += Math.sign(delta) * moveSpeed * dt;
         u.isMoving = true;
       } else {
-        u.facing = u.faction === 'ally' ? 1 : -1;
+        u.isSettled = true;
+        u.facing = defaultDir;
         u.isMoving = false;
         if (u.type === 'mg' && u.mgState !== 'deployed') {
           // Proactively deploy when settled at defensive position so MG is ready to fire!
@@ -5527,9 +5548,11 @@ class GameEngine {
       }
     }
 
-    // Skirmish-Line Soft Unit Spacing: prevent same-faction infantry from stacking into an unreadable black blob
-    const minX = 24;
-    const minZ = 14;
+    // Ordered Soft Unit Spacing:
+    // minX (18) & minZ (11) are strictly smaller than formation grid spacing (26x16),
+    // and anchored/settled/firing units are NEVER pushed horizontally (eliminates all jitter)!
+    const minX = 18;
+    const minZ = 11;
     const len = s.units.length;
     for (let i = 0; i < len; i++) {
       const a = s.units[i];
@@ -5540,18 +5563,18 @@ class GameEngine {
         const dx = b.x - a.x;
         const dz = (b.zOffset || 24) - (a.zOffset || 24);
         if (Math.abs(dx) < minX && Math.abs(dz) < minZ) {
-          const aAnchored = a.inTrench || (a.type === 'mg' && a.mgState !== 'mobile');
-          const bAnchored = b.inTrench || (b.type === 'mg' && b.mgState !== 'mobile');
+          const aAnchored = a.inTrench || a.isSettled || (!a.isMoving && (a.shootAnim || 0) > 0) || (a.type === 'mg' && a.mgState !== 'mobile');
+          const bAnchored = b.inTrench || b.isSettled || (!b.isMoving && (b.shootAnim || 0) > 0) || (b.type === 'mg' && b.mgState !== 'mobile');
           const pushDirX = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
-          const pushX = ((minX - Math.abs(dx)) * 1.65) * dt;
+          const pushX = ((minX - Math.abs(dx)) * 1.1) * dt;
           if (!aAnchored) a.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, a.x - pushDirX * pushX));
           if (!bAnchored) b.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, b.x + pushDirX * pushX));
           const pushDirZ = dz === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dz);
-          const pushZ = ((minZ - Math.abs(dz)) * 1.4) * dt;
-          if (!(a.type === 'mg' && a.mgState === 'deployed')) {
+          const pushZ = ((minZ - Math.abs(dz)) * 1.0) * dt;
+          if (!aAnchored) {
             a.zOffset = Math.max(12, Math.min(76, (a.zOffset || 24) - pushDirZ * pushZ));
           }
-          if (!(b.type === 'mg' && b.mgState === 'deployed')) {
+          if (!bAnchored) {
             b.zOffset = Math.max(12, Math.min(76, (b.zOffset || 24) + pushDirZ * pushZ));
           }
         }
@@ -6803,31 +6826,26 @@ class GameEngine {
       u.type === 'mortar';
 
     if (isLongSupport) {
-      if (u.type === 'mg' || u.type === 'sniper') {
-        // Assign clean vertical firing-line slots so multiple MGs/Snipers NEVER push or overlap each other!
-        const peers = s.units
-          .filter((a) => a.faction === u.faction && a.hp > 0 && a.type === u.type && a.id !== s.controlledUnitId)
-          .sort((a, b) => a.id - b.id);
-        const idx = Math.max(0, peers.findIndex((a) => a.id === u.id));
-        const zSlots = [18, 42, 66, 30, 54];
-        const col = Math.floor(idx / zSlots.length);
-        const slotZ = zSlots[idx % zSlots.length];
-        const baseAnchor = u.type === 'mg' ? trenchX - 68 : trenchX - 145;
-        const slotX = Math.max(cfg.ALLY_BUNKER_X + 75, baseAnchor - col * 28);
-        if (Math.abs(u.x - slotX) < 70 && u.id !== s.controlledUnitId) {
-          u.zOffset += (slotZ - (u.zOffset || 30)) * 0.1;
-        }
-        return slotX;
+      // Unified Ordered Support Echelon Grid: every long-range type gets its own dedicated column & Z-slots!
+      const peers = s.units
+        .filter((a) => a.faction === u.faction && a.hp > 0 && a.type === u.type && a.id !== s.controlledUnitId)
+        .sort((a, b) => a.id - b.id);
+      const idx = Math.max(0, peers.findIndex((a) => a.id === u.id));
+      const zSlots = u.type === 'tank' ? [22, 46, 66] : [16, 36, 56, 74];
+      const col = Math.floor(idx / zSlots.length);
+      const slotZ = zSlots[idx % zSlots.length];
+      const baseOffsetMap = { mg: -72, tank: -92, at_rifle: -112, sniper: -152, mortar: -196 };
+      const baseAnchor = trenchX + (baseOffsetMap[u.type] || -100);
+      const slotX = Math.max(cfg.ALLY_BUNKER_X + 75, baseAnchor - col * 28);
+      if (Math.abs(u.x - slotX) < 75 && u.id !== s.controlledUnitId) {
+        u.zOffset += (slotZ - (u.zOffset || 30)) * 0.1;
       }
-      const uRange = u.range || rifleRefRange;
-      const rawX = firelineX - uRange;
-      const clampedX = Math.min(trenchX - 24, rawX);
-      return Math.max(cfg.ALLY_BUNKER_X + 75, clampedX + jitter);
+      return slotX;
     }
 
-    // Rifleman & standard frontline support: Multi-Row Trench Slot Grid w/ Automatic Backfill on Death!
-    // Row 0 = Trench Center (0), Row 1 = Forward Inside (+24), Row 2 = Front Lip Inside (+44),
-    // Row 3 = Rear Inside (-22), Row 4 = Rear Lip (-40). Strictly NEVER crosses ahead of trench!
+    // Rifleman & standard frontline support: Ordered 5-Lane Trench Slot Grid (spacing 26x16 > separation 18x11!)
+    // Row 0 = Trench Center (0), Row 1 = Forward Inside (+26), Row 2 = Rear Inside (-26),
+    // Row 3 = Front Lip (+46), Row 4 = Rear Lip (-46). Strictly NEVER crosses ahead of trench!
     const isLongType = (t) => t === 'at_rifle' || t === 'mg' || t === 'tank' || t === 'sniper' || t === 'mortar';
     const trenchPeers = [];
     for (const a of s.units) {
@@ -6837,16 +6855,16 @@ class GameEngine {
     }
     trenchPeers.sort((a, b) => a.id - b.id);
     const slotIdx = Math.max(0, trenchPeers.findIndex((a) => a.id === u.id));
-    const colOffsets = [0, 24, 44, -22, -40];
-    const zSlots = [16, 30, 44, 58, 72];
+    const colOffsets = [0, 26, -26, 46, -46];
+    const zSlots = [14, 30, 46, 62, 76];
     const colIdx = Math.min(colOffsets.length - 1, Math.floor(slotIdx / zSlots.length));
     const rowIdx = slotIdx % zSlots.length;
     const slotX = Math.max(cfg.ALLY_BUNKER_X + 75, trenchX + colOffsets[colIdx]);
     const slotZ = zSlots[rowIdx];
 
     // Smoothly align vertically into the clean trench row when near the trench!
-    if (Math.abs(u.x - slotX) < 64 && u.id !== s.controlledUnitId) {
-      u.zOffset += (slotZ - (u.zOffset || 30)) * 0.08;
+    if (Math.abs(u.x - slotX) < 68 && u.id !== s.controlledUnitId) {
+      u.zOffset += (slotZ - (u.zOffset || 30)) * 0.1;
     }
     return slotX;
   }

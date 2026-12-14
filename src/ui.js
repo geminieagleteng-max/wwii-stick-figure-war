@@ -4680,34 +4680,80 @@ class GameUI {
     this.hqTourIndex = 0;
     this.hqTourSteps = [
       {
+        view: 'title',
         selector: '#btn-go-map',
-        title: '🗺️ 歐陸戰略地圖（1944 前線報紙）',
-        desc: '以戰時報紙版面展開 15 大歷史戰役 × 5 種不同任務（奪點、堅守、斬首、突圍、摧毀碉堡），還能在此調整出戰編隊！',
+        title: '🗺️ 第一站：歐陸戰略地圖',
+        desc: '這裡是 15 大二戰歷史戰役的出擊入口。接下來我們實際點進去看看前線報紙關卡！',
+        nextLabel: '點入戰略地圖 →',
       },
       {
-        selector: '#btn-go-recruit',
-        title: '🎫 盟軍徵兵處（招募・軍醫・270 級通行證）',
-        desc: '消耗勳章徵召全部 19 個兵種、在軍醫診所做羅夏克墨跡心理鑑定，還能開啟「無盡通行證」試穿並解鎖二戰歷史外觀！',
+        view: 'map',
+        selector: '#news-article-1',
+        title: '📰 1944 前線報紙關卡版面',
+        desc: '每份報紙包含 5 個不同勝利目標的戰役任務（奪點、堅守、斬首、突圍、核心碉堡決戰），點擊版面文章即可選關，左右可翻閱 15 期戰報！',
       },
       {
-        selector: '#btn-go-barracks',
-        title: '🎖️ 老兵晉升營',
-        desc: '把主力兵種晉升至 Lv.5 王牌老兵、選擇分支專精、幫士兵裝配「身理 × 心理特質」並換上專屬典藏軍服。',
+        view: 'map',
+        selector: '#btn-deploy-selected',
+        title: '⚔️ 最高司令部動員令',
+        desc: '選定關卡與難度、調好出戰編隊後，點擊此印章按鈕就能立即投入前線戰鬥！接著我們去參觀「盟軍徵兵處」。',
+        nextLabel: '前往徵兵處 →',
       },
       {
-        selector: '#btn-go-armory',
+        view: 'recruit',
+        subTab: 'units',
+        selector: '#btn-recruit-1',
+        title: '🎫 盟軍徵兵處：兵種招募',
+        desc: '消耗戰功勳章可招募全部 19 個二戰特色兵種（狙擊、噴火、反坦、戰車、突擊隊等），附保底機制與空投演出！',
+      },
+      {
+        view: 'recruit',
+        subTab: 'traits',
+        selector: '#rorschach-canvas',
+        title: '🦋 軍醫羅夏克墨跡診所',
+        desc: '透過真實羅夏克墨跡聯想與新兵體檢，為部隊發掘 16 種身理特質與 12 種心理特質！',
+      },
+      {
+        view: 'recruit',
+        subTab: 'skins',
+        selector: '#bp-track-scroll',
+        title: '🏆 270 級無盡通行證與試穿台',
+        desc: '打無盡模式解任務拿經驗，可按住左右拖曳獎勵軌道！點擊右側任意造型卡片，就能在左側展示台即時試穿並聽實戰音效！',
+        nextLabel: '前往老兵營 →',
+      },
+      {
+        view: 'barracks',
+        selector: '#barracks-preview-canvas',
+        title: '🎖️ 老兵晉升營：實兵檢閱台',
+        desc: '點選左側兵種可在此預覽動作與換裝典藏軍服，消耗勳章將兵種晉升至 Lv.5 王牌並解鎖分支專精！',
+      },
+      {
+        view: 'barracks',
+        selector: '#barracks-trait-section',
+        title: '🧠 身理 × 心理特質裝配',
+        desc: '替每個兵種裝配 1 身理＋1 心理特質（支援一鍵推薦），會直接影響倒 U 壓力曲線與 9 種真實崩潰行為！',
+        nextLabel: '前往軍備庫 →',
+      },
+      {
+        view: 'armory',
+        selector: '#upgrade-list',
         title: '⚙️ 軍備升級庫',
-        desc: '利用過關獲得的軍備點數，永久強化我軍碉堡血量、軍費產出效率與步兵／重裝戰力。',
+        desc: '使用過關獲得的軍備點數，永久強化我軍碉堡血量、軍費產速與步兵／重裝基礎戰力！',
+        nextLabel: '查看無盡模式 →',
       },
       {
+        view: 'title',
         selector: '#btn-start-endless',
         title: '♾️ 無盡生存防線（肉鴿 × 塹壕調防）',
-        desc: '每 3 波三選一戰術空投強化、Z/X/C 切換三道塹壕縱深防守，完成任務推進 270 級通行證並衝刺全球軍銜榜！',
+        desc: '每 3 波三選一肉鴿空投強化、Z/X/C 切換三道塹壕縱深調防，還能賺取 270 級通行證經驗並角逐全球軍銜榜！',
+        nextLabel: '最後看心理百科 →',
       },
       {
-        selector: '#btn-go-guide',
-        title: '📚 心理與戰術百科',
-        desc: '隨時查閱全兵種數據、倒 U 心理壓力曲線與 9 種生理 × 心理崩潰反應，掌握前線制勝關鍵！',
+        view: 'guide',
+        selector: '#btn-guide-tab-enc',
+        title: '📚 心理與戰術百科全書',
+        desc: '隨時回來查閱全部心理特質解析、兵種剋制與操作手冊。恭喜完成完整司令部導覽，準備出擊吧！',
+        nextLabel: '⚔️ 返回主畫面出擊！',
       },
     ];
 
@@ -4736,7 +4782,8 @@ class GameUI {
           this.hqTourIndex++;
           if (this.hqTourIndex >= this.hqTourSteps.length) {
             this.endHqTour(true);
-            this.showToast('🎖️ 司令部導覽完成！祝指揮官旗開得勝！');
+            this.showHQView('title');
+            this.showToast('🎖️ 司令部深度導覽完成！祝指揮官旗開得勝！');
           } else {
             this.renderHqTourStep();
           }
@@ -4763,26 +4810,38 @@ class GameUI {
   }
 
   startHqFeatureTour() {
-    this.showHQView('title');
     this.hqTourMode = 'tour';
     this.hqTourIndex = 0;
     this.renderHqTourStep();
+  }
+
+  resetAllHqViewTransforms() {
+    document.querySelectorAll('.hq-view').forEach((v) => {
+      v.style.transition = 'none';
+      v.style.transform = '';
+      v.style.transformOrigin = '';
+    });
   }
 
   renderHqTourStep() {
     const overlay = this.el.hqTourOverlay;
     const box = this.el.hqTourBox;
     const card = this.el.hqTourCard;
-    const viewTitle = document.getElementById('view-title');
-    if (!overlay || !box || !card || !viewTitle) return;
+    if (!overlay || !box || !card) return;
 
+    this.resetAllHqViewTransforms();
+
+    let targetView = 'title';
+    let targetSubTab = null;
     let targetSel, stepTxt, titleTxt, descTxt, nextTxt, showAlt;
+
     if (this.hqTourMode === 'welcome') {
+      targetView = 'title';
       targetSel = '#btn-start-tutorial';
       stepTxt = '新兵報到 • 新手引導';
       titleTxt = '🎖️ 歡迎來到前線司令部！';
       descTxt =
-        '偵測到您是首次報到的新任指揮官！建議先完成「新兵實戰演練」（贈 +3 勳章），結訓後我會用放大框導覽帶您認識司令部各項核心功能！';
+        '偵測到您是首次報到的新任指揮官！建議先完成「新兵實戰演練」（贈 +3 勳章），結訓後我會親自帶您進入各個司令部介面逐一導覽！';
       nextTxt = '🎯 立即開始新手教學';
       showAlt = true;
     } else {
@@ -4791,38 +4850,67 @@ class GameUI {
         this.endHqTour(true);
         return;
       }
+      targetView = st.view || 'title';
+      targetSubTab = st.subTab || null;
       targetSel = st.selector;
-      stepTxt = `司令部功能導覽 • ${this.hqTourIndex + 1} / ${this.hqTourSteps.length}`;
+      stepTxt = `司令部深度導覽 • ${this.hqTourIndex + 1} / ${this.hqTourSteps.length}`;
       titleTxt = st.title;
       descTxt = st.desc;
-      nextTxt = this.hqTourIndex === this.hqTourSteps.length - 1 ? '⚔️ 完成導覽，開始出擊！' : '下一個功能 →';
+      nextTxt = st.nextLabel || (this.hqTourIndex === this.hqTourSteps.length - 1 ? '⚔️ 完成導覽，開始出擊！' : '下一步 →');
       showAlt = false;
     }
 
+    // Switch into the target HQ view (and sub-tab if inside Recruit Center!)
+    const activeViewEl = document.getElementById(`view-${targetView}`);
+    if (!activeViewEl || !activeViewEl.classList.contains('active')) {
+      this.showHQView(targetView);
+    }
+    if (targetView === 'recruit' && targetSubTab) {
+      const tabBtn =
+        targetSubTab === 'units'
+          ? this.el.btnTabUnits
+          : targetSubTab === 'traits'
+          ? this.el.btnTabTraits
+          : this.el.btnTabSkins;
+      if (tabBtn && !tabBtn.classList.contains('active')) {
+        tabBtn.click();
+      }
+    }
+
+    const viewEl = document.getElementById(`view-${targetView}`);
     const targetEl = document.querySelector(targetSel);
-    if (!targetEl) {
-      this.endHqTour(true);
+    if (!viewEl || !targetEl) {
+      // Skip gracefully if an element is missing on current viewport
+      if (this.hqTourMode === 'tour' && this.hqTourIndex < this.hqTourSteps.length - 1) {
+        this.hqTourIndex++;
+        this.renderHqTourStep();
+      } else {
+        this.endHqTour(true);
+      }
       return;
     }
 
-    // Measure unzoomed target bounds cleanly, then apply smooth Zoom-In centered on target!
-    viewTitle.style.transition = 'none';
-    viewTitle.style.transform = 'none';
+    // Ensure scrollable inner panels center the target element cleanly before measuring!
+    try {
+      targetEl.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    } catch (_) {}
+
     const r = targetEl.getBoundingClientRect();
     const cx = r.left + r.width * 0.5;
     const cy = r.top + r.height * 0.5;
-    const zoom = window.innerWidth < 680 ? 1.06 : 1.15;
+    // Use gentler zoom for large canvases/grids so they stay framed nicely inside viewport
+    const isLargeBox = r.width > window.innerWidth * 0.45 || r.height > window.innerHeight * 0.4;
+    const zoom = window.innerWidth < 680 ? 1.03 : isLargeBox ? 1.06 : 1.14;
 
-    // Force reflow then smoothly animate zoom-in toward the highlighted feature!
-    void viewTitle.offsetWidth;
-    viewTitle.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
-    viewTitle.style.transformOrigin = `${cx}px ${cy}px`;
-    viewTitle.style.transform = `scale(${zoom})`;
+    void viewEl.offsetWidth;
+    viewEl.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+    viewEl.style.transformOrigin = `${cx}px ${cy}px`;
+    viewEl.style.transform = `scale(${zoom})`;
 
-    const zw = r.width * zoom;
-    const zh = r.height * zoom;
-    const zx = cx - zw * 0.5;
-    const zy = cy - zh * 0.5;
+    const zw = Math.min(window.innerWidth - 16, r.width * zoom);
+    const zh = Math.min(window.innerHeight - 16, r.height * zoom);
+    const zx = Math.max(8, Math.min(window.innerWidth - zw - 8, cx - zw * 0.5));
+    const zy = Math.max(8, Math.min(window.innerHeight - zh - 8, cy - zh * 0.5));
 
     overlay.classList.remove('hidden');
     box.style.left = `${Math.max(4, zx - 6)}px`;
@@ -4837,13 +4925,18 @@ class GameUI {
     if (this.el.btnHqTourAlt) this.el.btnHqTourAlt.classList.toggle('hidden', !showAlt);
 
     // Position guide card neatly above or below the zoomed spotlight box
-    const cardW = Math.min(360, window.innerWidth - 24);
-    const cardH = 185;
+    const cardW = Math.min(370, window.innerWidth - 24);
+    const cardH = 190;
     let cardLeft = cx - cardW * 0.5;
     cardLeft = Math.max(12, Math.min(window.innerWidth - cardW - 12, cardLeft));
-    let cardTop = zy + zh + 18;
+    let cardTop = zy + zh + 16;
     if (cardTop + cardH > window.innerHeight - 12) {
-      cardTop = Math.max(12, zy - cardH - 18);
+      cardTop = zy - cardH - 16;
+    }
+    if (cardTop < 12) {
+      // If target fills most of the height, dock card cleanly at bottom-right
+      cardTop = window.innerHeight - cardH - 16;
+      cardLeft = Math.max(12, window.innerWidth - cardW - 16);
     }
     card.style.left = `${cardLeft}px`;
     card.style.top = `${cardTop}px`;
@@ -4852,11 +4945,7 @@ class GameUI {
   endHqTour(markDone = true) {
     this.hqTourMode = null;
     if (this.el.hqTourOverlay) this.el.hqTourOverlay.classList.add('hidden');
-    const viewTitle = document.getElementById('view-title');
-    if (viewTitle) {
-      viewTitle.style.transform = '';
-      viewTitle.style.transformOrigin = '';
-    }
+    this.resetAllHqViewTransforms();
     if (markDone && this.engine && this.engine.saveData) {
       this.engine.saveData.hqTourDone = true;
       this.engine.persistSave();

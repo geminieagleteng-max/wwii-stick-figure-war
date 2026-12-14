@@ -7544,7 +7544,7 @@ button,
 }
 
 /* === New Player & Post-Tutorial HQ Spotlight Zoom-In Tour === */
-#view-title {
+.hq-view {
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }

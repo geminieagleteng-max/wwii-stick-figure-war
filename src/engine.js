@@ -3041,7 +3041,7 @@ class GameEngine {
       unbrokenUsed: false,
       unbrokenTimer: 0,
       psyopStunTimer: 0,
-      tankSmokeCd: faction === 'ally' && typeId === 'tank' ? 8 : 999,
+      tankSmokeCd: 999,
       techDmgTakenMult: 1,
       techMeleeMult: 1,
       combinedArmsLvl: 0,

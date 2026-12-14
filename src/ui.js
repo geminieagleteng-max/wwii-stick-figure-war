@@ -601,6 +601,22 @@ class GameUI {
     bindTesterBtn('btn-test-res', () => this.engine.testerAddResources(50, 30), '🎖️ [測試] 已發放 +50 勳章與 +30 軍備點！');
     bindTesterBtn('btn-test-maxvet', () => this.engine.testerMaxAllVeterans(), '✦ [測試] 全兵種已升至 Lv.5 王牌老兵！');
     bindTesterBtn(
+      'btn-test-skins',
+      () => {
+        const allIds = Object.keys(window.WWIIStick.UNIT_SKINS || {});
+        if (!Array.isArray(this.engine.saveData.unlockedSkins)) this.engine.saveData.unlockedSkins = [];
+        for (const sid of allIds) {
+          if (!this.engine.saveData.unlockedSkins.includes(sid)) {
+            this.engine.saveData.unlockedSkins.push(sid);
+          }
+        }
+        this.engine.persistSave();
+        this.renderSkinRecruitCenter();
+        this.renderBarracks();
+      },
+      `🎨 [測試] 已解鎖全部 ${Object.keys(window.WWIIStick.UNIT_SKINS || {}).length} 套歷史外觀（含特典 SP）！`
+    );
+    bindTesterBtn(
       'btn-test-battle',
       () => {
         const applied = this.engine.testerBattleBoost();

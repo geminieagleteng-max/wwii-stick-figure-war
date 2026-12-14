@@ -662,9 +662,21 @@ window.WWIIStick.SkinRenderer = {
     const d = Math.max(0, Math.min(1, pose.weaponDrawn !== undefined ? pose.weaponDrawn : 0));
     const e = d * d * (3 - 2 * d); // Smoothstep 0 -> 1
     const t = (time || 0) + (unit.animSeed || 0);
-    const cycle = (t * 0.36) % 1;
-    const inQuirk = d < 0.25 && cycle > 0.52;
-    const qp = inQuirk ? (cycle - 0.52) / 0.48 : 0; // 0 -> 1 quirk progress
+    // In live battle (unit.id >= 0), engine drives probabilistic anti-overlap idleQuirkTimer!
+    // In Barracks/Pass Showcase (unit.id < 0), play continuous showcase cycle.
+    let inQuirk = false;
+    let qp = 0;
+    if (unit.id >= 0) {
+      const qt = pose.idleQuirkTimer || 0;
+      if (d < 0.25 && qt > 0) {
+        inQuirk = true;
+        qp = 1 - Math.min(1, qt / 1.25);
+      }
+    } else {
+      const cycle = (t * 0.36) % 1;
+      inQuirk = d < 0.25 && cycle > 0.52;
+      qp = inQuirk ? (cycle - 0.52) / 0.48 : 0;
+    }
     const qPulse = Math.sin(qp * Math.PI);
 
     ctx.save();
@@ -1532,7 +1544,8 @@ window.WWIIStick.SkinRenderer = {
       ctx.fillStyle = '#3f3f46';
       ctx.fillRect(-4.5, -16 * cmdPop, 9.5, 2.5);
       // During holstered idle: commander raises binoculars & scans horizon with golden lens glint!
-      if (d < 0.45) {
+      const showBino = unit.id >= 0 ? d < 0.45 && (unit.idleQuirkTimer || 0) > 0 : d < 0.45;
+      if (showBino) {
         const scan = Math.sin(t * 2.2) * 0.25;
         ctx.save();
         ctx.translate(3.5, -11.5 * cmdPop);
@@ -3029,12 +3042,63 @@ window.WWIIStick.SkinRenderer = {
     ctx.restore();
   },
 
-  drawSasPhantomWeapon(ctx, renderer, unit, pose) {
-    const { shoulderX, shoulderY, hipX, hipY, dir, recoil, time } = pose;
-    const isAssassinateCombat = !!unit.assassinateState;
-    const isPreview = !!unit._previewDagger;
+  /**
+   * Draws the dummy enemy stickman for SAS Phantom's Showcase Assassination Preview
+   * (standing -> backstabbed flat on floor -> cyan suppressed headshot spark!).
+   */
+  drawSasDummyVictim(ctx, dummyX, cycle) {
+    const isDown = cycle >= 0.3;
+    const isShot = cycle >= 0.62;
+    const fallP = isDown ? Math.min(1, (cycle - 0.3) / 0.14) : 0;
 
-    // 1. LIVE COMBAT ASSASSINATION PHASES (Engine moves unit.x & sets unit.assassinateState.phase!)
+    ctx.save();
+    ctx.translate(dummyX, 0);
+    ctx.strokeStyle = isShot ? '#52525b' : '#18181b';
+    ctx.fillStyle = isShot ? '#52525b' : '#18181b';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.rotate(-fallP * 1.46);
+    ctx.beginPath();
+    ctx.moveTo(0, -17);
+    ctx.lineTo(-4, 0);
+    ctx.moveTo(0, -17);
+    ctx.lineTo(4, 0);
+    ctx.moveTo(0, -17);
+    ctx.lineTo(0, -34);
+    ctx.moveTo(0, -31);
+    ctx.lineTo(-7, -23);
+    ctx.moveTo(0, -31);
+    ctx.lineTo(6, -24);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, -39, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, -47, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cyan suppressed headshot spark on downed enemy's head!
+    if (cycle >= 0.62 && cycle < 0.76) {
+      const fa = 1 - (cycle - 0.62) / 0.14;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${fa.toFixed(2)})`;
+      ctx.lineWidth = 2.0;
+      const r = 4 + (1 - fa) * 8;
+      ctx.beginPath();
+      ctx.moveTo(-r, -39);
+      ctx.lineTo(r, -39);
+      ctx.moveTo(0, -39 - r);
+      ctx.lineTo(0, -39 + r);
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+
+  drawSasPhantomWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const isAssassinateCombat = !!unit.assassinateState;
+
+    // 1. LIVE COMBAT & SHOWCASE ASSASSINATION (SAS HIMSELF performs all 4 stages — no shadow clone!)
     if (isAssassinateCombat) {
       const st = unit.assassinateState;
       const ph = st.phase; // 'dash' | 'stab' | 'execute' | 'roll'
@@ -3112,147 +3176,6 @@ window.WWIIStick.SkinRenderer = {
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.arc(0, 6, 15, p * Math.PI * 2, p * Math.PI * 2 + Math.PI * 1.25);
-        ctx.stroke();
-      }
-      ctx.restore();
-      return;
-    }
-
-    // 2. SHOWCASE PREVIEW: Full 4-Stage Assassination Choreography with Dummy Enemy Stickman!
-    if (isPreview) {
-      const cycle = ((time || 0) * 0.36) % 1;
-      const dummyX = dir * 24;
-      const isDown = cycle >= 0.32;
-      const isShot = cycle >= 0.62;
-      const fallP = isDown ? Math.min(1, (cycle - 0.32) / 0.14) : 0;
-
-      // Draw Dummy Enemy Stickman (standing -> stabbed down flat on floor -> headshot!)
-      ctx.save();
-      ctx.translate(dummyX, 0);
-      ctx.strokeStyle = isShot ? '#52525b' : '#18181b';
-      ctx.fillStyle = isShot ? '#52525b' : '#18181b';
-      ctx.lineWidth = 2.8;
-      ctx.rotate(-fallP * 1.48 * dir);
-      ctx.beginPath();
-      ctx.moveTo(0, -17);
-      ctx.lineTo(-4, 0);
-      ctx.moveTo(0, -17);
-      ctx.lineTo(4, 0);
-      ctx.moveTo(0, -17);
-      ctx.lineTo(0, -34);
-      ctx.moveTo(0, -31);
-      ctx.lineTo(-7, -23);
-      ctx.moveTo(0, -31);
-      ctx.lineTo(6, -24);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, -39, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(0, -47, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      let sasOffX = 0;
-      let sasFace = dir;
-      let rollAng = 0;
-      if (cycle < 0.24) {
-        const p = cycle / 0.24;
-        sasOffX = dir * (p * p * (3 - 2 * p) * 46);
-      } else if (cycle < 0.5) {
-        sasOffX = dir * 46;
-        sasFace = -dir;
-      } else if (cycle < 0.78) {
-        sasOffX = dir * 46;
-        sasFace = -dir;
-      } else {
-        const p = (cycle - 0.78) / 0.22;
-        sasOffX = dir * (46 * (1 - p * p * (3 - 2 * p)));
-        rollAng = -p * Math.PI * 2 * dir;
-      }
-
-      ctx.save();
-      ctx.translate(sasOffX, 0);
-      if (rollAng !== 0) {
-        ctx.translate(0, -18);
-        ctx.rotate(rollAng);
-        ctx.translate(0, 18);
-      }
-      if (Math.abs(sasOffX) > 4) {
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, -24);
-        ctx.lineTo(-sasOffX * 0.45, -24);
-        ctx.stroke();
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 3.0;
-        ctx.beginPath();
-        ctx.moveTo(0, -17);
-        ctx.lineTo(-4, 0);
-        ctx.moveTo(0, -17);
-        ctx.lineTo(4, 0);
-        ctx.moveTo(0, -17);
-        ctx.lineTo(0, -34);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, -39, 5.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#c2a679';
-        ctx.beginPath();
-        ctx.ellipse(-sasFace * 1, -43.5, 6.5, 2.5, -sasFace * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.translate(0, -31);
-      ctx.scale(sasFace, 1);
-      if (cycle >= 0.24 && cycle < 0.5) {
-        const sp = (cycle - 0.24) / 0.26;
-        const thrust = Math.sin(sp * Math.PI);
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 2.6;
-        renderer.drawArmIK(ctx, 0, 0, 10 + thrust * 9, 2 + thrust * 8, 8.5, 8.5, 1);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(12 + thrust * 9, 2 + thrust * 8, 9, 1.8);
-        if (thrust > 0.35) {
-          ctx.strokeStyle = `rgba(34, 211, 238, ${thrust.toFixed(2)})`;
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(14, -4);
-          ctx.lineTo(25, 12);
-          ctx.stroke();
-        }
-      } else if (cycle >= 0.5 && cycle < 0.78) {
-        const ep = (cycle - 0.5) / 0.28;
-        const kick = ep > 0.42 && ep < 0.72 ? 2.8 : 0;
-        ctx.rotate(0.78);
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 2.6;
-        renderer.drawArmIK(ctx, 0, 0, 11 - kick, 1.8, 8.5, 8.5, 1);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(2 - kick, -0.5, 9, 2.5);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(11 - kick, -0.3, 10, 2.2);
-        if (ep > 0.42 && ep < 0.7) {
-          const fa = 1 - (ep - 0.42) / 0.28;
-          ctx.fillStyle = `rgba(56, 189, 248, ${fa.toFixed(2)})`;
-          ctx.beginPath();
-          ctx.ellipse(25 - kick, 0.8, 7 * fa, 3 * fa, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = `rgba(186, 230, 253, ${fa.toFixed(2)})`;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(22 - kick, 0.8);
-          ctx.lineTo(36, 0.8);
-          ctx.stroke();
-        }
-      } else if (cycle >= 0.78) {
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.78)';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(0, 8, 15, 0, Math.PI * 1.35);
         ctx.stroke();
       }
       ctx.restore();

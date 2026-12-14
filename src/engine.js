@@ -3938,24 +3938,55 @@ class GameEngine {
           }
         }
       }
-      // SSR Holstered-Idle <-> 0.28s Draw-Weapon State Machine
+      // SSR Holstered-Idle (0.45s quick holster) + Probabilistic Idle Quirk w/ Same-Unit Anti-Overlap!
       const combatActive =
         u.isMoving ||
         u.shootAnim > 0.02 ||
+        u.fireFlash > 0.01 ||
         u.reloadTimer > 0 ||
         u.bayonetAnim > 0.02 ||
         (u.katanaSlashAnim || 0) > 0.02 ||
         (u.katanaDrawnTimer || 0) > 0.02 ||
         (u.signalFlareAnim || 0) > 0.02 ||
-        u.suppressedTimer > 0 ||
-        (u.attackCooldown > 0 && u.attackTimer < u.attackCooldown * 0.72);
+        u.suppressedTimer > 0;
       if (combatActive) {
-        u.idleHolsterDelay = 1.25;
-        u.weaponDrawn = Math.min(1, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) + dt * 3.6);
+        u.idleHolsterDelay = 0.45;
+        u.idleQuirkTimer = 0;
+        u.weaponDrawn = Math.min(1, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) + dt * 3.8);
       } else {
         u.idleHolsterDelay = Math.max(0, (u.idleHolsterDelay || 0) - dt);
         if (u.idleHolsterDelay <= 0) {
-          u.weaponDrawn = Math.max(0, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) - dt * 2.8);
+          u.weaponDrawn = Math.max(0, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) - dt * 3.4);
+          if (u.weaponDrawn < 0.15) {
+            if ((u.idleQuirkTimer || 0) > 0) {
+              u.idleQuirkTimer = Math.max(0, u.idleQuirkTimer - dt);
+            } else {
+              u.idleQuirkCheckCd = (u.idleQuirkCheckCd || 0) - dt;
+              if (u.idleQuirkCheckCd <= 0) {
+                u.idleQuirkCheckCd = 0.9 + Math.random() * 0.7;
+                // Probabilistic trigger (42%), ONLY if NO nearby same-type ally is already doing an idle quirk!
+                if (Math.random() < 0.42) {
+                  let sameTypeBusy = false;
+                  for (const other of s.units) {
+                    if (
+                      other.id !== u.id &&
+                      other.faction === u.faction &&
+                      other.type === u.type &&
+                      other.hp > 0 &&
+                      (other.idleQuirkTimer || 0) > 0 &&
+                      Math.abs(other.x - u.x) <= 170
+                    ) {
+                      sameTypeBusy = true;
+                      break;
+                    }
+                  }
+                  if (!sameTypeBusy) {
+                    u.idleQuirkTimer = 1.25;
+                  }
+                }
+              }
+            }
+          }
         }
       }
       if (u.isMoving && u.yOffset >= 0) {

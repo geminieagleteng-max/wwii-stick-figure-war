@@ -2852,6 +2852,11 @@ class GameUI {
     let _previewAmbush = false;
     let _previewDagger = false;
     let _previewGrenade = false;
+    let sasAssassinateState = null;
+    let sasPreviewX = 0;
+    let sasPreviewFacing = 1;
+    let sasPreviewMoving = isMoving;
+    let sasPreviewCycle = 0;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2879,7 +2884,35 @@ class GameUI {
         shootAnim = cycle < 0.65 ? 1 - cycle / 0.65 : 0;
         fireFlash = cycle < 0.25 ? 0.12 : 0;
       } else if (skinId === 'sas_phantom') {
-        _previewDagger = true;
+        // SAS HIMSELF performs the full 4-stage assassination choreography!
+        sasPreviewCycle = (time * 0.36) % 1;
+        if (sasPreviewCycle < 0.24) {
+          const p = sasPreviewCycle / 0.24;
+          const ep = p * p * (3 - 2 * p);
+          sasPreviewX = -24 + ep * 52;
+          sasPreviewFacing = 1;
+          sasPreviewMoving = true;
+          sasAssassinateState = { phase: 'dash', phaseProg: p, dir: 1 };
+        } else if (sasPreviewCycle < 0.5) {
+          const p = (sasPreviewCycle - 0.24) / 0.26;
+          sasPreviewX = 28;
+          sasPreviewFacing = -1;
+          sasPreviewMoving = false;
+          sasAssassinateState = { phase: 'stab', phaseProg: p, dir: 1 };
+        } else if (sasPreviewCycle < 0.78) {
+          const p = (sasPreviewCycle - 0.5) / 0.28;
+          sasPreviewX = 28;
+          sasPreviewFacing = -1;
+          sasPreviewMoving = false;
+          sasAssassinateState = { phase: 'execute', phaseProg: p, dir: 1 };
+        } else {
+          const p = (sasPreviewCycle - 0.78) / 0.22;
+          const ep = p * p * (3 - 2 * p);
+          sasPreviewX = 28 - ep * 52;
+          sasPreviewFacing = 1;
+          sasPreviewMoving = true;
+          sasAssassinateState = { phase: 'roll', phaseProg: p, dir: 1 };
+        }
       } else if (skinId === 'ger_grenadier') {
         _previewGrenade = true;
       } else if (skinId === 'soviet_ptrd') {
@@ -2918,17 +2951,19 @@ class GameUI {
       vetSpec,
       vetSpec2,
       skinId,
-      x: 0,
+      x: sasPreviewX,
       yOffset: 0,
       zOffset: 24,
-      facing: 1,
+      facing: sasPreviewFacing,
       hp: 100,
       maxHp: 100,
       inTrench: false,
       inLowWall: false,
       requiresTrench: false,
-      isMoving,
-      runPhase: isMoving ? time * 10 : 0,
+      isMoving: sasPreviewMoving,
+      runPhase: sasPreviewMoving ? time * (sasAssassinateState ? 18 : 10) : 0,
+      assassinateState: sasAssassinateState,
+      _sasPreviewCycle: sasPreviewCycle,
       shootAnim,
       hitAnim: 0,
       bayonetAnim,
@@ -3126,6 +3161,9 @@ class GameUI {
     ctx.save();
     ctx.translate(w * (isTank ? 0.48 : 0.49), floorY + 6);
     ctx.scale(scale, scale);
+    if (mock.skinId === 'sas_phantom' && mock.assassinateState && window.WWIIStick.SkinRenderer) {
+      window.WWIIStick.SkinRenderer.drawSasDummyVictim(ctx, 6, mock._sasPreviewCycle || 0);
+    }
     if (isTank) {
       this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, t);
     } else {
@@ -3643,6 +3681,9 @@ class GameUI {
     const isTank = unitId === 'tank';
     const scale = isTank ? Math.min(1.55, Math.max(1.15, h / 155)) : Math.min(2.45, Math.max(1.75, h / 108));
     ctx.scale(scale, scale);
+    if (mock.skinId === 'sas_phantom' && mock.assassinateState && window.WWIIStick.SkinRenderer) {
+      window.WWIIStick.SkinRenderer.drawSasDummyVictim(ctx, 6, mock._sasPreviewCycle || 0);
+    }
     if (isTank) {
       this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, t);
     } else {

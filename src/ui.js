@@ -502,18 +502,39 @@ class GameUI {
       });
     }
 
-    // Settings & Tester Key Verification
+    // Settings & Tester Key Verification (accessible from HQ AND mid-battle / Endless HUD!)
+    const openSettingsConsole = () => {
+      this.engine.sound.playClick();
+      if (this.engine.state && this.engine.state.running && !this.engine.state.paused && !this.engine.state.result) {
+        this._settingsPausedBattle = true;
+        this.engine.setPaused(true);
+      } else {
+        this._settingsPausedBattle = false;
+      }
+      this.syncSettingsUI();
+      if (this.el.settingsModal) this.el.settingsModal.classList.remove('hidden');
+    };
     if (this.el.btnOpenSettings) {
-      this.el.btnOpenSettings.addEventListener('click', () => {
-        this.engine.sound.playClick();
-        this.syncSettingsUI();
-        if (this.el.settingsModal) this.el.settingsModal.classList.remove('hidden');
-      });
+      this.el.btnOpenSettings.addEventListener('click', openSettingsConsole);
+    }
+    const btnHudSettings = document.getElementById('btn-hud-settings');
+    if (btnHudSettings) {
+      btnHudSettings.addEventListener('click', openSettingsConsole);
     }
     if (this.el.btnCloseSettings) {
       this.el.btnCloseSettings.addEventListener('click', () => {
         this.engine.sound.playClick();
         if (this.el.settingsModal) this.el.settingsModal.classList.add('hidden');
+        if (
+          this._settingsPausedBattle &&
+          this.engine.state &&
+          this.engine.state.running &&
+          !this.engine.state.result &&
+          !this.engine.state.pendingRogueOffer
+        ) {
+          this.engine.setPaused(false);
+        }
+        this._settingsPausedBattle = false;
       });
     }
     if (this.el.btnSetSfx) {

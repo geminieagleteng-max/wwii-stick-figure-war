@@ -2950,13 +2950,16 @@ class GameUI {
       crouchAmount:
         (skinId === 'ger_panzerschreck' && (pose === 'shoot' || pose === 'melee')) ||
         (skinId === 'ija_knee_mortar' && !isMoving) ||
-        (skinId === 'soviet_ptrd' && !isMoving)
+        (skinId === 'soviet_ptrd' && !isMoving && pose !== 'idle')
           ? 0.94
           : unitId === 'sniper' && !isMoving
           ? skinId === 'white_death'
-            ? 1.0
+            ? pose === 'idle'
+              ? 0
+              : 1.0
             : 0.85
           : 0,
+      weaponDrawn: pose === 'idle' ? 0 : 1,
       peekAmount: 1,
       suppressedTimer: 0,
       burnTimer: 0,
@@ -2997,10 +3000,17 @@ class GameUI {
   startBarracksPreviewLoop() {
     if (this.barracksRafId) return;
     this.barracksLastTs = performance.now();
+    this.barracksWeaponDrawn = (this.barracksPose || 'idle') === 'idle' ? 0 : 1;
     const tick = (now) => {
       const dt = Math.min(0.05, (now - this.barracksLastTs) / 1000);
       this.barracksLastTs = now;
       this.barracksTime += dt;
+      const targetDrawn = (this.barracksPose || 'idle') === 'idle' ? 0 : 1;
+      const curDrawn = this.barracksWeaponDrawn !== undefined ? this.barracksWeaponDrawn : targetDrawn;
+      this.barracksWeaponDrawn =
+        curDrawn < targetDrawn
+          ? Math.min(targetDrawn, curDrawn + dt * 3.6)
+          : Math.max(targetDrawn, curDrawn - dt * 3.2);
       this.renderBarracksStageCanvas();
       this.barracksRafId = requestAnimationFrame(tick);
     };
@@ -3105,6 +3115,12 @@ class GameUI {
 
     // 4. Live magnified unit rendered by BattlefieldRenderer
     const mock = this.createMockPreviewUnit(uid, displayRank, activeSpec, this.barracksPose, t, activeSpec2);
+    if (this.barracksWeaponDrawn !== undefined) {
+      mock.weaponDrawn = this.barracksWeaponDrawn;
+      if (mock.skinId === 'soviet_ptrd' || mock.skinId === 'white_death') {
+        mock.crouchAmount = this.barracksPose === 'move' ? 0 : mock.weaponDrawn * 0.94;
+      }
+    }
     const isTank = uid === 'tank';
     const scale = isTank ? 1.55 : 2.25;
     ctx.save();
@@ -3522,10 +3538,17 @@ class GameUI {
   startBpPreviewLoop() {
     if (this.bpRafId) return;
     this.bpLastTs = performance.now();
+    this.bpWeaponDrawn = (this.bpPreviewPose || 'idle') === 'idle' ? 0 : 1;
     const tick = (now) => {
       const dt = Math.min(0.05, (now - this.bpLastTs) / 1000);
       this.bpLastTs = now;
       this.bpTime += dt;
+      const targetDrawn = (this.bpPreviewPose || 'idle') === 'idle' ? 0 : 1;
+      const curDrawn = this.bpWeaponDrawn !== undefined ? this.bpWeaponDrawn : targetDrawn;
+      this.bpWeaponDrawn =
+        curDrawn < targetDrawn
+          ? Math.min(targetDrawn, curDrawn + dt * 3.6)
+          : Math.max(targetDrawn, curDrawn - dt * 3.2);
       this.renderBpShowcaseCanvas();
       this.bpRafId = requestAnimationFrame(tick);
     };
@@ -3609,6 +3632,12 @@ class GameUI {
 
     // Render live animated unit wearing the selected skin!
     const mock = this.createMockPreviewUnit(unitId, 5, null, this.bpPreviewPose || 'idle', t, null, sid);
+    if (this.bpWeaponDrawn !== undefined) {
+      mock.weaponDrawn = this.bpWeaponDrawn;
+      if (mock.skinId === 'soviet_ptrd' || mock.skinId === 'white_death') {
+        mock.crouchAmount = this.bpPreviewPose === 'move' ? 0 : mock.weaponDrawn * 0.94;
+      }
+    }
     ctx.save();
     ctx.translate(w * 0.48, floorY + 2);
     const scale = Math.min(2.45, Math.max(1.75, h / 108));

@@ -3227,6 +3227,7 @@ class BattlefieldRenderer {
       shootAnim,
       hitAnim,
       blackCol,
+      weaponDrawn: unit.weaponDrawn !== undefined ? unit.weaponDrawn : 1,
     };
     if (unit.skinId && skinRenderer) {
       skinRenderer.drawUniformOverlay(ctx, unit, skinPose);

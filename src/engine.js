@@ -2182,6 +2182,8 @@ class GameEngine {
       vetSpec,
       vetSpec2,
       skinId: faction === 'ally' ? this.getEquippedSkin(typeId) : null,
+      weaponDrawn: 1,
+      idleHolsterDelay: 1.25,
       spawnFxTimer:
         faction === 'ally' &&
         window.WWIIStick.SkinRenderer &&
@@ -3799,8 +3801,8 @@ class GameEngine {
           targetPeek = activelyFiring ? 1 : 0;
           targetCrouch = activelyFiring ? 0.25 : 0.85;
         } else if (u.type === 'sniper' && !u.isMoving) {
-          // Sniper kneels when stationary
-          targetCrouch = u.skinId === 'white_death' ? 1.0 : 0.9;
+          // Sniper kneels when stationary (White Death stands beside planted rifle when holstered idle!)
+          targetCrouch = u.skinId === 'white_death' ? (u.weaponDrawn > 0.35 ? 1.0 : 0) : 0.9;
         } else if (u.skinId === 'ger_panzerschreck' && !u.isMoving && (u.shootAnim > 0.05 || u.attackTimer < 0.75)) {
           // German Panzerschreck hunter drops to one knee behind the blast shield when firing!
           targetCrouch = 0.92;
@@ -3808,8 +3810,8 @@ class GameEngine {
           // Pacific Type 89 Knee Mortar gunner kneels to brace & rapid-load!
           targetCrouch = 0.95;
         } else if (u.skinId === 'soviet_ptrd' && !u.isMoving) {
-          // Soviet PTRD-41 anti-tank hunter drops to one knee & deploys bipod when stationary!
-          targetCrouch = 0.92;
+          // Soviet PTRD-41 stands shoulder-carrying when holstered idle, kneels & braces bipod when drawing/firing!
+          targetCrouch = u.weaponDrawn > 0.35 ? 0.92 : 0;
         } else if (u.suppressedTimer > 0) {
           // Hunched/ducked under heavy MG suppression
           targetCrouch = 0.6;
@@ -3819,6 +3821,26 @@ class GameEngine {
       u.peekAmount += (targetPeek - u.peekAmount) * Math.min(1, dt * 9);
 
       if (u.spawnFxTimer > 0) u.spawnFxTimer = Math.max(0, u.spawnFxTimer - dt);
+      // SSR Holstered-Idle <-> 0.28s Draw-Weapon State Machine
+      const combatActive =
+        u.isMoving ||
+        u.shootAnim > 0.02 ||
+        u.reloadTimer > 0 ||
+        u.bayonetAnim > 0.02 ||
+        (u.katanaSlashAnim || 0) > 0.02 ||
+        (u.katanaDrawnTimer || 0) > 0.02 ||
+        (u.signalFlareAnim || 0) > 0.02 ||
+        u.suppressedTimer > 0 ||
+        (u.attackCooldown > 0 && u.attackTimer < u.attackCooldown * 0.72);
+      if (combatActive) {
+        u.idleHolsterDelay = 1.25;
+        u.weaponDrawn = Math.min(1, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) + dt * 3.6);
+      } else {
+        u.idleHolsterDelay = Math.max(0, (u.idleHolsterDelay || 0) - dt);
+        if (u.idleHolsterDelay <= 0) {
+          u.weaponDrawn = Math.max(0, (u.weaponDrawn !== undefined ? u.weaponDrawn : 1) - dt * 2.8);
+        }
+      }
       if (u.isMoving && u.yOffset >= 0) {
         u.runPhase += dt * (u.speed * 0.17);
         u.dustTimer -= dt;

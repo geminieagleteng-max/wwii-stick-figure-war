@@ -213,120 +213,8 @@ window.WWIIStick.SkinRenderer = {
       }
     }
 
-    // --- DIMENSION 2: PERIODIC IDLE PERSONALITY QUIRK (every ~3.0s) ---
-    if (!isMoving && (shootAnim || 0) <= 0.05 && (unit.bayonetAnim || 0) <= 0.05) {
-      const cycle = (t * 0.34) % 1; // 1 full cycle every ~2.94s
-      if (cycle > 0.58) {
-        const qp = (cycle - 0.58) / 0.42; // 0 -> 1 quirk window (~1.2s)
-        const pulse = Math.sin(qp * Math.PI);
-        if (sid === 'ija_elite') {
-          // Koiguchi-kiri: gleaming silver blade glint at scabbard + drifting cherry petal
-          const gx = hipX - dir * 5;
-          const gy = hipY - 2;
-          ctx.strokeStyle = `rgba(248, 250, 252, ${(pulse * 0.95).toFixed(2)})`;
-          ctx.lineWidth = 1.5;
-          const r = 4 + pulse * 5;
-          ctx.beginPath();
-          ctx.moveTo(gx - r, gy);
-          ctx.lineTo(gx + r, gy);
-          ctx.moveTo(gx, gy - r);
-          ctx.lineTo(gx, gy + r);
-          ctx.stroke();
-          // Drifting sakura petal
-          ctx.fillStyle = `rgba(251, 182, 206, ${(pulse * 0.9).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.ellipse(headX + dir * (6 + qp * 10), headY - 6 + qp * 12, 2.3, 1.2, qp * 4, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (sid === 'white_death') {
-          // Cold arctic breath mist billowing from hood!
-          const bx = headX + dir * (6 + qp * 11);
-          const by = headY + 1 - qp * 7;
-          ctx.fillStyle = `rgba(224, 242, 254, ${(pulse * 0.52).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(bx, by, 2.8 + qp * 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(bx + dir * 3.5, by - 2, 2.0 + qp * 3.2, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (sid === 'soviet_ppsh') {
-          // Winter breath steam + PPSh drum-check golden tap ripple
-          const dx = shoulderX + dir * 10;
-          const dy = shoulderY + 7;
-          ctx.strokeStyle = `rgba(250, 204, 21, ${(pulse * 0.85).toFixed(2)})`;
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(dx, dy, 3 + qp * 6, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fillStyle = `rgba(226, 232, 240, ${(pulse * 0.45).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(headX + dir * (6 + qp * 9), headY - qp * 6, 2.5 + qp * 3, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (sid === 'ger_officer') {
-          // Golden monocle/iron-cross glint + pocket-watch check sparkle
-          const mx = headX + dir * 4;
-          const my = headY - 1;
-          ctx.strokeStyle = `rgba(254, 240, 138, ${pulse.toFixed(2)})`;
-          ctx.lineWidth = 1.4;
-          const r = 3.5 + pulse * 4.5;
-          ctx.beginPath();
-          ctx.moveTo(mx - r, my);
-          ctx.lineTo(mx + r, my);
-          ctx.moveTo(mx, my - r);
-          ctx.lineTo(mx, my + r);
-          ctx.stroke();
-        } else if (sid === 'obsidian_flamer') {
-          // Blue-white pilot flame test flare + back tank steam hiss
-          const fx = shoulderX + dir * 24;
-          const fy = shoulderY + 3;
-          ctx.fillStyle = `rgba(56, 189, 248, ${(pulse * 0.92).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(fx, fy, 3.2 + pulse * 3.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = `rgba(255, 255, 255, ${(pulse * 0.8).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(fx, fy, 1.5 + pulse * 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (sid === 'sas_phantom') {
-          // Signature Fairbairn-Sykes Dagger Spin Twirl (轉刀花!)
-          const cx = shoulderX + dir * 13;
-          const cy = shoulderY + 5;
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(qp * Math.PI * 6);
-          ctx.strokeStyle = `rgba(34, 211, 238, ${(pulse * 0.7).toFixed(2)})`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(0, 0, 6.2, 0, Math.PI * 1.45);
-          ctx.stroke();
-          ctx.strokeStyle = `rgba(226, 232, 240, ${(pulse * 0.95).toFixed(2)})`;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.moveTo(-6, 0);
-          ctx.lineTo(6, 0);
-          ctx.stroke();
-          ctx.restore();
-        } else if (sid === 'scottish_piper') {
-          // Bagpipe tuning riff: floating golden notes rising from drones
-          ctx.fillStyle = `rgba(253, 224, 71, ${(pulse * 0.95).toFixed(2)})`;
-          ctx.font = 'bold 11px sans-serif';
-          ctx.fillText('♪', shoulderX - dir * 3, shoulderY - 16 - qp * 14);
-          ctx.fillText('♫', shoulderX + dir * 5, shoulderY - 20 - qp * 18);
-        } else if (sid === 'soviet_ptrd') {
-          // Gleaming 14.5mm golden AP cartridge inspection glint at breech
-          const bx = shoulderX + dir * 7;
-          const by = shoulderY - 3;
-          ctx.strokeStyle = `rgba(250, 204, 21, ${pulse.toFixed(2)})`;
-          ctx.lineWidth = 1.5;
-          const r = 3.5 + pulse * 5;
-          ctx.beginPath();
-          ctx.moveTo(bx - r, by);
-          ctx.lineTo(bx + r, by);
-          ctx.moveTo(bx, by - r);
-          ctx.lineTo(bx, by + r);
-          ctx.stroke();
-        }
-      }
-    }
+    // Note: Dimension 2 (Idle Quirks) is now integrated directly into drawSsrHolsteredOrDrawing()
+    // so every SSR properly holsters its main weapon while performing its signature idle action!
 
     ctx.restore();
   },
@@ -761,12 +649,420 @@ window.WWIIStick.SkinRenderer = {
   },
 
   /**
+   * Draws Holstered-Idle (weaponDrawn = 0) and 0.28s Smooth Draw-Weapon Transition (0 -> 1)
+   * for all 8 Collector SSR skins so primary weapons are properly slung/holstered/planted during idle!
+   */
+  drawSsrHolsteredOrDrawing(ctx, renderer, unit, pose) {
+    const sid = unit.skinId;
+    const { shoulderX, shoulderY, hipX, hipY, dir, time } = pose;
+    const d = Math.max(0, Math.min(1, pose.weaponDrawn !== undefined ? pose.weaponDrawn : 0));
+    const e = d * d * (3 - 2 * d); // Smoothstep 0 -> 1
+    const t = (time || 0) + (unit.animSeed || 0);
+    const cycle = (t * 0.36) % 1;
+    const inQuirk = d < 0.25 && cycle > 0.52;
+    const qp = inQuirk ? (cycle - 0.52) / 0.48 : 0; // 0 -> 1 quirk progress
+    const qPulse = Math.sin(qp * Math.PI);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (sid === 'sas_phantom') {
+      // 1. Silenced Sten Mk.IIS slung across back (0) -> swings forward to chest ready (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (-6.5 * (1 - e)), shoulderY + 4.5 * (1 - e) + 2.5 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(-2.15 * (1 - e));
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-5, 0.2, 7.5, 2.2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(2.5, -0.5, 9, 2.6);
+      // Wrapped long suppressor
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(11.5, -0.3, 10.5, 2.3);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.8;
+      for (let gx = 13; gx <= 20; gx += 2.2) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -0.4);
+        ctx.lineTo(gx + 1, 2.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Arms: Left hand on hip pouch -> grips forend; Right hand spins physical Fairbairn-Sykes Dagger -> sheaths -> grabs Sten!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.5);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2.6;
+      const lX = -2.5 * (1 - e) + 11.5 * e;
+      const lY = 12.5 * (1 - e) + 2.0 * e;
+      const rX = (8.5 + (inQuirk ? qPulse * 3.5 : 0)) * (1 - e) + 3.0 * e;
+      const rY = (6.0 - (inQuirk ? qPulse * 4.5 : 0)) * (1 - e) + 2.5 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.2, 8.2, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.4, 8.4, 1);
+
+      // Physical Fairbairn-Sykes Commando Dagger in right hand while holstered (sheaths as e -> 1)
+      if (e < 0.72) {
+        const dagAlpha = 1 - Math.max(0, (e - 0.35) / 0.37);
+        ctx.save();
+        ctx.globalAlpha = dagAlpha;
+        ctx.translate(rX, rY);
+        ctx.rotate(inQuirk ? qp * Math.PI * 4 : 0.45);
+        if (inQuirk) {
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(qPulse * 0.75).toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 7.2, 0, Math.PI * 1.4);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4.5, -1.0, 4.5, 2.0);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-0.4, -2.4, 1.3, 4.8);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(0.8, -1.2);
+        ctx.lineTo(9.0, 0);
+        ctx.lineTo(0.8, 1.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    } else if (sid === 'ija_elite') {
+      // 1. Type 38 Arisaka slung across back (0) -> swings over shoulder to aimed ready (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (-5.5 * (1 - e)), shoulderY + 5.5 * (1 - e) + 1.0 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(-2.1 * (1 - e));
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(-6, 0.5, 16, 2.6);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(10, 0.7, 13.5, 1.5);
+      ctx.restore();
+
+      // 2. Arms: Hands at waist katana scabbard (Koiguchi-kiri thumb-push!) -> grab rifle off back!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.0);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#8b7b4b';
+      ctx.lineWidth = 2.5;
+      const lX = (-3.5 + (inQuirk ? qPulse * 1.5 : 0)) * (1 - e) + 11.5 * e;
+      const lY = 13.0 * (1 - e) + 1.8 * e;
+      const rX = (2.5 + (inQuirk ? qPulse * 2.5 : 0)) * (1 - e) + 3.0 * e;
+      const rY = (11.5 - (inQuirk ? qPulse * 1.5 : 0)) * (1 - e) + 2.4 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.2, 8.2, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.2, 8.2, 1);
+      if (inQuirk) {
+        const gx = 0.5;
+        const gy = 12.2;
+        ctx.strokeStyle = `rgba(248, 250, 252, ${qPulse.toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        const r = 3.5 + qPulse * 5;
+        ctx.beginPath();
+        ctx.moveTo(gx - r, gy);
+        ctx.lineTo(gx + r, gy);
+        ctx.moveTo(gx, gy - r);
+        ctx.lineTo(gx, gy + r);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(251, 182, 206, ${(qPulse * 0.9).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(6 + qp * 10, -8 + qp * 14, 2.4, 1.2, qp * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (sid === 'white_death') {
+      // 1. Unscoped Mosin-Nagant planted vertically in snow at feet (0) -> scooped up to shoulder aim (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (10.5 * (1 - e)), shoulderY + 11.5 * (1 - e) + 1.5 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(-1.42 * (1 - e));
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-7, 0.2, 18, 2.5);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(6, 0.0, 9, 2.7);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(11, 0.4, 15, 1.5);
+      ctx.restore();
+
+      // 2. Arms: Left hand rests on upright rifle barrel, Right hand rises to mouth exhaling cold mist!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.5);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.6;
+      const lX = 9.5 * (1 - e) + 13.5 * e;
+      const lY = 2.5 * (1 - e) + 1.8 * e;
+      const rX = (2.5 + (inQuirk ? qPulse * 4.5 : 0)) * (1 - e) + 3.0 * e;
+      const rY = (11.5 - (inQuirk ? qPulse * 14.0 : 0)) * (1 - e) + 2.4 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.5, 8.5, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.5, 8.5, 1);
+      if (inQuirk) {
+        ctx.fillStyle = `rgba(224, 242, 254, ${(qPulse * 0.55).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(8 + qp * 10, -4 - qp * 7, 2.8 + qp * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (sid === 'soviet_ppsh') {
+      // 1. PPSh-41 slung low at +45° across chest (0) -> whips up horizontal to hip-fire (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (2.0 * (1 - e)), shoulderY + 7.5 * (1 - e) + 4.5 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(0.76 * (1 - e));
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(-5.5, 0.5, 10.5, 3.0);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(5.0, -0.5, 14.5, 2.4);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(8.5, 4.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Arms: Left steadies slung stock, Right double-taps the circular drum -> racks bolt on draw!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 4.5);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#6f6549';
+      ctx.lineWidth = 2.8;
+      const tapBounce = inQuirk ? Math.abs(Math.sin(qp * Math.PI * 2)) * 2.5 : 0;
+      const lX = 4.5 * (1 - e) + 11.5 * e;
+      const lY = 5.5 * (1 - e) + 1.5 * e;
+      const rX = (7.2 - tapBounce) * (1 - e) + (3.0 + Math.sin(e * Math.PI) * 3.5) * e;
+      const rY = (8.8 - tapBounce) * (1 - e) + 2.2 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.2, 8.2, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.2, 8.2, 1);
+      if (inQuirk) {
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(qPulse * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(7.5, 9.2, 3 + qp * 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sid === 'ger_officer') {
+      // 1. Left hand dignified behind back ALWAYS!
+      ctx.strokeStyle = '#3f4744';
+      ctx.lineWidth = 2.4;
+      renderer.drawArmIK(ctx, shoulderX, shoulderY, hipX - dir * 5.5, hipY + 1.5, 8.0, 8.0, -dir);
+
+      // Black leather Luger holster on waist
+      ctx.save();
+      ctx.translate(hipX + dir * 2.5, hipY + 0.5);
+      ctx.scale(dir, 1);
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(-2.2, -1.5, 4.4, 5.5);
+      ctx.strokeRect(-2.2, -1.5, 4.4, 5.5);
+      ctx.restore();
+
+      // 2. Right hand: holds golden pocket watch (e=0) -> snaps to holster -> draws Luger P08 horizontally (e=1)!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#4b5552';
+      ctx.lineWidth = 2.6;
+      let rX, rY;
+      if (e < 0.05) {
+        rX = 4.5 + (inQuirk ? qPulse * 5.5 : 0);
+        rY = 12.5 - (inQuirk ? qPulse * 8.5 : 0);
+      } else if (e < 0.45) {
+        const dp = e / 0.45;
+        rX = 4.5 * (1 - dp) + 2.5 * dp;
+        rY = 12.5 * (1 - dp) + 15.0 * dp;
+      } else {
+        const dp = (e - 0.45) / 0.55;
+        rX = 2.5 * (1 - dp) + 12.5 * dp;
+        rY = 15.0 * (1 - dp) + 0.8 * dp;
+      }
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.6, 8.6, 1);
+
+      if (e < 0.45 && inQuirk) {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(rX + 2.2, rY - 1.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(254, 240, 138, ${qPulse.toFixed(2)})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(4 - 3 * qPulse, -6);
+        ctx.lineTo(4 + 3 * qPulse, -6);
+        ctx.moveTo(4, -6 - 3 * qPulse);
+        ctx.lineTo(4, -6 + 3 * qPulse);
+        ctx.stroke();
+      } else if (e >= 0.45) {
+        const dp = (e - 0.45) / 0.55;
+        ctx.save();
+        ctx.translate(rX, rY);
+        ctx.rotate(0.75 * (1 - dp));
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(-1.5, -1.6, 9.5, 2.1);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-1.8, 0.2, 2.5, 3.8);
+        ctx.restore();
+      }
+      ctx.restore();
+    } else if (sid === 'obsidian_flamer') {
+      // 1. Heavy twin-barrel flamethrower hanging low at hip (0) -> heaved up to two-handed level stance (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (2.5 * (1 - e)), shoulderY + 9.5 * (1 - e) + 3.0 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(0.92 * (1 - e));
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-3, -1.2, 20, 4.2);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(17, -1.8, 4.2, 5.2);
+      const pilotR = inQuirk ? 2.6 + qPulse * 2.8 : 1.6 + e * 1.4;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(22.5, 0.5, pilotR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(22.5, 0.5, pilotR * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Arms: Right rests on low grip, Left reaches back to tap fuel valve -> both heave up!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 2.5);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.8;
+      const lX = (-3.5 - (inQuirk ? qPulse * 3.5 : 0)) * (1 - e) + 12.5 * e;
+      const lY = (6.0 - (inQuirk ? qPulse * 5.0 : 0)) * (1 - e) + 2.0 * e;
+      const rX = 5.5 * (1 - e) + 3.5 * e;
+      const rY = 10.5 * (1 - e) + 2.5 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.4, 8.4, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.4, 8.4, 1);
+      ctx.restore();
+    } else if (sid === 'scottish_piper') {
+      // 1. Bagpipe tucked relaxed under left arm (0) -> lifted to lips & inflated (1)
+      ctx.save();
+      ctx.translate(shoulderX + dir * (2.5 + e * 1.5), shoulderY + 9.0 * (1 - e) + 5.5 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(-0.42 * (1 - e));
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.9;
+      for (const ang of [-2.25, -2.02, -1.78]) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * 18, Math.sin(ang) * 18);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#991b1b';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6.2 + e * 1.2, 4.0 + e * 0.8, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Arms: Left hugs bagpipe, Right adjusts feathered beret during quirk -> grips chanter!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.5);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#6b5c43';
+      ctx.lineWidth = 2.5;
+      const lX = 5.0 * (1 - e) + 8.5 * e;
+      const lY = 8.5 * (1 - e) + 4.5 * e;
+      const rX = (4.5 - (inQuirk ? qPulse * 3.5 : 0)) * (1 - e) + 11.0 * e;
+      const rY = (11.5 - (inQuirk ? qPulse * 19.0 : 0)) * (1 - e) + 4.0 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.0, 8.0, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.2, 8.2, 1);
+      if (inQuirk) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${qPulse.toFixed(2)})`;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('♪', -6, -12 - qp * 12);
+      }
+      ctx.restore();
+    } else if (sid === 'soviet_ptrd') {
+      // 1. Massive PTRD-41 slung boldly OVER RIGHT SHOULDER (0) -> swung forward onto kneeling bipod (1)!
+      ctx.save();
+      ctx.translate(shoulderX + dir * (1.0 * (1 - e)), shoulderY - 2.0 * (1 - e) + 1.5 * e);
+      ctx.scale(dir, 1);
+      ctx.rotate(-2.52 * (1 - e));
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(-9.5, -0.4, 11.5, 3.2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(1.8, -1.5, 11.2, 3.6);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(13.0, -0.9, 20.5, 2.2);
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(32.5, -2.4, 6.2, 5.2);
+      ctx.strokeRect(32.5, -2.4, 6.2, 5.2);
+      ctx.restore();
+
+      // 2. Arms: Right hand steadies shouldered PTRD; Left hand tosses/inspects a giant golden 14.5mm AP round!
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.0);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#7c5334';
+      ctx.lineWidth = 2.8;
+      const rX = 5.5 * (1 - e) + 3.2 * e;
+      const rY = -2.5 * (1 - e) + 2.6 * e;
+      const lX = (7.5 + (inQuirk ? qPulse * 3.5 : 0)) * (1 - e) + 13.5 * e;
+      const lY = (10.5 - (inQuirk ? qPulse * 7.5 : 0)) * (1 - e) + 1.6 * e;
+      renderer.drawArmIK(ctx, 0, 0, lX, lY, 8.6, 8.6, 1);
+      renderer.drawArmIK(ctx, 0, 0, rX, rY, 8.4, 8.4, 1);
+
+      if (inQuirk) {
+        const tossY = lY - 3.5 - Math.sin(qp * Math.PI * 2) * 5.0;
+        ctx.save();
+        ctx.translate(lX + 1.5, tossY);
+        ctx.rotate(qp * Math.PI * 2);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-3.6, -1.2, 5.4, 2.4);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(1.8, -1.2);
+        ctx.lineTo(4.6, 0);
+        ctx.lineTo(1.8, 1.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  },
+
+  /**
    * Draws bespoke skin weapons & unique animations.
    * Returns true if handled (so renderer skips default weapon).
    */
   drawSkinWeapon(ctx, renderer, unit, pose) {
     const skinId = unit.skinId;
     if (!skinId) return false;
+
+    // SSR Holstered-Idle & 0.28s Smooth Draw-Weapon Transition!
+    const isSpecialPreview =
+      unit._previewMelee ||
+      unit._previewFlare ||
+      unit._previewFireSweep ||
+      unit._previewAmbush ||
+      unit._previewDagger ||
+      (unit.katanaSlashAnim || 0) > 0.02 ||
+      (unit.katanaDrawnTimer || 0) > 0.02 ||
+      (unit.signalFlareAnim || 0) > 0.02;
+    if (this.isSsrSkin(skinId) && !isSpecialPreview && (pose.weaponDrawn !== undefined ? pose.weaponDrawn : 1) < 0.99) {
+      this.drawSsrHolsteredOrDrawing(ctx, renderer, unit, pose);
+      return true;
+    }
 
     if (skinId === 'ija_elite') {
       this.drawIjaEliteWeapon(ctx, renderer, unit, pose);

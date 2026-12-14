@@ -6083,22 +6083,71 @@ class GameEngine {
   }
 
   /**
-   * Computes realistic WWII Defense-in-Depth Echelon X position for a garrisoned trench line:
-   * - Shared forward kill-zone (firelineX) is anchored at standard rifleman range (270px) ahead of the trench.
-   * - Short/mid-range infantry hold INSIDE the trench (strictly NEVER crossing ahead of the trench!).
-   * - Longer-range fire support (AT Rifle, MG, Tank, Sniper, Mortar) naturally stage BEHIND the trench
-   *   so every weapon's max range aligns cleanly on the exact same forward engagement line—preventing blobbing!
+   * Computes realistic WWII Defense-in-Depth Trench Formation anchored on Rifleman at Trench Center:
+   * 1. Rifleman & standard trench infantry stand centered INSIDE the trench (trenchX).
+   * 2. Close-quarters / CQB units (Flamer, Shotgunner, Grenadier, Assault, Scout, Commando, Engineer)
+   *    hold inside the trench until enemies enter the forward kill-zone (<= firelineX), then SALLY OUT
+   *    to intercept & destroy them, and automatically fall back to the trench once clear!
+   * 3. Long-range fire support (AT Rifle, MG, Tank, Sniper, Mortar) stage BEHIND the trench so their
+   *    max firing range aligns cleanly on the exact same forward fireline (trenchX + rifleRefRange).
    */
   getAlignedTrenchPosition(u, trenchX) {
+    const s = this.state;
     const cfg = window.WWIIStick.CONFIG;
-    const anchorRange = 270;
-    const firelineX = trenchX + anchorRange;
-    const uRange = u.range || anchorRange;
-    const rawX = firelineX - uRange;
-    // Strictly never exceed the trench front lip (trenchX + 16), while longer-range units spread neatly behind it!
-    const basePos = Math.min(trenchX + 16, rawX);
-    const jitter = Math.max(-18, Math.min(18, (u.laneJitter || 0) * 0.45));
-    return Math.max(cfg.ALLY_BUNKER_X + 75, Math.min(trenchX + 24, basePos + jitter));
+    const rifleRefRange = 270 * (s.rogueMods ? s.rogueMods.rangeMult || 1 : 1);
+    const firelineX = trenchX + rifleRefRange;
+    const jitter = Math.max(-14, Math.min(14, (u.laneJitter || 0) * 0.38));
+
+    // Close-Quarters & Assault units: sally out of trench when enemy approaches fireline, return when clear!
+    const isCqbSally =
+      u.type === 'flamethrower' ||
+      u.type === 'shotgunner' ||
+      u.type === 'grenadier' ||
+      u.type === 'assault' ||
+      u.type === 'scout' ||
+      u.type === 'commando' ||
+      u.type === 'engineer';
+
+    if (isCqbSally) {
+      let nearestThreat = null;
+      let bestDist = Infinity;
+      for (const e of s.units) {
+        if (e.faction === u.faction || e.hp <= 0) continue;
+        if (e.x >= trenchX - 80 && e.x <= firelineX + 25) {
+          const d = Math.abs(e.x - trenchX);
+          if (d < bestDist) {
+            bestDist = d;
+            nearestThreat = e;
+          }
+        }
+      }
+      if (nearestThreat) {
+        // Charge out of trench to engage within own effective range!
+        const engageX = nearestThreat.x - Math.max(28, (u.range || 120) * 0.78);
+        return Math.max(trenchX, Math.min(cfg.WORLD_WIDTH - 120, engageX));
+      }
+      // Area clear -> return to trench center!
+      return Math.max(cfg.ALLY_BUNKER_X + 75, trenchX + jitter);
+    }
+
+    // Long-range fire support: align max range behind the trench on the exact Rifleman fireline!
+    const isLongSupport =
+      u.type === 'at_rifle' ||
+      u.type === 'mg' ||
+      u.type === 'tank' ||
+      u.type === 'sniper' ||
+      u.type === 'mortar';
+
+    if (isLongSupport) {
+      const uRange = u.range || rifleRefRange;
+      const rawX = firelineX - uRange;
+      const clampedX = Math.min(trenchX - 24, rawX);
+      return Math.max(cfg.ALLY_BUNKER_X + 75, clampedX + jitter);
+    }
+
+    // Rifleman & standard frontline support (conscript, bazooka, officer, bugler, radio_op, medic):
+    // Stand centered inside the trench as the formation anchor!
+    return Math.max(cfg.ALLY_BUNKER_X + 75, trenchX + jitter);
   }
 
   getEndlessTrenchDestX(u) {

@@ -2371,7 +2371,12 @@ class BattlefieldRenderer {
     const bossScale = unit.isBoss ? 1.38 : unit.isHvt ? 1.22 : 1;
     const depthScale = (0.94 + ((z - 12) / 68) * 0.14) * bossScale;
 
-    const crouch = unit.crouchAmount || 0;
+    let crouch = unit.crouchAmount || 0;
+    const mgP = unit.type === 'mg' ? (unit.mgDeployProgress !== undefined ? unit.mgDeployProgress : 1) : 0;
+    if (unit.type === 'mg') {
+      const isBren = unit.skinId === 'uk_bren';
+      crouch = Math.max(crouch, mgP * (isBren ? 1.05 : 0.85));
+    }
     const peek = unit.peekAmount !== undefined ? unit.peekAmount : 1;
     // Inside trench: duck low (16px sink) when reloading/idle, pop up (6px sink) to fire!
     const trenchSink = unit.inTrench ? 16 - peek * 10 : 0;
@@ -2407,6 +2412,10 @@ class BattlefieldRenderer {
     if (isReloading && bayonetAnim <= 0) torsoLean += dir * 0.12;
     if (shootAnim > 0) torsoLean -= dir * shootAnim * 0.14;
     if (hitAnim > 0) torsoLean -= dir * hitAnim * 0.42;
+    if (unit.type === 'mg' && (unit.mgState === 'deploying' || unit.mgState === 'packing')) {
+      const isBren = unit.skinId === 'uk_bren';
+      torsoLean += dir * (isBren ? mgP * 0.14 + Math.sin(mgP * Math.PI) * 0.18 : Math.sin(mgP * Math.PI) * 0.24);
+    }
 
     // Pure black stick figure silhouette (briefly dark-grey flash on hit)
     const blackCol = unit.hitFlash > 0 ? '#4b5563' : '#090a0a';
@@ -3431,6 +3440,25 @@ class BattlefieldRenderer {
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('壓制中', 0, statusY - 2);
+    } else if (unit.type === 'mg' && (unit.mgState === 'deploying' || unit.mgState === 'packing')) {
+      const isDep = unit.mgState === 'deploying';
+      const p = Math.max(0, Math.min(1, unit.mgDeployProgress || 0));
+      const secLeft = isDep
+        ? ((1 - p) * (unit.mgDeployTime || 3.0)).toFixed(1)
+        : (p * (unit.mgPackTime || 1.0)).toFixed(1);
+      const isBren = unit.skinId === 'uk_bren';
+      const lbl = isDep
+        ? `${isBren ? '🇬🇧 架設腳架' : '⚙️ 架設機槍'} ${secLeft}s`
+        : `${isBren ? '🇬🇧 收起腳架' : '📦 收槍離開'} ${secLeft}s`;
+      const bw = 38;
+      ctx.fillStyle = 'rgba(10, 14, 18, 0.82)';
+      ctx.fillRect(-bw / 2, statusY - 4, bw, 4.2);
+      ctx.fillStyle = isDep ? '#facc15' : '#38bdf8';
+      ctx.fillRect(-bw / 2, statusY - 4, bw * p, 4.2);
+      ctx.fillStyle = isDep ? '#fef08a' : '#7dd3fc';
+      ctx.font = 'bold 8.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(lbl, 0, statusY - 6.5);
     } else if (unit.requiresTrench && !unit.inTrench) {
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 9px sans-serif';
@@ -3698,24 +3726,81 @@ class BattlefieldRenderer {
       ctx.stroke();
       muzzleX = spec === 'ap_rounds' ? 36 : 33;
     } else if (unit.type === 'mg') {
-      // Heavy Machine Gun with spec variants
+      // Heavy Machine Gun with 3-Stage 3s Tripod Deploy & 1s Pack-Up Animation!
+      const mgP = unit.mgDeployProgress !== undefined ? unit.mgDeployProgress : 1;
+      const tripodSpread = Math.max(0, Math.min(1, mgP / 0.4));
+      const mountProg = Math.max(0, Math.min(1, (mgP - 0.35) / 0.4));
+      const beltProg = Math.max(0, Math.min(1, (mgP - 0.72) / 0.28));
+
+      // While mobile or early deploy: carry tilted up on hip/shoulder; lowers onto tripod during Stage 2
+      const carryPitch = (1 - mountProg) * -0.44;
+      const carryLiftY = (1 - mountProg) * -3.5;
+
+      // 1. Heavy 3-legged Tripod (plants & splays out during Stage 1: 0 -> 0.40)
+      if (tripodSpread > 0.04) {
+        ctx.save();
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 1.9;
+        const topY = 2.5 + (1 - tripodSpread) * 4;
+        const footY = 17.5;
+        const spreadX = 9.5 * tripodSpread;
+        ctx.beginPath();
+        // Front leg, center brace leg, rear leg
+        ctx.moveTo(14, topY);
+        ctx.lineTo(14 + spreadX, footY);
+        ctx.moveTo(14, topY);
+        ctx.lineTo(14 - spreadX * 0.85, footY);
+        ctx.moveTo(14, topY);
+        ctx.lineTo(14 + spreadX * 0.12, footY - 1.5);
+        ctx.stroke();
+        // Pintle cradle
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(12.2, topY - 1.5, 3.6, 3);
+        ctx.restore();
+      }
+
+      // 2. Grounded Ammo Box & Brass Belt Feeding (Stage 3: 0.72 -> 1.00)
+      if (beltProg > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, beltProg * 1.4);
+        ctx.fillStyle = '#3f4a32';
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 0.9;
+        ctx.fillRect(3, 12.5 + (1 - beltProg) * 4, 8, 5);
+        ctx.strokeRect(3, 12.5 + (1 - beltProg) * 4, 8, 5);
+        // Draping brass ammo belt feeding up into receiver
+        ctx.strokeStyle = '#d4a64a';
+        ctx.lineWidth = 1.7;
+        ctx.setLineDash([2, 1.4]);
+        ctx.beginPath();
+        ctx.moveTo(7, 13);
+        ctx.quadraticCurveTo(9, 10 - beltProg * 3, 7 + beltProg * 3, 13 - beltProg * 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 3. MG Receiver & Barrel (rotates smoothly from carry pitch down onto tripod pintle)
+      ctx.save();
+      ctx.translate(0, carryLiftY);
+      ctx.rotate(carryPitch);
+      // Folded tripod tucked beneath barrel when mobile
+      if (tripodSpread < 0.25) {
+        ctx.strokeStyle = '#4b5563';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(12, 3);
+        ctx.lineTo(25, 4.5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = blackCol;
+      ctx.strokeStyle = blackCol;
       ctx.fillRect(-3, -2, 16, 4.5);
       if (spec === 'suppression_lock') {
-        // Thick water-cooled jacket + visible hanging brass ammo belt
         ctx.fillRect(13, -1.8, 16, 3.8);
         ctx.fillRect(28, -2.2, 2.2, 4.6);
         ctx.fillRect(2, 2.5, 8, 5.5);
-        ctx.strokeStyle = '#d4a64a';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([2, 1.5]);
-        ctx.beginPath();
-        ctx.moveTo(6, 7);
-        ctx.quadraticCurveTo(10, 12, 13, 3);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.strokeStyle = blackCol;
       } else if (spec === 'rapid_deploy') {
-        // Lighter air-cooled barrel with vent dots + sleek ammo drum
         ctx.fillRect(13, -0.8, 15, 2);
         ctx.fillRect(27, -1.5, 1.8, 3.4);
         ctx.beginPath();
@@ -3727,25 +3812,15 @@ class BattlefieldRenderer {
         ctx.fillRect(3, 2.5, 6, 5);
       }
       if (spec2 === 't2_incendiary_belt') {
-        // Red-hot glowing barrel tip
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(23, -1.3, 6, 2.4);
         ctx.fillStyle = blackCol;
       } else if (spec2 === 't2_fortified_nest') {
-        // Steel gun shield mounted on MG
         ctx.fillStyle = '#374151';
         ctx.fillRect(13, -7.5, 3, 12);
         ctx.fillStyle = blackCol;
       }
-      if (unit.inTrench) {
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(14, 2);
-        ctx.lineTo(22, 16);
-        ctx.moveTo(14, 2);
-        ctx.lineTo(6, 16);
-        ctx.stroke();
-      }
+      ctx.restore();
       muzzleX = 30;
     } else if (unit.type === 'bazooka') {
       // Shoulder-mounted Bazooka / Panzerschreck

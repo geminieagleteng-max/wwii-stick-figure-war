@@ -3859,20 +3859,54 @@ window.WWIIStick.SkinRenderer = {
     const { shoulderX, shoulderY, dir, recoil } = pose;
     const isReloading = (unit.reloadTimer || 0) > 0 && (unit.reloadTime || 0) > 0;
     const reloadProg = isReloading ? 1 - unit.reloadTimer / unit.reloadTime : 0;
-    const aim = isReloading ? -0.15 : (unit.aimAngle || 0) * 0.65;
+    const mgP = unit.mgDeployProgress !== undefined ? unit.mgDeployProgress : 1;
+    const isTransition = unit.mgState === 'deploying' || unit.mgState === 'packing';
+
+    // Distinct SR British Bren LMG 3-Stage Folding-Bipod & Top-Carry-Handle Animation!
+    // Stage 1 (0 -> 0.38): Snap folding front bipod legs open 90 deg from under barrel
+    // Stage 2 (0.38 -> 0.72): Level Bren from top-carry-handle hip carry into shoulder & grip rear stock
+    // Stage 3 (0.72 -> 1.00): Tap-check the iconic top-mounted curved Bren magazine!
+    const bipodOpen = Math.max(0, Math.min(1, mgP / 0.38));
+    const levelProg = Math.max(0, Math.min(1, (mgP - 0.34) / 0.38));
+    const tapProg = Math.max(0, Math.min(1, (mgP - 0.72) / 0.28));
+    const tapPulse = isTransition && tapProg > 0 && tapProg < 1 ? Math.sin(tapProg * Math.PI) : 0;
+
+    const carryPitch = (1 - levelProg) * 0.24;
+    const carryDropY = (1 - levelProg) * 3.8;
+    const aim = isReloading ? -0.15 : carryPitch + (unit.aimAngle || 0) * 0.65 * levelProg;
     const rx = recoil * 2.8;
 
     ctx.save();
-    ctx.translate(shoulderX, shoulderY + 3.2);
+    ctx.translate(shoulderX, shoulderY + 3.2 + carryDropY);
     ctx.scale(dir, 1);
     ctx.rotate(aim);
 
-    // Support arm
+    // Left / Support arm:
+    // - Mobile: grips the iconic Bren top barrel carry handle!
+    // - Stage 1: snaps front bipod legs down!
+    // - Deployed: shifts back to authentic British rear-buttstock under-grip!
+    let lHandX = 11 - rx;
+    let lHandY = 2.0;
+    if (mgP < 0.08) {
+      // Holding top carry handle
+      lHandX = 16.5 - rx;
+      lHandY = -5.2;
+    } else if (isTransition && mgP < 0.42) {
+      // Reaching forward to snap folding bipod legs open
+      lHandX = 21 - rx;
+      lHandY = 2.8 + bipodOpen * 2.2;
+    } else {
+      // Shifting to rear wooden butt-grip (authentic Bren LMG left-hand technique)
+      lHandX = 11 - levelProg * 12.5 - rx;
+      lHandY = 2.0 + levelProg * 2.4;
+    }
     ctx.strokeStyle = '#7e704c';
     ctx.lineWidth = 2.6;
-    renderer.drawArmIK(ctx, 0, -1.5, 11 - rx, 2.0, 8.5, 8.5, 1);
+    renderer.drawArmIK(ctx, 0, -1.5, lHandX, lHandY, 8.8, 8.8, 1);
 
-    // Signature SR Animation: Right hand reaches OVER TOP to pull & slap the top-mounted Bren curved magazine!
+    // Right arm:
+    // - Reloading: reaches OVER TOP to pull & slap the top-mounted Bren curved magazine!
+    // - Stage 3 Deploy: reaches up to tap-check the top curved magazine!
     let rHandX = 3.5 - rx;
     let rHandY = 2.6;
     let magLiftY = 0;
@@ -3881,8 +3915,12 @@ window.WWIIStick.SkinRenderer = {
       rHandX = 11.5 - rx;
       rHandY = -5.5 - lift * 8.5;
       magLiftY = -lift * 9.5;
+    } else if (tapPulse > 0.05) {
+      rHandX = 3.5 + tapPulse * 9.0 - rx;
+      rHandY = 2.6 - tapPulse * 11.5;
+      magLiftY = -tapPulse * 1.4;
     }
-    renderer.drawArmIK(ctx, -1, -1.5, rHandX, rHandY, 8.4, 8.4, 1);
+    renderer.drawArmIK(ctx, -1, -1.5, rHandX, rHandY, 8.6, 8.6, 1);
 
     // Bren LMG Wooden Buttstock
     ctx.fillStyle = '#7a421d';
@@ -3897,12 +3935,28 @@ window.WWIIStick.SkinRenderer = {
     ctx.fill();
     ctx.stroke();
 
-    // Heavy Square Bren Receiver + Barrel + Conical Flash Hider + Front Bipod
+    // Heavy Square Bren Receiver + Barrel + Top Carry Handle + Conical Flash Hider
     ctx.fillStyle = '#272c33';
     ctx.strokeStyle = '#0e1114';
     ctx.lineWidth = 0.9;
     ctx.fillRect(3.5 - rx, -1.8, 12, 4.0);
     ctx.strokeRect(3.5 - rx, -1.8, 12, 4.0);
+    // Iconic Bren Top Barrel Carry Handle (wood-wrapped loop above barrel)
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(15.2 - rx, -1.2);
+    ctx.lineTo(15.6 - rx, -5.2);
+    ctx.lineTo(20.0 - rx, -5.2);
+    ctx.lineTo(20.2 - rx, -1.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#8b5a2b';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(16.0 - rx, -5.2);
+    ctx.lineTo(19.6 - rx, -5.2);
+    ctx.stroke();
+
     // Barrel & gas cylinder
     ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 2.0;
@@ -3924,17 +3978,31 @@ window.WWIIStick.SkinRenderer = {
     ctx.lineTo(28.5 - rx, 0.3);
     ctx.closePath();
     ctx.fill();
-    // Folded/deployed front bipod
-    ctx.strokeStyle = '#4b5563';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(23 - rx, 1.5);
-    ctx.lineTo(26 - rx, 7.2);
-    ctx.moveTo(23 - rx, 1.5);
-    ctx.lineTo(20 - rx, 7.2);
-    ctx.stroke();
 
-    // SIGNATURE TOP-MOUNTED CURVED BREN MAGAZINE (正上方垂直弧形彈匣 — 換彈時往上拔出拍入!)
+    // Articulated Folding Front Bipod (swings smoothly from folded-under-barrel to planted V-bipod!)
+    ctx.strokeStyle = '#4b5563';
+    ctx.lineWidth = 1.45;
+    const pivotX = 23 - rx;
+    const pivotY = 1.5;
+    // When bipodOpen=0: folded backward along barrel (-9.5, +1.2); when bipodOpen=1: splayed down (+3.5/-3.5, +10.5)
+    const leg1X = pivotX + (-9.5 * (1 - bipodOpen) + 3.8 * bipodOpen);
+    const leg1Y = pivotY + (1.2 * (1 - bipodOpen) + 11.2 * bipodOpen);
+    const leg2X = pivotX + (-9.5 * (1 - bipodOpen) - 3.6 * bipodOpen);
+    const leg2Y = pivotY + (1.6 * (1 - bipodOpen) + 11.2 * bipodOpen);
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(leg1X, leg1Y);
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(leg2X, leg2Y);
+    ctx.stroke();
+    if (bipodOpen > 0.7) {
+      // Bipod foot pads
+      ctx.fillStyle = '#374151';
+      ctx.fillRect(leg1X - 1.5, leg1Y - 0.6, 3.0, 1.4);
+      ctx.fillRect(leg2X - 1.5, leg2Y - 0.6, 3.0, 1.4);
+    }
+
+    // SIGNATURE TOP-MOUNTED CURVED BREN MAGAZINE (正上方垂直弧形彈匣 — 換彈拔出／架設拍擊確認!)
     ctx.strokeStyle = '#111827';
     ctx.lineWidth = 3.0;
     ctx.beginPath();

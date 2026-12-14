@@ -2585,6 +2585,10 @@ class GameEngine {
       crouchAmount: 0,
       peekAmount: 1,
       requiresTrench: !!def.requiresTrench,
+      mgDeployTime: def.deployTime || 3.0,
+      mgPackTime: def.packTime || 1.0,
+      mgState: typeId === 'mg' ? 'mobile' : 'deployed',
+      mgDeployProgress: typeId === 'mg' ? 0 : 1,
       suppression: def.suppression || 0,
       suppressedTimer: 0,
       laneJitter: (Math.random() - 0.5) * 44,
@@ -4797,6 +4801,11 @@ class GameEngine {
       if (u.faction === 'ally' && s.stance === 'retreat') {
         const homeX = cfg.ALLY_BUNKER_X + 45;
         if (u.x > homeX) {
+          if (u.type === 'mg' && u.mgState !== 'mobile') {
+            u.isMoving = false;
+            this.stepMgState(u, false, true, dt);
+            continue;
+          }
           u.facing = -1;
           u.x -= u.speed * 1.25 * dt;
           u.isMoving = true;
@@ -4804,6 +4813,10 @@ class GameEngine {
         } else {
           u.facing = 1;
           u.isMoving = false;
+          if (u.type === 'mg' && u.mgState !== 'deployed') {
+            this.stepMgState(u, true, false, dt);
+            continue;
+          }
           if (target && targetDist <= u.range && u.attackTimer <= 0) {
             this.fireUnitWeapon(u, target, false);
           }
@@ -4811,11 +4824,12 @@ class GameEngine {
         }
       }
 
-      // Heavy MG drawback: must walk cleanly inside a trench (not stuck on edge) to deploy & fire
+      // MG Deploy (3s) & Pack-up (1s) State Machine:
+      // Can deploy anywhere (no longer requires trench!), but needs 3s to set up & 1s to pack up before moving.
       const settledTrench = s.trenches.find((t) => Math.abs(u.x - t.x) <= t.halfWidth - 12);
-      const canFireNow = !u.requiresTrench || !!settledTrench;
+      const canFireNow = (!u.requiresTrench || !!settledTrench) && (u.type !== 'mg' || u.mgState === 'deployed');
 
-      // Determine best trench for Heavy MG (follow frontline troops or defendX)
+      // Determine best trench for any unit still marked requiresTrench
       let targetTrench = null;
       if (u.requiresTrench) {
         const anchorX =
@@ -5153,16 +5167,24 @@ class GameEngine {
         }
       }
 
-      if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {
-        u.facing = target.x >= u.x ? 1 : -1;
-        u.isMoving = false;
-        if (u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
-          this.fireUnitWeapon(u, target, false);
-          if (u.traitDef && Math.random() < 0.18) {
-            this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
-          }
+      if (target && targetDist <= effectiveRange && meetsMinRange) {
+        if (u.type === 'mg' && u.mgState !== 'deployed') {
+          u.facing = target.x >= u.x ? 1 : -1;
+          u.isMoving = false;
+          this.stepMgState(u, true, false, dt);
+          continue;
         }
-        continue;
+        if (canFireNow) {
+          u.facing = target.x >= u.x ? 1 : -1;
+          u.isMoving = false;
+          if (u.attackTimer <= 0 && (u.reloadTimer <= 0 || isBayonetReady)) {
+            this.fireUnitWeapon(u, target, false);
+            if (u.traitDef && Math.random() < 0.18) {
+              this.popTraitBubble(u, u.traitDef.bubble, u.traitDef.color);
+            }
+          }
+          continue;
+        }
       }
 
       // Determine march destination
@@ -5233,12 +5255,21 @@ class GameEngine {
 
       const delta = destX - u.x;
       if (Math.abs(delta) > 14) {
+        if (u.type === 'mg' && u.mgState !== 'mobile') {
+          u.isMoving = false;
+          this.stepMgState(u, false, true, dt);
+          continue;
+        }
         u.facing = delta > 0 ? 1 : -1;
         u.x += u.facing * moveSpeed * dt;
         u.isMoving = true;
       } else {
         u.facing = u.faction === 'ally' ? 1 : -1;
         u.isMoving = false;
+        if (u.type === 'mg' && u.mgState !== 'deployed') {
+          // Proactively deploy when settled at defensive position so MG is ready to fire!
+          this.stepMgState(u, true, false, dt);
+        }
       }
     }
 
@@ -5468,6 +5499,55 @@ class GameEngine {
     }
   }
 
+  stepMgState(u, wantDeploy, wantMove, dt) {
+    if (!u || u.type !== 'mg') return;
+    if (u.mgDeployProgress === undefined) u.mgDeployProgress = 0;
+    if (!u.mgState) u.mgState = 'mobile';
+
+    if (wantMove) {
+      if (u.mgState === 'deployed' || u.mgState === 'deploying') {
+        u.mgState = 'packing';
+      }
+    } else if (wantDeploy) {
+      if (u.mgState === 'mobile' || u.mgState === 'packing') {
+        u.mgState = 'deploying';
+      }
+    }
+
+    const prevProg = u.mgDeployProgress;
+    if (u.mgState === 'deploying') {
+      const deploySec = u.mgDeployTime || 3.0;
+      u.mgDeployProgress = Math.min(1, u.mgDeployProgress + dt / deploySec);
+      // Small dust puff when tripod/bipod plants into the dirt
+      if (prevProg < 0.38 && u.mgDeployProgress >= 0.38 && this.state && this.state.particles) {
+        for (let k = 0; k < 4; k++) {
+          this.state.particles.push({
+            x: u.x + u.facing * 14 + (Math.random() - 0.5) * 12,
+            y: (this.state.groundY || 320) + (u.zOffset || 24) - 4,
+            vx: (Math.random() - 0.5) * 35,
+            vy: -18 - Math.random() * 22,
+            size: 2.5 + Math.random() * 2,
+            color: 'rgba(180, 165, 130, 0.72)',
+            life: 0.32,
+            maxLife: 0.32,
+          });
+        }
+      }
+      if (u.mgDeployProgress >= 1) {
+        u.mgDeployProgress = 1;
+        u.mgState = 'deployed';
+        if (this.sound && this.sound.playReloadClick) this.sound.playReloadClick();
+      }
+    } else if (u.mgState === 'packing') {
+      const packSec = u.mgPackTime || 1.0;
+      u.mgDeployProgress = Math.max(0, u.mgDeployProgress - dt / packSec);
+      if (u.mgDeployProgress <= 0) {
+        u.mgDeployProgress = 0;
+        u.mgState = 'mobile';
+      }
+    }
+  }
+
   updateControlledUnit(u, dt) {
     let moveX = 0;
     let moveZ = 0;
@@ -5476,7 +5556,33 @@ class GameEngine {
     if (this.keys['KeyW'] || this.keys['ArrowUp']) moveZ -= 1;
     if (this.keys['KeyS'] || this.keys['ArrowDown']) moveZ += 1;
 
-    if (moveX !== 0 || moveZ !== 0) {
+    const wantsMove = moveX !== 0 || moveZ !== 0;
+    const wantsFire = this.isMouseFiring || !!this.keys['Space'];
+
+    if (u.type === 'mg') {
+      if (wantsMove) {
+        if (u.mgState !== 'mobile') {
+          u.isMoving = false;
+          this.stepMgState(u, false, true, dt);
+        } else {
+          if (moveX !== 0) {
+            u.facing = moveX;
+            u.x += moveX * u.speed * 1.12 * dt;
+          }
+          if (moveZ !== 0) {
+            u.zOffset = Math.max(12, Math.min(76, (u.zOffset || 24) + moveZ * u.speed * 0.72 * dt));
+          }
+          u.isMoving = true;
+        }
+      } else {
+        u.isMoving = false;
+        if (wantsFire || u.mgState === 'deploying') {
+          this.stepMgState(u, true, false, dt);
+        } else if (u.mgState === 'packing') {
+          this.stepMgState(u, false, true, dt);
+        }
+      }
+    } else if (wantsMove) {
       if (moveX !== 0) {
         u.facing = moveX;
         u.x += moveX * u.speed * 1.12 * dt;
@@ -5697,6 +5803,17 @@ class GameEngine {
         if (!this._lastRunGunToast || now - this._lastRunGunToast > 1800) {
           this._lastRunGunToast = now;
           this.onStateChange('toast', '⚠️ 除衝鋒槍外，開火必須先停下腳步站穩！');
+        }
+      }
+      return;
+    }
+    if (u.type === 'mg' && u.mgState !== 'deployed') {
+      if (u.mgState !== 'deploying') u.mgState = 'deploying';
+      if (isManual) {
+        const now = performance.now();
+        if (!this._lastMgDeployToast || now - this._lastMgDeployToast > 2200) {
+          this._lastMgDeployToast = now;
+          this.onStateChange('toast', '⚙️ 重機槍正在架設中（需 3 秒），完成後自動開火！');
         }
       }
       return;

@@ -17,7 +17,8 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'obsidian_flamer' ||
       skinId === 'sas_phantom' ||
       skinId === 'scottish_piper' ||
-      skinId === 'soviet_ptrd'
+      skinId === 'soviet_ptrd' ||
+      skinId === 'ger_tiger_007'
     );
   },
 
@@ -242,7 +243,8 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'roc_german_div' ||
       skinId === 'us_seabees' ||
       skinId === 'ger_grenadier' ||
-      skinId === 'soviet_ptrd'
+      skinId === 'soviet_ptrd' ||
+      skinId === 'us_windtalker'
     );
   },
 
@@ -322,6 +324,8 @@ window.WWIIStick.SkinRenderer = {
       this.drawGerGrenadierUniform(ctx, unit, pose);
     } else if (skinId === 'soviet_ptrd') {
       this.drawSovietPtrdUniform(ctx, unit, pose);
+    } else if (skinId === 'us_windtalker') {
+      this.drawUsWindtalkerUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -1056,6 +1060,7 @@ window.WWIIStick.SkinRenderer = {
       unit._previewFireSweep ||
       unit._previewAmbush ||
       unit._previewDagger ||
+      unit.assassinateState ||
       (unit.katanaSlashAnim || 0) > 0.02 ||
       (unit.katanaDrawnTimer || 0) > 0.02 ||
       (unit.signalFlareAnim || 0) > 0.02;
@@ -1140,7 +1145,475 @@ window.WWIIStick.SkinRenderer = {
       this.drawSovietPtrdWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'us_windtalker') {
+      this.drawUsWindtalkerWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 6 (SEASON 2): WINDTALKER (R) + FURY SHERMAN (SR) + TIGER I 007 (SSR)
+  // =========================================================================
+
+  /**
+   * 16. [Common R] Pacific "Navajo Windtalker" Code Talker (Radio Operator)
+   * Frogskin Camo M1 Helmet, Rolled-Sleeve Tropical Khaki Shirt, Oversized SCR-300
+   * Backpack Radio w/ Whip Antenna & Coiled Handset Cord, M1911A1 + Back Carbine.
+   */
+  drawUsWindtalkerUniform(ctx, unit, pose) {
+    const { shoulderX, shoulderY, headX, headY, dir, time, isMoving } = pose;
+
+    // 1. Oversized SCR-300 Olive-Drab Backpack Radio + Swaying Whip Antenna!
+    ctx.save();
+    ctx.translate(shoulderX - dir * 6.5, shoulderY + 5.5);
+    ctx.scale(dir, 1);
+    // Slung backup M1 Carbine behind pack
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-4, 9);
+    ctx.lineTo(3, -8);
+    ctx.stroke();
+    // Bulky SCR-300 radio chassis
+    ctx.fillStyle = '#3f5338';
+    ctx.strokeStyle = '#1b2618';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(-5.8, -5.2, 8.2, 13.5, 1.8);
+    ctx.fill();
+    ctx.stroke();
+    // Frequency dial & metal latches
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-4.4, -3.5, 4.5, 2.2);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(-2.2, 1.2, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Long flexible metal whip antenna swaying with movement!
+    const sway = Math.sin((time || 0) * (isMoving ? 14 : 3.5) + (unit.animSeed || 0)) * (isMoving ? 4.5 : 1.5);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-1.8, -5.2);
+    ctx.quadraticCurveTo(-2.5 + sway * 0.5, -18, -1.5 + sway, -31);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Tropical Khaki Rolled-Sleeve Shirt (spine-aligned!)
+    this.drawAlignedTunic(ctx, pose, 4.2, 2.4, '#b8a074', '#5c4d32', 2.0, (c, sLen) => {
+      c.fillStyle = '#9c855c';
+      c.fillRect(-3.0, -sLen + 3.0, 2.4, 2.8);
+      c.fillRect(0.6, -sLen + 3.0, 2.4, 2.8);
+      // Coiled radio handset cord draped across chest
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(-3.8, -sLen + 2.0);
+      c.quadraticCurveTo(0, -sLen + 7.5, 3.6, -sLen + 3.0);
+      c.stroke();
+      // Webbing belt
+      c.fillStyle = '#5c533b';
+      c.fillRect(-4.4, -3.0, 8.8, 2.0);
+    });
+
+    // 3. Frogskin Camo M1 Steel Helmet
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#657348';
+    ctx.strokeStyle = '#252e1a';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 7.2, Math.PI * 1.04, Math.PI * -0.02);
+    ctx.lineTo(8.1, -0.3);
+    ctx.lineTo(-7.8, -0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Frogskin tan & dark-brown spots
+    ctx.fillStyle = '#a38958';
+    ctx.beginPath();
+    ctx.arc(-2.5, -4.5, 2.0, 0, Math.PI * 2);
+    ctx.arc(3.2, -3.2, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3f2e1d';
+    ctx.beginPath();
+    ctx.arc(0.4, -5.8, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawUsWindtalkerWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = unit.aimAngle || 0;
+    const rx = recoil * 2.4;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 1.0);
+    ctx.scale(dir, 1);
+
+    // Left hand holds coiled radio handset near ear!
+    ctx.strokeStyle = '#b8a074';
+    ctx.lineWidth = 2.4;
+    renderer.drawArmIK(ctx, 0, 0, 4.5, -5.0, 7.8, 7.8, -1);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(3.2, -8.5, 2.4, 5.8);
+
+    // Right hand aims M1911A1 pistol forward
+    ctx.rotate(aim);
+    renderer.drawArmIK(ctx, 0, 0, 11.5 - rx, 1.2, 8.2, 8.2, 1);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(10.5 - rx, -0.8, 7.2, 2.2);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(10.2 - rx, 1.0, 2.3, 3.6);
+
+    if (unit.fireFlash > 0) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(19.5 - rx, 0.2, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 17 & 18. Bespoke Tank Skin Renderer:
+   * - [Rare SR] US "Fury" M4A3E8 Sherman (us_fury_sherman)
+   * - [Collector SSR] German "Tiger I Ace 007" Heavy Tank (ger_tiger_007)
+   * Returns true if handled (so renderer skips default tank hull/turret).
+   */
+  drawTankSkin(ctx, unit, groundY, time = 0) {
+    const sid = unit && unit.skinId;
+    if (sid !== 'us_fury_sherman' && sid !== 'ger_tiger_007') return false;
+
+    const dir = unit.facing || 1;
+    const shootAnim = unit.shootAnim || 0;
+    const isMoving = !!unit.isMoving;
+    const d = Math.max(0, Math.min(1, unit.weaponDrawn !== undefined ? unit.weaponDrawn : 1));
+    const t = (time || 0) + (unit.animSeed || 0);
+    const engineBounce = isMoving ? Math.sin(t * 24) * 1.15 : Math.sin(t * 6) * 0.3;
+    const hullPitch = shootAnim * -dir * (sid === 'ger_tiger_007' ? 0.085 : 0.055);
+
+    const z = unit.zOffset || 28;
+    const depthScale = 0.94 + ((z - 12) / 68) * 0.1;
+
+    ctx.save();
+    ctx.translate(unit.x, groundY + z);
+    ctx.scale(depthScale, depthScale);
+
+    // Dimension 4 (SSR Tiger 007 Spawn Arrival Shockwave!)
+    if (sid === 'ger_tiger_007' && (unit.spawnFxTimer || 0) > 0.01) {
+      const p = 1 - Math.min(1, unit.spawnFxTimer / 0.72);
+      const fade = 1 - p;
+      ctx.strokeStyle = `rgba(250, 204, 21, ${(fade * 0.9).toFixed(2)})`;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 46 + p * 38, 10 + p * 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 52, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (sid === 'us_fury_sherman') {
+      // === [SR] US "FURY" M4A3E8 SHERMAN ===
+      // 1. HVSS Tracks + Road Wheels
+      ctx.fillStyle = '#181a18';
+      ctx.beginPath();
+      ctx.roundRect(-45, -18, 90, 20, 9);
+      ctx.fill();
+      ctx.strokeStyle = '#3f4a3c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      for (let wx = -34; wx <= 34; wx += 13.5) {
+        ctx.fillStyle = '#475544';
+        ctx.beginPath();
+        ctx.arc(wx, -8, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1f2920';
+        ctx.beginPath();
+        ctx.arc(wx, -8, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Upper Hull + Side防彈原木 + Sandbags + Rear Stowage
+      ctx.save();
+      ctx.translate(0, engineBounce);
+      ctx.rotate(hullPitch);
+      ctx.scale(dir, 1);
+
+      // Sloped Olive-Drab Sherman Hull
+      ctx.fillStyle = unit.hitFlash > 0 ? '#64748b' : '#4a5a3c';
+      ctx.strokeStyle = '#1f291c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-42, -16);
+      ctx.lineTo(-37, -34);
+      ctx.lineTo(28, -34);
+      ctx.lineTo(43, -22);
+      ctx.lineTo(42, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // SIGNATURE FURY DETAIL: Stacked Anti-RPG Side Timber Logs! (側掛防彈原木滾木)
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.0;
+      for (let ly = -29; ly <= -21; ly += 4) {
+        ctx.beginPath();
+        ctx.roundRect(-24, ly, 44, 3.6, 1.5);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Front glacis sandbags
+      ctx.fillStyle = '#a89a78';
+      ctx.fillRect(30, -30, 9, 4);
+      ctx.fillRect(32, -25.5, 9, 4);
+      // Rear stowage pack & camo roll
+      ctx.fillStyle = '#5c533b';
+      ctx.fillRect(-43, -33, 10, 9);
+
+      // Exhaust smoke & fiery sparks on firing/moving!
+      if (isMoving || shootAnim > 0.1) {
+        const sp = (t * 6) % 1;
+        ctx.fillStyle = `rgba(71, 85, 105, ${(0.65 * (1 - sp)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(-44 - sp * 18, -26 - sp * 14, 4 + sp * 6, 0, Math.PI * 2);
+        ctx.fill();
+        if (shootAnim > 0.15) {
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath();
+          ctx.arc(-44 - sp * 10, -24 - sp * 8, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Rounded Cast 76mm Turret
+      ctx.fillStyle = unit.hitFlash > 0 ? '#64748b' : '#536543';
+      ctx.beginPath();
+      ctx.roundRect(-20, -50, 42, 18, 7);
+      ctx.fill();
+      ctx.stroke();
+      // White Allied Star on turret side
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('★', -12, -37.5);
+      // Open cupola hatch
+      ctx.fillStyle = '#2d3726';
+      ctx.fillRect(-8, -54, 12, 4);
+
+      // SR ANIMATION: Hydraulic 76mm Barrel Recoil (large axial kickback & smooth recovery!)
+      const barrelKick = Math.pow(shootAnim, 0.7) * 14.5;
+      ctx.strokeStyle = '#2d3726';
+      ctx.lineWidth = 6.2;
+      ctx.beginPath();
+      ctx.moveTo(18 - barrelKick * 0.5, -41);
+      ctx.lineTo(66 - barrelKick, -42);
+      ctx.stroke();
+      // White "FURY" barrel stencil!
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 6.5px monospace';
+      ctx.fillText('FURY', 29 - barrelKick, -39.5);
+      // Muzzle brake
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(64 - barrelKick, -45.5, 6.5, 7);
+
+      // Star-shaped muzzle blast!
+      if (unit.fireFlash > 0 || shootAnim > 0.65) {
+        const fa = Math.max(shootAnim, 0.85);
+        ctx.fillStyle = `rgba(251, 146, 60, ${fa.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(78 - barrelKick, -42, 16 * fa, 8 * fa, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(74 - barrelKick, -42, 7 * fa, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else {
+      // === [SSR] GERMAN "TIGER I ACE 007" HEAVY TANK ===
+      // 1. Wide Interleaved Schachtellaufwerk Tracks + Moving Dust Plume!
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.roundRect(-49, -19, 98, 21, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Interleaved road wheels rotating when moving
+      const wheelSpin = isMoving ? t * 12 * dir : 0;
+      for (let i = 0; i < 7; i++) {
+        const wx = -39 + i * 13;
+        ctx.fillStyle = i % 2 === 0 ? '#9a8458' : '#7a6844';
+        ctx.beginPath();
+        ctx.arc(wx, -8, 6.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(wx, -8);
+        ctx.lineTo(wx + Math.cos(wheelSpin + i) * 4.5, -8 + Math.sin(wheelSpin + i) * 4.5);
+        ctx.stroke();
+      }
+      // Dimension 1 SSR Trail: Rolling track dust cloud behind tracks when moving!
+      if (isMoving) {
+        for (let dp = 0; dp < 3; dp++) {
+          const p = (t * 2.5 + dp * 0.33) % 1;
+          ctx.fillStyle = `rgba(180, 165, 138, ${(0.48 * (1 - p)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(-dir * (46 + p * 22), -2 - p * 12, 4 + p * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 2. Boxy Vertical Tiger I Armor Hull + 3-Tone Ambush Camo (Dunkelgelb + Olive + Red-Brown)
+      ctx.save();
+      ctx.translate(0, engineBounce);
+      ctx.rotate(hullPitch);
+      ctx.scale(dir, 1);
+
+      // Boxy Dunkelgelb hull
+      ctx.fillStyle = unit.hitFlash > 0 ? '#71717a' : '#c4a46a';
+      ctx.strokeStyle = '#292524';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-47, -36, 94, 19);
+      ctx.strokeRect(-47, -36, 94, 19);
+      // 3-Tone Ambush Camo Stripes (Olive Green + Red-Brown)
+      ctx.fillStyle = '#4b5d3b';
+      ctx.fillRect(-35, -35, 18, 17);
+      ctx.fillRect(10, -35, 16, 17);
+      ctx.fillStyle = '#7c3d28';
+      ctx.fillRect(-10, -35, 14, 17);
+      ctx.fillRect(32, -35, 12, 17);
+      // Armored side skirts & Balkenkreuz hull insignia
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(-3, -30, 8, 8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-1, -30, 4, 8);
+      ctx.fillRect(-3, -28, 8, 4);
+
+      // Heavy Boxy Tiger I Turret + "007" White Ace Number!
+      ctx.fillStyle = unit.hitFlash > 0 ? '#71717a' : '#bfa065';
+      ctx.beginPath();
+      ctx.roundRect(-24, -55, 48, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Turret ambush camo patches
+      ctx.fillStyle = '#4b5d3b';
+      ctx.fillRect(-20, -54, 13, 18);
+      ctx.fillStyle = '#7c3d28';
+      ctx.fillRect(6, -54, 12, 18);
+      // Crisp White Ace Number "007"
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.font = '900 10.5px monospace';
+      ctx.strokeText('007', -10, -41.5);
+      ctx.fillText('007', -10, -41.5);
+
+      // SSR DIMENSION 2: Commander emerging from cupola with Binoculars during Idle (d < 0.5)!
+      const cmdPop = 1 - d * 0.65; // Pops higher out of cupola when idle, ducks lower in combat!
+      ctx.fillStyle = '#3f3f46';
+      ctx.fillRect(-14, -59, 14, 4.5);
+      ctx.save();
+      ctx.translate(-7, -59);
+      // Black Panzer Commander torso & peaked cap
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(-3.5, -9 * cmdPop, 7, 9 * cmdPop);
+      ctx.beginPath();
+      ctx.arc(0, -12 * cmdPop, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3f3f46';
+      ctx.fillRect(-4.5, -16 * cmdPop, 9.5, 2.5);
+      // During holstered idle: commander raises binoculars & scans horizon with golden lens glint!
+      if (d < 0.45) {
+        const scan = Math.sin(t * 2.2) * 0.25;
+        ctx.save();
+        ctx.translate(3.5, -11.5 * cmdPop);
+        ctx.rotate(scan);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, -1.6, 5.5, 3.2);
+        // Golden binocular glint!
+        const gPulse = Math.max(0, Math.sin(t * 3.2));
+        if (gPulse > 0.35) {
+          ctx.strokeStyle = `rgba(254, 240, 138, ${gPulse.toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(6 - 3 * gPulse, 0);
+          ctx.lineTo(6 + 3 * gPulse, 0);
+          ctx.moveTo(6, -3 * gPulse);
+          ctx.lineTo(6, 3 * gPulse);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Legendary 88mm KwK 36 Cannon w/ White Victory Kill-Rings & Double-Baffle Muzzle Brake!
+      const recoil88 = Math.pow(shootAnim, 0.65) * 15.0;
+      ctx.strokeStyle = '#3f3f3c';
+      ctx.lineWidth = 7.4;
+      ctx.beginPath();
+      ctx.moveTo(22 - recoil88 * 0.4, -45);
+      ctx.lineTo(74 - recoil88, -46);
+      ctx.stroke();
+      // 4 White Ace Kill-Rings painted on the 88mm barrel!
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.8;
+      for (let kr = 0; kr < 4; kr++) {
+        const rx = 38 + kr * 5.2 - recoil88;
+        ctx.beginPath();
+        ctx.moveTo(rx, -49);
+        ctx.lineTo(rx, -42);
+        ctx.stroke();
+      }
+      // Massive Double-Baffle 88mm Muzzle Brake
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(72 - recoil88, -50, 9.5, 9);
+      ctx.fillStyle = '#71717a';
+      ctx.fillRect(74.5 - recoil88, -48, 1.8, 5);
+      ctx.fillRect(78 - recoil88, -48, 1.8, 5);
+
+      // SSR DIMENSION 3: Massive 88mm Dual Gold-White Concentric Shockwave Ring!
+      if (unit.fireFlash > 0 || shootAnim > 0.55) {
+        const fa = Math.max(shootAnim, 0.9);
+        const mx = 84 - recoil88;
+        ctx.fillStyle = `rgba(251, 146, 60, ${fa.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(mx + 8, -46, 20 * fa, 10 * fa, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(mx + 3, -46, 8 * fa, 0, Math.PI * 2);
+        ctx.fill();
+        // Expanding concentric shockwave ring!
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(fa * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(mx + 4, -46, 7 + (1 - fa) * 20, 14 + (1 - fa) * 18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Tank HP Bar above turret (matching standard renderer)
+    if (unit.hp < unit.maxHp) {
+      const bw = 54;
+      const pct = Math.max(0, unit.hp / unit.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(-bw / 2, -74, bw, 5);
+      ctx.fillStyle = unit.faction === 'ally' ? '#4ade80' : '#ef4444';
+      ctx.fillRect(-bw / 2, -74, bw * pct, 5);
+    }
+
+    ctx.restore();
+    return true;
   },
 
   // =========================================================================
@@ -2557,65 +3030,232 @@ window.WWIIStick.SkinRenderer = {
   },
 
   drawSasPhantomWeapon(ctx, renderer, unit, pose) {
-    const { shoulderX, shoulderY, dir, recoil, time } = pose;
-    const isDagger = !!unit._previewDagger;
+    const { shoulderX, shoulderY, hipX, hipY, dir, recoil, time } = pose;
+    const isAssassinateCombat = !!unit.assassinateState;
+    const isPreview = !!unit._previewDagger;
 
-    if (isDagger) {
-      // SIGNATURE SSR MELEE: Dual Reverse-Grip Fairbairn-Sykes Dagger X-Cross Flurry! (雙手反握突擊匕首十字連刺!)
-      const beat = ((time || 0) * 3.8) % 1;
-      const stab = Math.sin(beat * Math.PI);
-      const h1x = shoulderX + dir * (9 + stab * 9);
-      const h1y = shoulderY - 3 + stab * 5;
-      const h2x = shoulderX + dir * (6 + (1 - stab) * 8);
-      const h2y = shoulderY + 5 - stab * 5;
+    // 1. LIVE COMBAT ASSASSINATION PHASES (Engine moves unit.x & sets unit.assassinateState.phase!)
+    if (isAssassinateCombat) {
+      const st = unit.assassinateState;
+      const ph = st.phase; // 'dash' | 'stab' | 'execute' | 'roll'
+      const p = st.phaseProg || 0;
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY + 1.5);
+      ctx.scale(dir, 1);
 
-      ctx.strokeStyle = '#181a1f';
-      ctx.lineWidth = 2.6;
-      renderer.drawArmIK(ctx, shoulderX, shoulderY, h1x, h1y, 8.5, 8.5, dir);
-      renderer.drawArmIK(ctx, shoulderX - dir * 1, shoulderY + 1, h2x, h2y, 8.5, 8.5, dir);
-
-      // Draw twin Fairbairn-Sykes stiletto daggers
-      for (const [hx, hy, ang] of [
-        [h1x, h1y, 0.35],
-        [h2x, h2y, -0.45],
-      ]) {
+      if (ph === 'dash') {
+        ctx.strokeStyle = '#181a1f';
+        ctx.lineWidth = 2.6;
+        renderer.drawArmIK(ctx, 0, 0, 10, 4, 8.5, 8.5, 1);
+        renderer.drawArmIK(ctx, 0, 0, -7, 6, 8.5, 8.5, -1);
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.moveTo(-8 - k * 6, -4 + k * 5);
+          ctx.lineTo(-22 - k * 6, -4 + k * 5);
+          ctx.stroke();
+        }
+      } else if (ph === 'stab') {
+        const thrust = Math.sin(Math.min(1, p) * Math.PI);
+        const hx = 10 + thrust * 9;
+        const hy = -2 + thrust * 11;
+        ctx.strokeStyle = '#181a1f';
+        ctx.lineWidth = 2.6;
+        renderer.drawArmIK(ctx, 0, 0, hx, hy, 8.8, 8.8, 1);
+        renderer.drawArmIK(ctx, 0, 0, 5, 6, 8.2, 8.2, 1);
         ctx.save();
         ctx.translate(hx, hy);
-        ctx.scale(dir, 1);
-        ctx.rotate(ang);
-        ctx.strokeStyle = '#0f172a';
+        ctx.rotate(0.85);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4, -1, 4.5, 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0.5, -0.9, 11, 1.8);
+        ctx.restore();
+        if (thrust > 0.35) {
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(thrust * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(hx - 2, hy - 8);
+          ctx.lineTo(hx + 10, hy + 10);
+          ctx.stroke();
+        }
+      } else if (ph === 'execute') {
+        const recoilKick = p > 0.42 && p < 0.72 ? Math.sin(((p - 0.42) / 0.3) * Math.PI) * 3.2 : 0;
+        ctx.rotate(0.92);
+        ctx.strokeStyle = '#181a1f';
+        ctx.lineWidth = 2.6;
+        renderer.drawArmIK(ctx, 0, 0, 11.5 - recoilKick, 1.8, 8.5, 8.5, 1);
+        renderer.drawArmIK(ctx, 0, 0, 3.0 - recoilKick, 2.2, 8.2, 8.2, 1);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-5 - recoilKick, 0.2, 7.5, 2.2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(2.5 - recoilKick, -0.5, 9, 2.6);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(11.5 - recoilKick, -0.3, 10.5, 2.3);
+        if (p > 0.42 && p < 0.65) {
+          const fa = 1 - (p - 0.42) / 0.23;
+          ctx.fillStyle = `rgba(56, 189, 248, ${fa.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(25.5 - recoilKick, 0.8, 7.5 * fa, 3.2 * fa, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 255, 255, ${fa.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(23.5 - recoilKick, 0.8, 2.6 * fa, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (ph === 'roll') {
+        ctx.strokeStyle = '#181a1f';
+        ctx.lineWidth = 2.5;
+        renderer.drawArmIK(ctx, 0, 0, 6, 8, 7.5, 7.5, 1);
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.68)';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.moveTo(-4, 0);
-        ctx.lineTo(1, 0);
+        ctx.arc(0, 6, 15, p * Math.PI * 2, p * Math.PI * 2 + Math.PI * 1.25);
         ctx.stroke();
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(1, 0);
-        ctx.lineTo(12, 0);
-        ctx.stroke();
-        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // 2. SHOWCASE PREVIEW: Full 4-Stage Assassination Choreography with Dummy Enemy Stickman!
+    if (isPreview) {
+      const cycle = ((time || 0) * 0.36) % 1;
+      const dummyX = dir * 24;
+      const isDown = cycle >= 0.32;
+      const isShot = cycle >= 0.62;
+      const fallP = isDown ? Math.min(1, (cycle - 0.32) / 0.14) : 0;
+
+      // Draw Dummy Enemy Stickman (standing -> stabbed down flat on floor -> headshot!)
+      ctx.save();
+      ctx.translate(dummyX, 0);
+      ctx.strokeStyle = isShot ? '#52525b' : '#18181b';
+      ctx.fillStyle = isShot ? '#52525b' : '#18181b';
+      ctx.lineWidth = 2.8;
+      ctx.rotate(-fallP * 1.48 * dir);
+      ctx.beginPath();
+      ctx.moveTo(0, -17);
+      ctx.lineTo(-4, 0);
+      ctx.moveTo(0, -17);
+      ctx.lineTo(4, 0);
+      ctx.moveTo(0, -17);
+      ctx.lineTo(0, -34);
+      ctx.moveTo(0, -31);
+      ctx.lineTo(-7, -23);
+      ctx.moveTo(0, -31);
+      ctx.lineTo(6, -24);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -39, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -47, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      let sasOffX = 0;
+      let sasFace = dir;
+      let rollAng = 0;
+      if (cycle < 0.24) {
+        const p = cycle / 0.24;
+        sasOffX = dir * (p * p * (3 - 2 * p) * 46);
+      } else if (cycle < 0.5) {
+        sasOffX = dir * 46;
+        sasFace = -dir;
+      } else if (cycle < 0.78) {
+        sasOffX = dir * 46;
+        sasFace = -dir;
+      } else {
+        const p = (cycle - 0.78) / 0.22;
+        sasOffX = dir * (46 * (1 - p * p * (3 - 2 * p)));
+        rollAng = -p * Math.PI * 2 * dir;
       }
 
-      // Glowing Silver-Cyan X-Cross Slash Gleam!
-      if (stab > 0.35) {
-        const a = ((stab - 0.35) / 0.65) * 0.9;
-        ctx.save();
-        ctx.translate(shoulderX + dir * 24, shoulderY + 1);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${a.toFixed(2)})`;
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(-10, -11);
-        ctx.lineTo(12, 11);
-        ctx.moveTo(-10, 11);
-        ctx.lineTo(12, -11);
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        ctx.restore();
+      ctx.save();
+      ctx.translate(sasOffX, 0);
+      if (rollAng !== 0) {
+        ctx.translate(0, -18);
+        ctx.rotate(rollAng);
+        ctx.translate(0, 18);
       }
+      if (Math.abs(sasOffX) > 4) {
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(-sasOffX * 0.45, -24);
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(0, -17);
+        ctx.lineTo(-4, 0);
+        ctx.moveTo(0, -17);
+        ctx.lineTo(4, 0);
+        ctx.moveTo(0, -17);
+        ctx.lineTo(0, -34);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -39, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#c2a679';
+        ctx.beginPath();
+        ctx.ellipse(-sasFace * 1, -43.5, 6.5, 2.5, -sasFace * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.translate(0, -31);
+      ctx.scale(sasFace, 1);
+      if (cycle >= 0.24 && cycle < 0.5) {
+        const sp = (cycle - 0.24) / 0.26;
+        const thrust = Math.sin(sp * Math.PI);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2.6;
+        renderer.drawArmIK(ctx, 0, 0, 10 + thrust * 9, 2 + thrust * 8, 8.5, 8.5, 1);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(12 + thrust * 9, 2 + thrust * 8, 9, 1.8);
+        if (thrust > 0.35) {
+          ctx.strokeStyle = `rgba(34, 211, 238, ${thrust.toFixed(2)})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(14, -4);
+          ctx.lineTo(25, 12);
+          ctx.stroke();
+        }
+      } else if (cycle >= 0.5 && cycle < 0.78) {
+        const ep = (cycle - 0.5) / 0.28;
+        const kick = ep > 0.42 && ep < 0.72 ? 2.8 : 0;
+        ctx.rotate(0.78);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2.6;
+        renderer.drawArmIK(ctx, 0, 0, 11 - kick, 1.8, 8.5, 8.5, 1);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(2 - kick, -0.5, 9, 2.5);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(11 - kick, -0.3, 10, 2.2);
+        if (ep > 0.42 && ep < 0.7) {
+          const fa = 1 - (ep - 0.42) / 0.28;
+          ctx.fillStyle = `rgba(56, 189, 248, ${fa.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(25 - kick, 0.8, 7 * fa, 3 * fa, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(186, 230, 253, ${fa.toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(22 - kick, 0.8);
+          ctx.lineTo(36, 0.8);
+          ctx.stroke();
+        }
+      } else if (cycle >= 0.78) {
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.78)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(0, 8, 15, 0, Math.PI * 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
       return;
     }
 
@@ -3634,62 +4274,65 @@ window.WWIIStick.SkinRenderer = {
       ctx.stroke();
       ctx.restore();
 
-      // 2. 3-Hit Samurai Katana Combo Animation (三連斬：1 袈裟斬 ➔ 2 逆袈裟上挑 ➔ 3 居合橫斷一閃！)
+      // 2. 3D-Perspective Diagonal Katana 3-Hit Combo!
+      // Hit 1: 左上 ➔ 右下立體袈裟斬 (3D Perspective Diagonal Kesa-Giri!)
+      // Hit 2: 右上 ➔ 左下立體逆袈裟斬 (Reverse 3D Diagonal Cut)
+      // Hit 3: 對角十字大一閃 (Cross-Diagonal Iaido Flash!)
       const comboStep = (unit.katanaComboStep || 0) % 3;
       const swingProg = slashAnim > 0 ? 1 - slashAnim : 0.15;
-      const eased = Math.pow(swingProg, 0.62);
+      const eased = Math.pow(swingProg, 0.58);
+      let hiltOffX = 8.5;
+      let hiltOffY = 0;
       let bladeAngle = -0.68 + Math.sin((pose.time || 0) * 3.5) * 0.08;
-      let lungeX = 0;
-      let lungeY = 0;
+      let bladeForeshorten = 1.0;
 
       if (slashAnim > 0) {
+        const midPop = Math.sin(eased * Math.PI);
         if (comboStep === 0) {
-          // Hit 1: Overhead Downward Diagonal Kesa-Giri (袈裟斬：高舉右上往左下劈下)
-          bladeAngle = -1.78 + eased * 2.75;
-          lungeX = Math.sin(swingProg * Math.PI) * 5;
-          lungeY = -2 + eased * 4.5;
+          // Hit 1: Top-Left (-3.5, -10.5) -> sweeping OUT toward camera -> Bottom-Right (+15, +10.5)!
+          hiltOffX = -3.5 + eased * 18.5 + midPop * 3.5;
+          hiltOffY = -10.5 + eased * 21.0;
+          bladeAngle = -2.25 + eased * 3.15;
+          bladeForeshorten = 0.72 + midPop * 0.48;
         } else if (comboStep === 1) {
-          // Hit 2: Reverse Upward Gyaku-Kesa (逆袈裟：低身左下往右上反手挑斬)
-          bladeAngle = 1.25 - eased * 2.85;
-          lungeX = 2 + Math.sin(swingProg * Math.PI) * 5.5;
-          lungeY = 4 - eased * 6.5;
+          // Hit 2: Bottom-Left (+2, +10.5) -> sweeping OUT -> Top-Right (+16, -9)!
+          hiltOffX = 2.0 + eased * 14.0 + midPop * 3.5;
+          hiltOffY = 10.5 - eased * 19.5;
+          bladeAngle = 1.15 - eased * 2.55;
+          bladeForeshorten = 0.76 + midPop * 0.45;
         } else {
-          // Hit 3: Iaido Horizontal Lunge Finisher (居合橫斷一閃：極速前衝水平拔斬！)
-          bladeAngle = -0.22 + (1 - eased) * 0.35;
-          lungeX = 4 + Math.sin(swingProg * Math.PI) * 10.5;
-          lungeY = 1.5;
+          // Hit 3: Explosive Diagonal Iaido Flash (左上極速斜切右下大一閃！)
+          hiltOffX = -2.0 + eased * 22.0;
+          hiltOffY = -7.5 + eased * 15.5;
+          bladeAngle = -0.85 + eased * 1.48;
+          bladeForeshorten = 0.9 + midPop * 0.42;
         }
       }
 
-      const hiltX = shoulderX + dir * (8.5 + lungeX);
-      const hiltY = shoulderY + lungeY;
+      const hiltX = shoulderX + dir * hiltOffX;
+      const hiltY = shoulderY + hiltOffY;
 
-      // Both arms gripping the Katana tsuka (雙手握柄)
       ctx.strokeStyle = '#8b7b4b';
       ctx.lineWidth = 2.6;
       renderer.drawArmIK(ctx, shoulderX - dir * 1.5, shoulderY + 1, hiltX - dir * 2, hiltY + 1, 8.8, 8.8, dir);
       ctx.strokeStyle = '#9b8953';
       renderer.drawArmIK(ctx, shoulderX + dir * 0.5, shoulderY, hiltX, hiltY, 8.8, 8.8, dir);
 
-      // Draw the curved Type 98 Shin-Gunto Katana
       ctx.save();
       ctx.translate(hiltX, hiltY);
       ctx.scale(dir, 1);
       ctx.rotate(bladeAngle);
 
-      // Wrapped handle (柄卷)
       ctx.strokeStyle = '#7c2d12';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(-7.5, 0);
       ctx.lineTo(0, 0);
       ctx.stroke();
-      // Gold diamond ito wrap dots
       ctx.fillStyle = '#facc15';
       ctx.fillRect(-6, -0.7, 1.2, 1.4);
       ctx.fillRect(-3.5, -0.7, 1.2, 1.4);
 
-      // Brass Tsuba guard (鍔)
       ctx.strokeStyle = '#d4a64a';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -3697,53 +4340,55 @@ window.WWIIStick.SkinRenderer = {
       ctx.lineTo(0.5, 3.2);
       ctx.stroke();
 
-      // Gleaming curved steel Katana blade (微彎武士刀刃＋銀白刃紋)
+      const bLen = 29 * bladeForeshorten;
       ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.1 + (bladeForeshorten - 0.72) * 1.2;
       ctx.beginPath();
       ctx.moveTo(1, 0);
-      ctx.quadraticCurveTo(14, -1.8, 29, -4.4);
+      ctx.quadraticCurveTo(bLen * 0.5, -1.8 * bladeForeshorten, bLen, -4.4 * bladeForeshorten);
       ctx.stroke();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
       ctx.moveTo(2, 0.4);
-      ctx.quadraticCurveTo(14, -1.2, 29, -4.4);
+      ctx.quadraticCurveTo(bLen * 0.5, -1.2 * bladeForeshorten, bLen, -4.4 * bladeForeshorten);
       ctx.stroke();
+      ctx.restore();
 
-      // Dynamic 3-Combo Slash Trail VFX!
+      // 3D PERSPECTIVE DIAGONAL SLASH RIBBON (左上切到右下立體透視斬弧!)
       if (slashAnim > 0.08) {
+        ctx.save();
+        ctx.translate(shoulderX + dir * 13, shoulderY + 1);
+        ctx.scale(dir, 1);
+        const tilt = comboStep === 1 ? -0.58 : 0.58; // +0.58 = Top-Left to Bottom-Right!
+        ctx.rotate(tilt);
+        const rx = comboStep === 2 ? 36 : 31;
+        const ry = comboStep === 2 ? 12 : 14;
+        ctx.strokeStyle =
+          comboStep === 2
+            ? `rgba(239, 68, 68, ${(slashAnim * 0.85).toFixed(2)})`
+            : comboStep === 1
+            ? `rgba(250, 204, 21, ${(slashAnim * 0.78).toFixed(2)})`
+            : `rgba(148, 163, 184, ${(slashAnim * 0.75).toFixed(2)})`;
+        ctx.lineWidth = (comboStep === 2 ? 7.2 : 6.0) * slashAnim;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, -Math.PI * 0.82, Math.PI * 0.18);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(slashAnim * 0.96).toFixed(2)})`;
+        ctx.lineWidth = (comboStep === 2 ? 3.0 : 2.4) * slashAnim;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx + 1.5, ry + 1.0, 0, -Math.PI * 0.76, Math.PI * 0.14);
+        ctx.stroke();
         if (comboStep === 2) {
-          // Hit 3: Dramatic Horizontal Iaido Flash Streak (一閃銀紅斬線)
           ctx.strokeStyle = `rgba(254, 226, 226, ${(slashAnim * 0.95).toFixed(2)})`;
-          ctx.lineWidth = 4.5 * slashAnim;
+          ctx.lineWidth = 3.2 * slashAnim;
           ctx.beginPath();
-          ctx.moveTo(-8, -1);
-          ctx.lineTo(42, -3);
-          ctx.stroke();
-          ctx.strokeStyle = `rgba(239, 68, 68, ${(slashAnim * 0.72).toFixed(2)})`;
-          ctx.lineWidth = 1.8 * slashAnim;
-          ctx.beginPath();
-          ctx.moveTo(-6, 1.5);
-          ctx.lineTo(38, -0.5);
-          ctx.stroke();
-        } else if (comboStep === 1) {
-          // Hit 2: Reverse Upward Golden-Silver Crescent
-          ctx.strokeStyle = `rgba(254, 240, 138, ${(slashAnim * 0.88).toFixed(2)})`;
-          ctx.lineWidth = 5.5 * slashAnim;
-          ctx.beginPath();
-          ctx.arc(0, 0, 27, -0.25, 1.15);
-          ctx.stroke();
-        } else {
-          // Hit 1: Classic Silver-White Downward Crescent
-          ctx.strokeStyle = `rgba(241, 245, 249, ${(slashAnim * 0.9).toFixed(2)})`;
-          ctx.lineWidth = 5.5 * slashAnim;
-          ctx.beginPath();
-          ctx.arc(0, 0, 27, -1.15, 0.25);
+          ctx.moveTo(-24, -18);
+          ctx.lineTo(32, 18);
           ctx.stroke();
         }
+        ctx.restore();
       }
-      ctx.restore();
       return;
     }
 

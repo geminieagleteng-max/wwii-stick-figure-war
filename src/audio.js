@@ -317,6 +317,16 @@ class SoundManager {
       } else if (eventType === 'spawn') {
         this.playTone(160, 95, 0.16, 'triangle', 0.055);
       }
+    } else if (skinId === 'ger_tiger_007') {
+      if (eventType === 'shoot') {
+        // Legendary 88mm KwK 36 deep sub-bass cannon boom + metallic breech echo!
+        this.playTone(92, 28, 0.28, 'sine', 0.11);
+        this.playNoise(0.24, 340, 0.095, 'lowpass');
+        setTimeout(() => this.playTone(680, 420, 0.06, 'triangle', 0.03), 130);
+      } else if (eventType === 'spawn') {
+        // Heavy Maybach V12 engine rev rumble
+        this.playTone(75, 110, 0.26, 'sawtooth', 0.05);
+      }
     }
   }
 

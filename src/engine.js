@@ -3821,6 +3821,123 @@ class GameEngine {
       u.peekAmount += (targetPeek - u.peekAmount) * Math.min(1, dt * 9);
 
       if (u.spawnFxTimer > 0) u.spawnFxTimer = Math.max(0, u.spawnFxTimer - dt);
+      if (u.assassinateCd > 0) u.assassinateCd = Math.max(0, u.assassinateCd - dt);
+      if (u.assassinatedDownTimer > 0) {
+        u.assassinatedDownTimer = Math.max(0, u.assassinatedDownTimer - dt);
+        u.isMoving = false;
+        continue;
+      }
+
+      // SAS Phantom Live Combat Assassination Finisher (4-Stage: Shadow Dash -> Backstab Down -> Headshot -> Back Roll!)
+      if (u.assassinateState) {
+        const st = u.assassinateState;
+        st.timer += dt;
+        const tgt = s.units.find((e) => e.id === st.targetId);
+        if (st.timer < 0.28) {
+          // Stage 1: Shadow-dash behind target!
+          st.phase = 'dash';
+          st.phaseProg = st.timer / 0.28;
+          const ep = st.phaseProg * st.phaseProg * (3 - 2 * st.phaseProg);
+          u.x = st.startX + (st.targetX + st.dir * 24 - st.startX) * ep;
+          u.facing = st.dir;
+          u.isMoving = true;
+        } else if (st.timer < 0.58) {
+          // Stage 2: Behind target -> backstab & knock enemy flat onto the ground!
+          st.phase = 'stab';
+          st.phaseProg = (st.timer - 0.28) / 0.3;
+          u.x = st.targetX + st.dir * 24;
+          u.facing = -st.dir;
+          u.isMoving = false;
+          if (!st.stabbed) {
+            st.stabbed = true;
+            if (tgt && tgt.hp > 0) {
+              tgt.assassinatedDownTimer = 0.72;
+              tgt.hitFlash = 0.2;
+              if (this.sound && typeof this.sound.playSsrSkinSound === 'function') {
+                this.sound.playSsrSkinSound('sas_phantom', 'spawn');
+              }
+            }
+          }
+        } else if (st.timer < 0.92) {
+          // Stage 3: Aim Silenced Sten downward at downed enemy's head -> 1-shot execution!
+          st.phase = 'execute';
+          st.phaseProg = (st.timer - 0.58) / 0.34;
+          u.x = st.targetX + st.dir * 24;
+          u.facing = -st.dir;
+          u.isMoving = false;
+          if (!st.executed && st.timer >= 0.74) {
+            st.executed = true;
+            if (this.sound && typeof this.sound.playSsrSkinSound === 'function') {
+              this.sound.playSsrSkinSound('sas_phantom', 'shoot');
+            }
+            if (tgt && tgt.hp > 0) {
+              this.applyDamageToUnit(tgt, tgt.hp * 2 + 50, 1, u.facing * 20, true, true, 0, u.type, u.id);
+              s.floatingTexts.push({
+                x: tgt.x,
+                y: s.groundY + tgt.zOffset - 50,
+                text: '🗡️ 暗殺處決！',
+                color: '#22d3ee',
+                life: 1.15,
+                maxLife: 1.15,
+              });
+            }
+          }
+        } else if (st.timer < 1.24) {
+          // Stage 4: Tactical 360° somersault roll back to startX!
+          st.phase = 'roll';
+          st.phaseProg = (st.timer - 0.92) / 0.32;
+          const ep = st.phaseProg * st.phaseProg * (3 - 2 * st.phaseProg);
+          u.x = st.targetX + st.dir * 24 + (st.startX - (st.targetX + st.dir * 24)) * ep;
+          u.facing = st.dir;
+          u.isMoving = true;
+        } else {
+          u.x = st.startX;
+          u.facing = st.dir;
+          u.assassinateState = null;
+          u.attackTimer = u.attackCooldown * 0.6;
+        }
+        continue;
+      }
+
+      // Check SAS Phantom Assassination Trigger: front enemy group < 3, non-tank, non-boss, non-HVT!
+      if (u.skinId === 'sas_phantom' && u.faction === 'ally' && !u.assassinateCd && u.yOffset >= 0) {
+        let bestPrey = null;
+        let bestDist = 112;
+        for (const e of s.units) {
+          if (e.faction === u.faction || e.hp <= 0 || e.type === 'tank' || e.isBoss || e.isHvt || e.assassinatedDownTimer > 0) {
+            continue;
+          }
+          const dx = (e.x - u.x) * u.facing;
+          if (dx > 8 && dx < bestDist) {
+            bestDist = dx;
+            bestPrey = e;
+          }
+        }
+        if (bestPrey) {
+          let frontGroupCount = 0;
+          for (const e of s.units) {
+            if (e.faction !== u.faction && e.hp > 0 && Math.abs(e.x - bestPrey.x) <= 135) {
+              frontGroupCount++;
+            }
+          }
+          if (frontGroupCount > 0 && frontGroupCount < 3) {
+            u.assassinateState = {
+              targetId: bestPrey.id,
+              startX: u.x,
+              targetX: bestPrey.x,
+              dir: bestPrey.x >= u.x ? 1 : -1,
+              timer: 0,
+              stabbed: false,
+              executed: false,
+              phase: 'dash',
+              phaseProg: 0,
+            };
+            u.assassinateCd = 4.2;
+            u.weaponDrawn = 1;
+            continue;
+          }
+        }
+      }
       // SSR Holstered-Idle <-> 0.28s Draw-Weapon State Machine
       const combatActive =
         u.isMoving ||
@@ -4470,6 +4587,7 @@ class GameEngine {
                   ger_officer: ['#facc15', '#fef08a', '#cbd5e1'],
                   obsidian_flamer: ['#38bdf8', '#f97316', '#fde047'],
                   scottish_piper: ['#facc15', '#4ade80', '#fef08a'],
+                  ger_tiger_007: ['#facc15', '#f97316', '#ffffff'],
                 };
                 const palette = killColors[killer.skinId] || ['#facc15', '#ffffff'];
                 for (let kp = 0; kp < 10; kp++) {

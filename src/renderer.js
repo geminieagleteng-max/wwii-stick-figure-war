@@ -2363,6 +2363,16 @@ class BattlefieldRenderer {
     ctx.translate(unit.x, y);
     ctx.scale(depthScale, depthScale);
 
+    // SAS Assassination: victim pinned flat on ground OR SAS performing 360° tactical back-roll!
+    if ((unit.assassinatedDownTimer || 0) > 0) {
+      ctx.rotate(-1.46 * dir);
+    } else if (unit.assassinateState && unit.assassinateState.phase === 'roll') {
+      const rp = unit.assassinateState.phaseProg || 0;
+      ctx.translate(0, -18);
+      ctx.rotate(-rp * Math.PI * 2 * (unit.assassinateState.dir || dir));
+      ctx.translate(0, 18);
+    }
+
     // Parachute canopy if dropping
     if (isParachuting) {
       const sway = Math.sin(time * 3 + unit.animSeed) * 0.08;
@@ -4147,6 +4157,14 @@ class BattlefieldRenderer {
   }
 
   drawTank(ctx, unit, groundY, isControlled, time = 0) {
+    if (
+      unit.skinId &&
+      window.WWIIStick.SkinRenderer &&
+      typeof window.WWIIStick.SkinRenderer.drawTankSkin === 'function' &&
+      window.WWIIStick.SkinRenderer.drawTankSkin(ctx, unit, groundY, time)
+    ) {
+      return;
+    }
     const dir = unit.facing;
     const isAlly = unit.faction === 'ally';
     const hullCol = unit.hitFlash > 0 ? '#52525b' : isAlly ? '#3c4a35' : '#3a3d42';
@@ -4368,6 +4386,18 @@ class BattlefieldRenderer {
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x - p.vx * 0.028, p.y - p.vy * 0.028);
         ctx.stroke();
+      } else if (sid === 'ger_tiger_007') {
+        // Dimension 3 SSR Tracer: 88mm KwK 36 Gold-White Heavy Armor-Piercing Shell!
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.042, p.y - p.vy * 0.042);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+        ctx.fill();
       } else if (sid === 'soviet_ptrd') {
         // Dimension 3 SSR Tracer: Thick Gold-Red 14.5mm AP Sabot Beam
         ctx.strokeStyle = '#f97316';

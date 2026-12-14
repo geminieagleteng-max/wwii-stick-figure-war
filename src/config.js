@@ -2484,6 +2484,36 @@ window.WWIIStick.UNIT_SKINS = {
     desc: 'SSh-40 鋼盔與棕色羊皮大衣，扛持巨型 PTRD-41 反戰車步槍；專屬單膝架腳架狙坦姿態、雙翼制退器橘白衝擊波與自動拋出巨型黃銅彈殼！',
     tags: ['珍藏外觀 SSR', '單膝架腳架狙坦', '雙翼制退器衝擊波＋巨型退殼'],
   },
+  us_windtalker: {
+    id: 'us_windtalker',
+    unitId: 'radio_op',
+    name: '太平洋「納瓦霍密碼員」',
+    subtitle: 'Windtalkers • SCR-300 軍用步話機',
+    rarity: 'R',
+    icon: '📻',
+    desc: '太平洋青蛙皮迷彩 M1 鋼盔、捲袖熱帶襯衫與背後超大號 SCR-300 步話機（長鞭金屬天線隨移動彈晃＋肩掛螺旋聽筒），配發 M1911A1 手槍與背負卡賓槍。',
+    tags: ['常規外觀 R', '青蛙皮迷彩盔', 'SCR-300 背負電台'],
+  },
+  us_fury_sherman: {
+    id: 'us_fury_sherman',
+    unitId: 'tank',
+    name: '美軍「怒火」M4A3E8 謝爾曼',
+    subtitle: 'FURY • 原木裝甲與 76mm 液壓主砲',
+    rarity: 'SR',
+    icon: '🛡️',
+    desc: '首套戰車外觀！M4A3E8 橄欖綠車體側掛防彈原木滾木、前置沙包與砲管白色 FURY 塗鴉；專屬開火液壓砲管大幅後縮回彈＋排氣管噴出黑煙與火星！',
+    tags: ['稀有外觀 SR', '原木裝甲與 FURY 塗鴉', '液壓砲管後縮＋排氣火星'],
+  },
+  ger_tiger_007: {
+    id: 'ger_tiger_007',
+    unitId: 'tank',
+    name: '德軍「虎式王牌 007」重戰車',
+    subtitle: 'Tiger I • 88mm KwK 36 與頂艙車長',
+    rarity: 'SSR',
+    icon: '🐯',
+    desc: '三色伏擊迷彩方正重甲虎式戰車、白色 007 砲塔編號與 88mm 多環戰果主砲！待機時頂艙車長舉起雙筒望遠鏡巡視，開火時車體震撼後仰＋金白環狀衝擊波＋88 砲重低音轟鳴！',
+    tags: ['珍藏外觀 SSR', '頂艙車長望遠鏡巡視', '88 砲環狀衝擊波＋交錯履帶揚塵'],
+  },
 };
 
 // Endless Mode Battle Pass: Missions (Repeatable Escalating) & 30-Tier Reward Track
@@ -2537,6 +2567,12 @@ window.WWIIStick.ENDLESS_PASS_TIERS = [
   { level: 34, kind: 'skin', skinId: 'ger_grenadier', label: '💣 德軍突擊先鋒擲彈手', rarity: 'SR' },
   { level: 35, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
   { level: 36, kind: 'skin', skinId: 'soviet_ptrd', label: '💥 蘇聯紅軍「鋼鐵開罐手」PTRD', rarity: 'SSR' },
+  { level: 37, kind: 'medals', amount: 12, label: '🎖️ 戰功勳章 ×12', rarity: 'R' },
+  { level: 38, kind: 'skin', skinId: 'us_windtalker', label: '📻 太平洋「納瓦霍密碼員」', rarity: 'R' },
+  { level: 39, kind: 'points', amount: 14, label: '⚙️ 軍備點數 ×14', rarity: 'SR' },
+  { level: 40, kind: 'skin', skinId: 'us_fury_sherman', label: '🛡️ 美軍「怒火」謝爾曼戰車', rarity: 'SR' },
+  { level: 41, kind: 'medals', amount: 18, label: '🎖️ 戰功勳章 ×18', rarity: 'SSR' },
+  { level: 42, kind: 'skin', skinId: 'ger_tiger_007', label: '🐯 德軍「虎式王牌 007」重戰車', rarity: 'SSR' },
 ];
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {

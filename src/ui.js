@@ -3640,9 +3640,14 @@ class GameUI {
     }
     ctx.save();
     ctx.translate(w * 0.48, floorY + 2);
-    const scale = Math.min(2.45, Math.max(1.75, h / 108));
+    const isTank = unitId === 'tank';
+    const scale = isTank ? Math.min(1.55, Math.max(1.15, h / 155)) : Math.min(2.45, Math.max(1.75, h / 108));
     ctx.scale(scale, scale);
-    this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, t);
+    if (isTank) {
+      this.engine.renderer.drawTank(ctx, mock, -mock.zOffset, false, t);
+    } else {
+      this.engine.renderer.drawStickman(ctx, mock, -mock.zOffset, false, t);
+    }
     ctx.restore();
   }
 

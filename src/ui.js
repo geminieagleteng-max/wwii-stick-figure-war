@@ -656,6 +656,26 @@ class GameUI {
       },
       '🧭 [測試] 已啟動司令部 Zoom-In 功能導覽！'
     );
+    const btnJumpWave = document.getElementById('btn-test-jump-wave');
+    if (btnJumpWave) {
+      btnJumpWave.addEventListener('click', () => {
+        const inp = document.getElementById('input-test-wave');
+        const targetW = Math.max(1, Math.min(100, parseInt(inp ? inp.value : '15', 10) || 15));
+        if (inp) inp.value = String(targetW);
+        this.stopBarracksPreviewLoop();
+        this.stopLoadoutStageLoop();
+        this.stopBpPreviewLoop();
+        this.buildUnitButtons();
+        this.buildSupportButtons();
+        if (this.el.settingsModal) this.el.settingsModal.classList.add('hidden');
+        if (this.el.rogueModal) this.el.rogueModal.classList.add('hidden');
+        if (this.el.menuModal) this.el.menuModal.classList.add('hidden');
+        if (this.menuBg) this.menuBg.stop();
+        const jumped = this.engine.testerJumpToEndlessWave(targetW);
+        this.engine.sound.playClick();
+        this.showToast(`🌊 [測試] 已直接跳至無盡生存 第 ${jumped} 波！`);
+      });
+    }
     document.getElementById('btn-start-endless').addEventListener('click', () => {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();

@@ -404,6 +404,39 @@ class GameEngine {
     return true;
   }
 
+  testerJumpToEndlessWave(targetWave) {
+    const w = Math.max(1, Math.min(100, Math.floor(Number(targetWave) || 1)));
+    if (!this.state || !this.state.running || !this.state.isEndless || this.state.result) {
+      this.startEndless();
+    }
+    const s = this.state;
+    const lvl = s.level;
+    s.endlessWave = w;
+    s.waveTimer = 32;
+    s.pendingRogueOffer = null;
+    lvl.name = `無盡生存防線 • 第 ${w} 波`;
+    lvl.enemyIncomeMult = 1.0 + (w - 1) * 0.14 + (w > 12 ? (w - 12) * 0.06 : 0);
+    lvl.aiInterval = Math.max(0.85, 2.7 - (w - 1) * 0.08);
+    const allowed = ['engineer', 'rifleman', 'assault'];
+    if (w >= 2) allowed.push('sniper', 'mg', 'medic');
+    if (w >= 3) allowed.push('flamethrower', 'bazooka');
+    if (w >= 4) allowed.push('mortar', 'officer', 'tank');
+    if (w >= 8) allowed.push('commando', 'shotgunner');
+    lvl.allowedUnits = allowed;
+
+    if (w % 5 === 0) {
+      const bossCycle = ['tiger_boss', 'flamer_boss', 'maus_boss'];
+      const bossCount = w >= 40 ? 3 : w >= 20 ? 2 : 1;
+      for (let b = 0; b < bossCount; b++) {
+        const pickBoss = bossCycle[(Math.floor(w / 5) - 1 + b) % bossCycle.length];
+        this.spawnBoss(pickBoss);
+      }
+    }
+    this.setPaused(false);
+    this.onStateChange('level_start', s);
+    return w;
+  }
+
   rollRecruit(count = 1) {
     const cfg = window.WWIIStick.RECRUIT_CONFIG;
     const isMulti = count > 1;
@@ -2205,22 +2238,31 @@ class GameEngine {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.lastTimestamp = performance.now();
     const tick = (now) => {
-      const rawDt = Math.min(0.05, (now - this.lastTimestamp) / 1000);
-      this.lastTimestamp = now;
-      if (this.state.running && !this.state.paused && !this.state.result) {
-        if ((this.state.hitStopTimer || 0) > 0) {
-          this.state.hitStopTimer = Math.max(0, this.state.hitStopTimer - rawDt);
-        } else {
-          let timeScale = this.state.speed;
-          if ((this.state.slowMoTimer || 0) > 0) {
-            this.state.slowMoTimer = Math.max(0, this.state.slowMoTimer - rawDt);
-            timeScale *= 0.36;
+      try {
+        const rawDt = Math.min(0.05, Math.max(0, (now - this.lastTimestamp) / 1000));
+        this.lastTimestamp = now;
+        if (this.state.running && !this.state.paused && !this.state.result) {
+          if ((this.state.hitStopTimer || 0) > 0) {
+            this.state.hitStopTimer = Math.max(0, this.state.hitStopTimer - rawDt);
+          } else {
+            let timeScale = this.state.speed || 1;
+            if ((this.state.slowMoTimer || 0) > 0) {
+              this.state.slowMoTimer = Math.max(0, this.state.slowMoTimer - rawDt);
+              timeScale *= 0.36;
+            }
+            this.update(rawDt * timeScale);
           }
-          this.update(rawDt * timeScale);
         }
+        this.renderer.render(this.state);
+      } catch (err) {
+        console.error('[WWIIStick Loop Error]', err);
+        if (this.isTesterMode && !this._lastLoopErrToast) {
+          this._lastLoopErrToast = true;
+          this.onStateChange('toast', `⚠️ 迴圈異常已自動恢復：${err && err.message ? err.message : err}`);
+        }
+      } finally {
+        this.rafId = requestAnimationFrame(tick);
       }
-      this.renderer.render(this.state);
-      this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
   }
@@ -3099,6 +3141,13 @@ class GameEngine {
     this.updateProjectiles(dt);
     this.updateParticles(dt);
 
+    // Late-wave Endless performance safety caps (prevents canvas/GC freeze in Wave 30+ chaos!)
+    if (s.particles && s.particles.length > 280) s.particles.splice(0, s.particles.length - 280);
+    if (s.floatingTexts && s.floatingTexts.length > 55) s.floatingTexts.splice(0, s.floatingTexts.length - 55);
+    if (s.corpses && s.corpses.length > 45) s.corpses.splice(0, s.corpses.length - 45);
+    if (s.projectiles && s.projectiles.length > 180) s.projectiles.splice(0, s.projectiles.length - 180);
+    if (s.smokeZones && s.smokeZones.length > 10) s.smokeZones.splice(0, s.smokeZones.length - 10);
+
     // Update expanding Panic Contagion crimson shock-rings
     if (this.state.panicWaves && this.state.panicWaves.length > 0) {
       for (let wi = this.state.panicWaves.length - 1; wi >= 0; wi--) {
@@ -3722,6 +3771,10 @@ class GameEngine {
 
     // 1. Tactical Smoke Zones
     for (let i = s.smokeZones.length - 1; i >= 0; i--) {
+      if (!Number.isFinite(s.smokeZones[i].ttl)) {
+        s.smokeZones.splice(i, 1);
+        continue;
+      }
       s.smokeZones[i].ttl -= dt;
       if (s.smokeZones[i].ttl <= 0) s.smokeZones.splice(i, 1);
     }
@@ -4092,7 +4145,7 @@ class GameEngine {
             u.tankSmokeCd = 16;
             const smokeX = Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 140, u.x + 105);
             if (!s.smokeZones) s.smokeZones = [];
-            s.smokeZones.push({ x: smokeX, radius: 130, timer: 6.5, maxTimer: 6.5 });
+            s.smokeZones.push({ x: smokeX, radius: 130, ttl: 6.5, maxTtl: 6.5 });
             s.floatingTexts.push({
               x: u.x,
               y: s.groundY + (u.zOffset || 24) - 64,

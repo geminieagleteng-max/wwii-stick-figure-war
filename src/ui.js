@@ -4682,32 +4682,42 @@ class GameUI {
     this.hqTourMode = null; // 'welcome' | 'tour'
     this.hqTourIndex = 0;
     this.hqTourSteps = [
+      // === 循環 1：主畫面 ➔ 歐陸戰略地圖 ===
       {
         view: 'title',
         selector: '#btn-go-map',
-        title: '🗺️ 第一站：歐陸戰略地圖',
-        desc: '這裡是 15 大二戰歷史戰役的出擊入口。接下來我們實際點進去看看前線報紙關卡！',
+        title: '🗺️ 主畫面入口：歐陸戰略地圖',
+        desc: '這是 15 大二戰歷史戰役的出擊入口，我們先點進去參觀前線報紙關卡！',
         nextLabel: '點入戰略地圖 →',
       },
       {
         view: 'map',
         selector: '#news-article-1',
         title: '📰 1944 前線報紙關卡版面',
-        desc: '每份報紙包含 5 個不同勝利目標的戰役任務（奪點、堅守、斬首、突圍、核心碉堡決戰），點擊版面文章即可選關，左右可翻閱 15 期戰報！',
+        desc: '每份報紙對應 1 場戰役的 5 種勝利任務（奪點、堅守、斬首、突圍、決戰碉堡），點擊文章即可選關，左右可翻閱 15 期戰報！',
       },
       {
         view: 'map',
         selector: '#btn-deploy-selected',
         title: '⚔️ 最高司令部動員令',
-        desc: '選定關卡與難度、調好出戰編隊後，點擊此印章按鈕就能立即投入前線戰鬥！接著我們去參觀「盟軍徵兵處」。',
-        nextLabel: '前往徵兵處 →',
+        desc: '選好關卡、難度與編隊後，點擊這顆印章就能投入前線作戰！看完我們先退回主畫面。',
+        nextLabel: '返回主畫面 →',
+      },
+
+      // === 循環 2：主畫面 ➔ 盟軍徵兵處 ===
+      {
+        view: 'title',
+        selector: '#btn-go-recruit',
+        title: '🎫 主畫面入口：盟軍徵兵處',
+        desc: '回到主畫面！接著我們點進「盟軍徵兵處」，裡面集合了兵種招募、軍醫心理診所與 270 級外觀通行證！',
+        nextLabel: '點入徵兵處 →',
       },
       {
         view: 'recruit',
         subTab: 'units',
         selector: '#btn-recruit-1',
         title: '🎫 盟軍徵兵處：兵種招募',
-        desc: '消耗戰功勳章可招募全部 19 個二戰特色兵種（狙擊、噴火、反坦、戰車、突擊隊等），附保底機制與空投演出！',
+        desc: '消耗戰功勳章可招募全部 19 個二戰特色兵種（狙擊、噴火、反坦、戰車、突擊隊等），附保底機制！',
       },
       {
         view: 'recruit',
@@ -4721,35 +4731,62 @@ class GameUI {
         subTab: 'skins',
         selector: '#bp-track-scroll',
         title: '🏆 270 級無盡通行證與試穿台',
-        desc: '打無盡模式解任務拿經驗，可按住左右拖曳獎勵軌道！點擊右側任意造型卡片，就能在左側展示台即時試穿並聽實戰音效！',
-        nextLabel: '前往老兵營 →',
+        desc: '打無盡模式解任務拿經驗，按住可左右拖曳軌道；點擊右側任意造型卡片就能在左側即時試穿並聽實戰音效！',
+        nextLabel: '返回主畫面 →',
+      },
+
+      // === 循環 3：主畫面 ➔ 老兵晉升營 ===
+      {
+        view: 'title',
+        selector: '#btn-go-barracks',
+        title: '🎖️ 主畫面入口：老兵晉升營',
+        desc: '回到主畫面！接下來點進「老兵晉升營」看看如何強化老兵階級與裝配心理特質。',
+        nextLabel: '點入老兵營 →',
       },
       {
         view: 'barracks',
         selector: '#barracks-preview-canvas',
         title: '🎖️ 老兵晉升營：實兵檢閱台',
-        desc: '點選左側兵種可在此預覽動作與換裝典藏軍服，消耗勳章將兵種晉升至 Lv.5 王牌並解鎖分支專精！',
+        desc: '點選左側兵種可在此預覽動作與換裝典藏軍服，消耗勳章把兵種升至 Lv.5 王牌並解鎖分支專精！',
       },
       {
         view: 'barracks',
         selector: '#barracks-trait-section',
-        title: '🧠 身理 × 心理特質裝配',
-        desc: '替每個兵種裝配 1 身理＋1 心理特質（支援一鍵推薦），會直接影響倒 U 壓力曲線與 9 種真實崩潰行為！',
-        nextLabel: '前往軍備庫 →',
+        title: '🧠 身理 × 心理特質裝配區',
+        desc: '替每個兵種裝配 1 身理＋1 心理特質（支援一鍵推薦），會直接左右倒 U 壓力曲線與 9 種真實崩潰反應！',
+        nextLabel: '返回主畫面 →',
+      },
+
+      // === 循環 4：主畫面 ➔ 軍備升級庫 ===
+      {
+        view: 'title',
+        selector: '#btn-go-armory',
+        title: '⚙️ 主畫面入口：軍備升級庫',
+        desc: '回到主畫面！接著點進「軍備升級庫」，這裡是全軍永久科技強化的地方。',
+        nextLabel: '點入軍備庫 →',
       },
       {
         view: 'armory',
         selector: '#upgrade-list',
-        title: '⚙️ 軍備升級庫',
-        desc: '使用過關獲得的軍備點數，永久強化我軍碉堡血量、軍費產速與步兵／重裝基礎戰力！',
-        nextLabel: '查看無盡模式 →',
+        title: '⚙️ 軍備升級庫：永久科技',
+        desc: '使用過關獲得的軍備點數，永久提升我軍碉堡血量、軍費產速與步兵／重裝基礎戰力！',
+        nextLabel: '返回主畫面 →',
       },
+
+      // === 循環 5：主畫面 ➔ 無盡模式 & 心理百科 ===
       {
         view: 'title',
         selector: '#btn-start-endless',
-        title: '♾️ 無盡生存防線（肉鴿 × 塹壕調防）',
-        desc: '每 3 波三選一肉鴿空投強化、Z/X/C 切換三道塹壕縱深調防，還能賺取 270 級通行證經驗並角逐全球軍銜榜！',
-        nextLabel: '最後看心理百科 →',
+        title: '♾️ 主畫面入口：無盡生存防線',
+        desc: '回到主畫面！每 3 波三選一肉鴿空投強化、Z/X/C 切換三道塹壕縱深調防，也是賺取 270 級通行證經驗與軍銜排行的主戰場！',
+        nextLabel: '查看下一個功能 →',
+      },
+      {
+        view: 'title',
+        selector: '#btn-go-guide',
+        title: '📚 主畫面入口：心理百科',
+        desc: '最後我們點進「心理百科」，看看隨時可查閱的兵種圖鑑與戰爭心理學手冊！',
+        nextLabel: '點入心理百科 →',
       },
       {
         view: 'guide',

@@ -4766,7 +4766,13 @@ class GameEngine {
         // 4. Entrenched: hold position firmly in a trench ONLY when defending or when enemies are near firing range;
         //    in attack stance, advance if the frontline has pushed far past this rear trench!
         const enemyNearTrench = target && targetDist <= effectiveRange * 1.35;
-        if (traitMode === 'entrenched' && u.inTrench && s.stance !== 'retreat' && (s.stance === 'defend' || enemyNearTrench)) {
+        if (
+          traitMode === 'entrenched' &&
+          u.inTrench &&
+          s.stance !== 'retreat' &&
+          s.victoryMode !== 'breakthrough' &&
+          (s.stance === 'defend' || enemyNearTrench)
+        ) {
           u.facing = 1;
           u.isMoving = false;
           if (canFireNow && target && targetDist <= effectiveRange && meetsMinRange) {
@@ -4802,6 +4808,9 @@ class GameEngine {
 
       if (s.isEndless && u.faction === 'ally') {
         destX = this.getEndlessTrenchDestX(u);
+      } else if (s.victoryMode === 'breakthrough' && u.faction === 'ally' && s.stance === 'attack') {
+        // X-4 (Breakthrough): NEVER use trench echelon — all troops push straight across the extraction line!
+        destX = (s.breakthroughLineX || cfg.ENEMY_BUNKER_X - 120) + 45;
       } else if (isTrenchAttackStage) {
         // X-1 (Capture & Hold) and X-2 (Survive Timer): deploy full Endless-style tiered echelon at frontmost trench!
         // In X-1, if an uncaptured flag lies further ahead of the frontmost trench, capture it first, then hold echelon!

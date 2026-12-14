@@ -97,6 +97,18 @@ class BattlefieldRenderer {
     if (window.WWIIStick.SkinRenderer && state.slashArcs) {
       window.WWIIStick.SkinRenderer.drawSlashArcs(ctx, state.slashArcs);
     }
+    if (state.panicWaves && state.panicWaves.length > 0) {
+      for (const pw of state.panicWaves) {
+        const a = Math.max(0, pw.life / pw.maxLife);
+        ctx.save();
+        ctx.strokeStyle = `rgba(244, 63, 94, ${(a * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 3.0 * a;
+        ctx.beginPath();
+        ctx.ellipse(pw.x, pw.y, pw.r, pw.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     this.drawFloatingTexts(ctx, state.floatingTexts);
 
     if (state.artilleryMarkers.length > 0) {
@@ -125,12 +137,29 @@ class BattlefieldRenderer {
     ctx.fillStyle = mistGrad;
     ctx.fillRect(0, groundY - 52, width, 70);
 
-    // Subtle cinematic war-film vignette
+    // Subtle cinematic war-film vignette + War Psychology Tunnel Vision Distortion!
     const vig = ctx.createRadialGradient(width / 2, height / 2, width * 0.3, width / 2, height / 2, width * 0.72);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, 'rgba(8,10,9,0.42)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
+
+    const sensoryEnabled = state.sensoryFxEnabled !== false;
+    const sStress = state.sensoryStress || 0;
+    const sManual = !!state.sensoryManual;
+    const sThresh = sManual ? 58 : 74;
+    if (sensoryEnabled && sStress >= sThresh) {
+      const norm = Math.max(0, Math.min(1, (sStress - sThresh) / (100 - sThresh)));
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * (5 + norm * 7));
+      const innerR = sManual ? width * (0.34 - norm * 0.16) : width * (0.42 - norm * 0.08);
+      const outerA = sManual ? 0.25 + norm * 0.48 + pulse * 0.07 : 0.12 + norm * 0.22 + pulse * 0.04;
+      const tv = ctx.createRadialGradient(width / 2, height / 2, innerR, width / 2, height / 2, width * 0.68);
+      tv.addColorStop(0, 'rgba(0,0,0,0)');
+      tv.addColorStop(0.65, `rgba(60, 8, 12, ${(outerA * 0.45).toFixed(2)})`);
+      tv.addColorStop(1, `rgba(18, 4, 6, ${outerA.toFixed(2)})`);
+      ctx.fillStyle = tv;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     ctx.restore();
 
@@ -2360,7 +2389,11 @@ class BattlefieldRenderer {
     const blackCol = unit.hitFlash > 0 ? '#4b5563' : '#090a0a';
 
     ctx.save();
-    ctx.translate(unit.x, y);
+    const shiverX =
+      unit.breakdownState === 'shell_cower' || unit.breakdownState === 'blind_dump'
+        ? Math.sin(time * 48 + (unit.animSeed || 0)) * 1.45
+        : 0;
+    ctx.translate(unit.x + shiverX, y);
     ctx.scale(depthScale, depthScale);
 
     // SAS Assassination: victim pinned flat on ground OR SAS performing 360° tactical back-roll!
@@ -3253,6 +3286,31 @@ class BattlefieldRenderer {
     // Dimensions 1/2/4: SSR Movement Trails, Periodic Idle Quirks & Spawn Arrival VFX
     if (unit.skinId && skinRenderer && typeof skinRenderer.drawIdleAndAuraOverlays === 'function') {
       skinRenderer.drawIdleAndAuraOverlays(ctx, unit, skinPose);
+    }
+
+    // Visual Cues for New Combat Stress Breakdown Behaviors (Heroic Shield, Compulsive Reload, Shell Cower)
+    if (unit.breakdownState === 'heroic_shield') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(dir * 10, -22, 16, -0.95 * dir + (dir < 0 ? Math.PI : 0), 0.95 * dir + (dir < 0 ? Math.PI : 0), dir < 0);
+      ctx.stroke();
+      ctx.restore();
+    } else if (unit.breakdownState === 'compulsive_reload') {
+      ctx.save();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('🔧', headX - 5, headY - 12 - Math.abs(Math.sin(time * 8)) * 4);
+      ctx.restore();
+    } else if (unit.breakdownState === 'shell_cower') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(129, 140, 248, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(headX, headY - 2, 10, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Subtle faction dot, HP bar, Stress bar & micro reload bar above head

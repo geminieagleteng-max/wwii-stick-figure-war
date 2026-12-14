@@ -5,6 +5,8 @@ class SoundManager {
     this.ctx = null;
     this.muted = false;
     this.bgmMuted = false;
+    this.sensoryFxEnabled = localStorage.getItem('wwii_stick_sensory_v1') !== '0';
+    this.heartbeatTimer = 0;
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.bgmTracks = [
@@ -31,6 +33,68 @@ class SoundManager {
     this.stopBGM(false);
     this.startBGM();
     return this.getBGMTrackName();
+  }
+
+  toggleSensoryFx() {
+    this.sensoryFxEnabled = !this.sensoryFxEnabled;
+    try {
+      localStorage.setItem('wwii_stick_sensory_v1', this.sensoryFxEnabled ? '1' : '0');
+    } catch (_) {}
+    return this.sensoryFxEnabled;
+  }
+
+  /**
+   * Sensory Distortion Audio: Dynamic double-beat heartbeat ("lub-dub")
+   * scaling smoothly from 72 BPM (stress 60%) up to 138 BPM (stress 98%).
+   */
+  updateStressAudio(stressPct, isManual, dt) {
+    if (this.muted || !this.sensoryFxEnabled) return;
+    const threshold = isManual ? 58 : 74;
+    if (stressPct < threshold) {
+      this.heartbeatTimer = 0.2;
+      return;
+    }
+    const norm = Math.max(0, Math.min(1, (stressPct - threshold) / (100 - threshold)));
+    const bpm = 72 + norm * 66; // 72 -> 138 BPM
+    const period = 60 / bpm;
+    this.heartbeatTimer -= dt;
+    if (this.heartbeatTimer <= 0) {
+      this.heartbeatTimer = period;
+      const vol = (isManual ? 0.085 : 0.042) * (0.45 + norm * 0.55);
+      // Lub-dub double low-frequency thump
+      this.playTone(64, 38, 0.09, 'sine', vol);
+      setTimeout(() => {
+        if (!this.muted && this.sensoryFxEnabled) {
+          this.playTone(54, 32, 0.11, 'sine', vol * 0.78);
+        }
+      }, 135);
+    }
+  }
+
+  /**
+   * Gentle, non-harsh 3.6kHz temporary ear-ringing (tinnitus) on acute breakdown or close blast.
+   */
+  playTinnitus(intensity = 0.6) {
+    if (this.muted || !this.sensoryFxEnabled) return;
+    const now = performance.now();
+    if (now - (this.lastPlayed.tinnitus || 0) < 3800) return;
+    this.lastPlayed.tinnitus = now;
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(3550, ctx.currentTime);
+      const peakVol = Math.min(0.032, 0.028 * intensity);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(peakVol, ctx.currentTime + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.1);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 2.15);
+    } catch (_) {}
   }
 
   toggleBGM() {

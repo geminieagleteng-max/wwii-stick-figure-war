@@ -762,6 +762,7 @@ class GameEngine {
     let amt = rawAmount;
     const pid = u.psychDef ? u.psychDef.id : null;
     if (amt > 0) {
+      u.lastStressCause = source;
       if (pid === 'fatalism' || pid === 'thousand_yard' || pid === 'desensitized') amt *= 0.62;
       else if (pid === 'acute_panic' || pid === 'hypervigilance') amt *= 1.25;
       if (u.physDef && u.physDef.stressGainMult) amt *= u.physDef.stressGainMult;
@@ -773,13 +774,20 @@ class GameEngine {
     }
     u.stress = Math.max(0, Math.min(100, (u.stress || 0) + amt));
     if (u.stress >= 100 && !u.breakdownState) {
-      this.triggerStressBreakdown(u);
+      this.triggerStressBreakdown(u, source);
     }
   }
 
-  triggerStressBreakdown(u) {
+  /**
+   * 3-Layer Weight-Based CSR Resolver (Physiological × Psychological × Battlefield Trigger Source)
+   * Resolves into 9 authentic WWII Combat Stress Reaction behaviors!
+   */
+  triggerStressBreakdown(u, cause = 'general') {
     const pid = u.psychDef ? u.psychDef.id : null;
+    const physId = u.physDef ? u.physDef.id : null;
+    const triggerSrc = cause || u.lastStressCause || 'general';
     u.bubbleCd = 0;
+
     const emitBurst = (col) => {
       if (!this.state.groundY) return;
       for (let k = 0; k < 8; k++) {
@@ -797,43 +805,208 @@ class GameEngine {
       }
     };
 
+    // Controlled unit breaking down triggers gentle tinnitus sensory cue!
+    if (u.id === this.state.controlledUnitId && this.sound && typeof this.sound.playTinnitus === 'function') {
+      this.sound.playTinnitus(0.75);
+    }
+
+    // Immediate special resilience check for unit_cohesion with 2+ nearby buddies (unless low-HP buddy needs heroic_shield)
+    const nearbyWoundedAlly = this.state.units.find(
+      (a) => a.faction === 'ally' && a.id !== u.id && a.type !== 'tank' && a.hp > 0 && a.hp < a.maxHp * 0.65 && Math.abs(a.x - u.x) <= 155
+    );
+
+    // Base weights for all 9 CSR behaviors
+    const w = {
+      cold_focus: 2,
+      berserk: 8,
+      freeze: 8,
+      panic: 10,
+      blind_dump: 8,
+      shell_cower: 8,
+      panic_contagion: 4,
+      compulsive_reload: 6,
+      heroic_shield: 0,
+    };
+
+    // === LAYER 1: Psychological Trait Primary Spectrum (+50~85) ===
     if (pid === 'desensitized') {
-      u.breakdownState = 'cold_focus';
+      w.cold_focus += 120;
+    } else if (pid === 'berserk') {
+      w.berserk += 78;
+      w.blind_dump += 18;
+    } else if (pid === 'hypervigilance') {
+      w.blind_dump += 72;
+      w.panic_contagion += 14;
+    } else if (pid === 'tunnel_vision') {
+      w.blind_dump += 58;
+      w.berserk += 24;
+    } else if (pid === 'acute_panic') {
+      w.panic += 58;
+      w.panic_contagion += 38;
+    } else if (pid === 'kill_resistance') {
+      w.compulsive_reload += 75;
+      w.shell_cower += 20;
+    } else if (pid === 'thousand_yard') {
+      w.freeze += 80;
+    } else if (pid === 'battle_fatigue') {
+      w.shell_cower += 68;
+      w.freeze += 24;
+    } else if (pid === 'fatalism') {
+      w.freeze += 55;
+      w.cold_focus += 25;
+    } else if (pid === 'fear_of_shame') {
+      w.berserk += 62;
+      w.heroic_shield += 28;
+    } else if (pid === 'altruism') {
+      w.heroic_shield += 85;
+      w.berserk += 25;
+    } else if (pid === 'unit_cohesion') {
+      w.heroic_shield += 65;
+      w.cold_focus += 35;
+    }
+
+    // === LAYER 2: Physiological Trait Modifiers & Cross-Trait Synergies ===
+    if (physId === 'strong_lungs' || physId === 'stamina') {
+      // High cardiovascular fitness buffers against cognitive shutdown (freeze/compulsive)
+      w.freeze *= 0.25;
+      w.compulsive_reload *= 0.3;
+      w.heroic_shield += 28;
+      w.berserk += 18;
+    } else if (physId === 'brawny' || physId === 'iron_body') {
+      w.berserk += 32;
+      w.heroic_shield += 26;
+      w.panic *= 0.4;
+    } else if (physId === 'insomnia') {
+      // Sleep deprivation -> cognitive overload (blind_dump / compulsive_reload)!
+      w.blind_dump += 45;
+      w.compulsive_reload += 38;
+      if (pid === 'hypervigilance') w.blind_dump += 120; // Signature Synergy #1!
+    } else if (physId === 'heavy_smoker') {
+      // Nicotine withdrawal hand tremor -> fine-motor jam/blind spray
+      w.compulsive_reload += 45;
+      w.blind_dump += 28;
+    } else if (physId === 'thin') {
+      w.panic += 26;
+      w.shell_cower += 22;
+    } else if (physId === 'shell_deaf') {
+      // Acoustic trauma -> intense cower reflex under blasts
+      w.shell_cower += 58;
+    } else if (physId === 'blind') {
+      // Monocular tunnel-blindness -> blind firing or panic shout
+      w.blind_dump += 48;
+      w.panic_contagion += 32;
+    } else if (physId === 'pain_numb') {
+      // No pain brake -> locks into fearless berserk!
+      w.berserk += 55;
+      w.panic = 0;
+      w.shell_cower = 0;
+    } else if (physId === 'eagle_eye') {
+      w.cold_focus += 38;
+      w.freeze += 18;
+      w.blind_dump *= 0.2;
+    } else if (physId === 'limp' || physId === 'trench_foot') {
+      // Physical inability to flee redirects Flight -> Shell Cower & Panic Contagion! (Signature Synergy #2!)
+      w.shell_cower += w.panic * 0.7 + 35;
+      w.panic_contagion += w.panic * 0.6 + 25;
+      w.panic = 0;
+    } else if (physId === 'short') {
+      w.shell_cower += 35;
+    }
+
+    // === LAYER 3: Battlefield Trigger Source & Tactical Context ===
+    if (triggerSrc === 'explosion' || triggerSrc === 'artillery') {
+      w.shell_cower += physId === 'shell_deaf' ? 95 : 40;
+    } else if (triggerSrc === 'ally_death') {
+      w.berserk += 26;
+      w.heroic_shield += 30;
+      w.freeze += 18;
+    }
+    // Heroic Shield only valid if a wounded ally is actually nearby!
+    if (!nearbyWoundedAlly) {
+      w.heroic_shield = 0;
+    }
+
+    // Weighted random selection
+    let totalW = 0;
+    for (const val of Object.values(w)) totalW += Math.max(0, val);
+    let roll = Math.random() * Math.max(1, totalW);
+    let chosen = 'panic';
+    for (const [key, val] of Object.entries(w)) {
+      if (val <= 0) continue;
+      roll -= val;
+      if (roll <= 0) {
+        chosen = key;
+        break;
+      }
+    }
+
+    // Apply chosen CSR state!
+    const durScale = physId === 'strong_lungs' || physId === 'stamina' ? 0.78 : 1.0;
+    u.breakdownState = chosen;
+    u.heroicTargetId = null;
+
+    if (chosen === 'cold_focus') {
       u.breakdownTimer = 4.0;
       u.stress = 62;
       this.popTraitBubble(u, '🧊 毫無波動', '#38bdf8');
       emitBurst('#38bdf8');
       if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('cold_focus');
-      return;
-    }
-
-    if (pid === 'unit_cohesion') {
-      const nearbyAllies = this.state.units.filter(
-        (a) => a.faction === 'ally' && a.id !== u.id && a.hp > 0 && Math.abs(a.x - u.x) <= 135
-      ).length;
-      if (nearbyAllies >= 2) {
-        u.stress = 66;
-        this.popTraitBubble(u, '🤝 兄弟挺住！', '#facc15');
-        emitBurst('#facc15');
-        return;
-      }
-    }
-
-    if (pid === 'berserk' || pid === 'fear_of_shame' || pid === 'altruism') {
-      u.breakdownState = 'berserk';
+    } else if (chosen === 'berserk') {
       u.breakdownTimer = 4.5;
-      this.popTraitBubble(u, '⚡ 狂暴失控！！', '#facc15');
+      const isPainless = physId === 'pain_numb';
+      this.popTraitBubble(u, isPainless ? '⚡ 無痛血戰！！' : '⚡ 狂暴失控！！', '#facc15');
       emitBurst('#facc15');
       if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('berserk');
-    } else if (pid === 'thousand_yard' || pid === 'battle_fatigue' || pid === 'fatalism') {
-      u.breakdownState = 'freeze';
-      u.breakdownTimer = 3.2;
+    } else if (chosen === 'freeze') {
+      u.breakdownTimer = 3.2 * durScale;
       this.popTraitBubble(u, '😶 千碼凝視...', '#a855f7');
       emitBurst('#a855f7');
       if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('freeze');
+    } else if (chosen === 'blind_dump') {
+      u.breakdownTimer = 3.0 * durScale;
+      this.popTraitBubble(u, '🔫 滾開！別過來！！', '#fb923c');
+      emitBurst('#fb923c');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('berserk');
+    } else if (chosen === 'shell_cower') {
+      u.breakdownTimer = 4.2 * durScale;
+      this.popTraitBubble(u, '🕳️ 別炸了…求求你…', '#818cf8');
+      emitBurst('#818cf8');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('freeze');
+    } else if (chosen === 'panic_contagion') {
+      u.breakdownTimer = 3.2 * durScale;
+      this.popTraitBubble(u, '💢 頂不住了！要全滅了！', '#f43f5e');
+      emitBurst('#f43f5e');
+      if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('panic');
+      // Emit visible crimson panic shock-ring & radiate +16 Stress to unshielded nearby allies!
+      if (!this.state.panicWaves) this.state.panicWaves = [];
+      this.state.panicWaves.push({ x: u.x, y: (this.state.groundY || 320) + (u.zOffset || 24) - 22, r: 10, maxR: 138, life: 0.65, maxLife: 0.65 });
+      const hasOfficerNear = this.state.units.some(
+        (o) => o.faction === 'ally' && o.type === 'officer' && o.hp > 0 && Math.abs(o.x - u.x) <= (o.auraRadius || 160)
+      );
+      if (!hasOfficerNear) {
+        for (const other of this.state.units) {
+          if (other.faction === 'ally' && other.id !== u.id && other.type !== 'tank' && other.hp > 0 && !other.breakdownState) {
+            if (Math.abs(other.x - u.x) <= 135) {
+              this.addUnitStress(other, 16, 'contagion');
+            }
+          }
+        }
+      }
+    } else if (chosen === 'compulsive_reload') {
+      u.breakdownTimer = 3.4 * durScale;
+      u.compulsiveClickCd = 0.25;
+      this.popTraitBubble(u, '🔧 卡彈了？！快裝好啊！', '#cbd5e1');
+      emitBurst('#cbd5e1');
+      if (this.sound && this.sound.playReloadClick) this.sound.playReloadClick();
+    } else if (chosen === 'heroic_shield') {
+      u.breakdownTimer = 4.2;
+      u.heroicTargetId = nearbyWoundedAlly ? nearbyWoundedAlly.id : null;
+      u.stress = 70;
+      this.popTraitBubble(u, '🛡️ 你先撤！我擋住！', '#4ade80');
+      emitBurst('#4ade80');
+      if (this.sound && this.sound.playWhistle) this.sound.playWhistle();
     } else {
-      u.breakdownState = 'panic';
-      u.breakdownTimer = 3.8;
+      u.breakdownTimer = 3.6 * durScale;
       this.popTraitBubble(u, '💦 撐不住了！撤！', '#ef4444');
       emitBurst('#ef4444');
       if (this.sound && this.sound.playBreakdown) this.sound.playBreakdown('panic');
@@ -848,10 +1021,25 @@ class GameEngine {
       return { fireMult: 1.45, speedMult: 1.22, zone: 'breakdown', label: '⚡ 狂暴失控' };
     }
     if (u.breakdownState === 'freeze') {
-      return { fireMult: 0, speedMult: 0, zone: 'breakdown', label: '😶 僵直解離' };
+      return { fireMult: 0, speedMult: 0, zone: 'breakdown', label: '😶 千碼凝視' };
     }
     if (u.breakdownState === 'panic') {
       return { fireMult: 0.5, speedMult: 1.24, zone: 'breakdown', label: '💦 恐慌潰逃' };
+    }
+    if (u.breakdownState === 'blind_dump') {
+      return { fireMult: 2.2, speedMult: 0.35, zone: 'breakdown', label: '🔫 盲目傾瀉' };
+    }
+    if (u.breakdownState === 'shell_cower') {
+      return { fireMult: 0, speedMult: 0, zone: 'breakdown', label: '🕳️ 砲彈休克蜷縮' };
+    }
+    if (u.breakdownState === 'panic_contagion') {
+      return { fireMult: 0.35, speedMult: 1.15, zone: 'breakdown', label: '💢 恐慌傳染' };
+    }
+    if (u.breakdownState === 'compulsive_reload') {
+      return { fireMult: 0, speedMult: 0, zone: 'breakdown', label: '🔧 強迫性空拉' };
+    }
+    if (u.breakdownState === 'heroic_shield') {
+      return { fireMult: 1.15, speedMult: 1.28, zone: 'optimal', label: '🛡️ 瀕死利他擋槍' };
     }
     if (u.breakdownState === 'cold_focus') {
       return { fireMult: 1.25, speedMult: 1.05, zone: 'optimal', label: '🧊 冷酷超頻' };
@@ -2700,6 +2888,44 @@ class GameEngine {
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
+
+    // Update expanding Panic Contagion crimson shock-rings
+    if (this.state.panicWaves && this.state.panicWaves.length > 0) {
+      for (let wi = this.state.panicWaves.length - 1; wi >= 0; wi--) {
+        const w = this.state.panicWaves[wi];
+        w.life -= dt;
+        const p = 1 - Math.max(0, w.life / w.maxLife);
+        w.r = 10 + (w.maxR - 10) * p;
+        if (w.life <= 0) this.state.panicWaves.splice(wi, 1);
+      }
+    }
+
+    // Update Sensory Distortion (Tunnel Vision + Dynamic Heartbeat) intensity!
+    let sensoryStress = 0;
+    let sensoryManual = false;
+    const ctrlUnit = this.state.controlledUnitId
+      ? this.state.units.find((u) => u.id === this.state.controlledUnitId && u.hp > 0)
+      : null;
+    if (ctrlUnit && ctrlUnit.type !== 'tank') {
+      sensoryManual = true;
+      sensoryStress = ctrlUnit.breakdownState ? 100 : ctrlUnit.stress || 0;
+    } else {
+      let sum = 0;
+      let cnt = 0;
+      for (const u of this.state.units) {
+        if (u.faction === 'ally' && u.type !== 'tank' && u.hp > 0) {
+          sum += u.breakdownState ? 100 : u.stress || 0;
+          cnt++;
+        }
+      }
+      sensoryStress = cnt > 0 ? sum / cnt : 0;
+    }
+    this.state.sensoryStress = sensoryStress;
+    this.state.sensoryManual = sensoryManual;
+    this.state.sensoryFxEnabled = this.sound ? this.sound.sensoryFxEnabled !== false : true;
+    if (this.sound && typeof this.sound.updateStressAudio === 'function') {
+      this.sound.updateStressAudio(sensoryStress, sensoryManual, dt);
+    }
     this.updateTutorialProgress(dt);
     this.updateVictoryObjectives(dt);
     this.checkWinLoss();
@@ -3694,7 +3920,13 @@ class GameEngine {
             }
           }
           if (u.breakdownTimer <= 0) {
+            if (u.breakdownState === 'blind_dump' && u.reloadTime > 0) {
+              // Blind Mag-Dump forces an empty-magazine long reload when finished!
+              u.ammo = 0;
+              u.reloadTimer = u.reloadTime * 1.45;
+            }
             u.breakdownState = null;
+            u.heroicTargetId = null;
             u.stress = 58; // Recover back into active sweet spot after acute episode
           }
         } else {
@@ -3812,6 +4044,9 @@ class GameEngine {
         } else if (u.skinId === 'soviet_ptrd' && !u.isMoving) {
           // Soviet PTRD-41 stands shoulder-carrying when holstered idle, kneels & braces bipod when drawing/firing!
           targetCrouch = u.weaponDrawn > 0.35 ? 0.92 : 0;
+        } else if (u.breakdownState === 'shell_cower') {
+          // Shell-Shock Cower: drops into full fetal crouch trembling!
+          targetCrouch = 1.0;
         } else if (u.suppressedTimer > 0) {
           // Hunched/ducked under heavy MG suppression
           targetCrouch = 0.6;
@@ -4296,14 +4531,57 @@ class GameEngine {
       const isBayonetReady = u.type === 'rifleman' && target && target.kind === 'unit' && targetDist <= 58;
       const meetsMinRange = !u.minRange || targetDist >= u.minRange;
 
-      // === Stress-Driven Critical Breakdown AI Overrides ===
+      // === Stress-Driven Critical Breakdown AI Overrides (9 CSR States!) ===
       if (u.faction === 'ally' && u.breakdownState) {
-        if (u.breakdownState === 'freeze') {
-          // Thousand-Yard Stare: catatonic freeze in place!
+        if (u.breakdownState === 'freeze' || u.breakdownState === 'shell_cower') {
+          // Thousand-Yard Stare / Shell-Shock Cower: immobile in place!
           u.isMoving = false;
           continue;
         }
-        if (u.breakdownState === 'panic') {
+        if (u.breakdownState === 'compulsive_reload') {
+          // Compulsive Reload / Bolt-Rack Loop: stuck frantically cycling bolt without firing!
+          u.isMoving = false;
+          u.boltAnim = Math.abs(Math.sin(s.time * 7.5 + (u.animSeed || 0)));
+          u.compulsiveClickCd = (u.compulsiveClickCd || 0) - dt;
+          if (u.compulsiveClickCd <= 0) {
+            u.compulsiveClickCd = 0.52;
+            if (this.sound && this.sound.playReloadClick) this.sound.playReloadClick();
+          }
+          continue;
+        }
+        if (u.breakdownState === 'blind_dump') {
+          // Blind Mag-Dump: stands trembling & sprays wildly at 2.2x fire rate!
+          u.facing = 1;
+          u.isMoving = false;
+          if (canFireNow && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+            const sprayTarget = target || { x: u.x + 260, y: s.groundY + u.zOffset - 26 };
+            this.fireUnitWeapon(u, sprayTarget, false);
+          }
+          continue;
+        }
+        if (u.breakdownState === 'heroic_shield') {
+          // Heroic Altruism: rushes directly in front of the wounded buddy to soak fire!
+          const ward = u.heroicTargetId ? s.units.find((a) => a.id === u.heroicTargetId && a.hp > 0) : null;
+          if (ward) {
+            const desiredX = ward.x + 28;
+            if (Math.abs(desiredX - u.x) > 10) {
+              u.facing = desiredX >= u.x ? 1 : -1;
+              u.x += u.facing * moveSpeed * dt;
+              u.isMoving = true;
+            } else {
+              u.facing = 1;
+              u.isMoving = false;
+            }
+          } else {
+            u.facing = 1;
+            u.isMoving = false;
+          }
+          if (canFireNow && target && targetDist <= effectiveRange && u.attackTimer <= 0 && u.reloadTimer <= 0) {
+            this.fireUnitWeapon(u, target, false);
+          }
+          continue;
+        }
+        if (u.breakdownState === 'panic' || u.breakdownState === 'panic_contagion') {
           // Acute Combat Stress Flight: run back toward friendly bunker!
           if (u.x > cfg.ALLY_BUNKER_X + 75) {
             u.facing = -1;
@@ -4645,7 +4923,7 @@ class GameEngine {
           for (const buddy of s.units) {
             if (buddy.faction === 'ally' && buddy.id !== u.id && buddy.type !== 'tank' && buddy.hp > 0) {
               if (Math.abs(buddy.x - u.x) <= 115) {
-                this.addUnitStress(buddy, 18);
+                this.addUnitStress(buddy, 18, 'ally_death');
               }
             }
           }
@@ -4833,7 +5111,13 @@ class GameEngine {
       // Balanced WWII PIES Frontline Intervention: moderate stress relief (-12 primary / -6 splash)
       if (targetUnit.type !== 'tank') {
         targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - (isSplash ? 6 : 12));
-        if (!isSplash && (targetUnit.breakdownState === 'freeze' || targetUnit.breakdownState === 'panic')) {
+        if (
+          !isSplash &&
+          (targetUnit.breakdownState === 'freeze' ||
+            targetUnit.breakdownState === 'panic' ||
+            targetUnit.breakdownState === 'shell_cower' ||
+            targetUnit.breakdownState === 'compulsive_reload')
+        ) {
           targetUnit.breakdownState = null;
           targetUnit.breakdownTimer = 0;
         }
@@ -5236,7 +5520,8 @@ class GameEngine {
     const ty = target.y !== undefined ? target.y : s.groundY + targetZ - 26;
     const baseAngle = Math.atan2(ty - startY, target.x - startX);
     const weatherSpread = (s.blizzardActive ? 1.65 : 1.0) * (s.sandstormActive ? 1.5 : 1.0);
-    const spreadRad = u.spread * (isManual ? 0.45 : 1.0) * weatherSpread;
+    const blindSpread = u.breakdownState === 'blind_dump' ? 4.0 : 1.0;
+    const spreadRad = u.spread * (isManual ? 0.45 : 1.0) * weatherSpread * blindSpread;
     const finalAngle = baseAngle + (Math.random() - 0.5) * 2 * spreadRad;
     const zJitter = (Math.random() - 0.5) * (isManual ? 10 : 28);
 
@@ -5516,6 +5801,13 @@ class GameEngine {
     }
     if (unit.smokeVeilTimer > 0) {
       dmg *= 0.35; // Commando T2 personal smoke escape veil (65% dmg reduction)
+    }
+    if (unit.breakdownState === 'shell_cower') {
+      dmg *= 0.35; // Fetal cowering in cover grants 65% damage reduction!
+    } else if (unit.breakdownState === 'heroic_shield') {
+      dmg *= 0.6; // Heroic Altruism shielding grants 40% damage reduction!
+    } else if (unit.breakdownState === 'berserk' && unit.physDef && unit.physDef.id === 'pain_numb') {
+      dmg *= 0.8; // Painless Berserk synergy (+20% extra grit)
     }
     if (unit.isArmored) {
       dmg *= antiArmorMult > 1 ? antiArmorMult : 1 - unit.armor;

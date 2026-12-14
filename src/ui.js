@@ -254,6 +254,7 @@ class GameUI {
       btnSetSfx: document.getElementById('btn-set-sfx'),
       btnSetBgm: document.getElementById('btn-set-bgm'),
       btnSetBgmTrack: document.getElementById('btn-set-bgm-track'),
+      btnSetSensory: document.getElementById('btn-set-sensory'),
       testerActiveBadge: document.getElementById('tester-active-badge'),
       testerLockBox: document.getElementById('tester-lock-box'),
       testerKeyInput: document.getElementById('tester-key-input'),
@@ -524,6 +525,15 @@ class GameUI {
         if (this.el.btnBgm) this.el.btnBgm.textContent = '🎵';
         this.syncSettingsUI();
         this.showToast(`🎵 正在試聽：${name}`);
+      });
+    }
+    if (this.el.btnSetSensory) {
+      this.el.btnSetSensory.addEventListener('click', () => {
+        if (typeof this.engine.sound.toggleSensoryFx === 'function') {
+          const on = this.engine.sound.toggleSensoryFx();
+          this.syncSettingsUI();
+          this.showToast(on ? '👁️ 已開啟戰爭心理感官特效（隧道視野／心跳耳鳴）' : '🙈 已關閉戰爭心理感官特效');
+        }
       });
     }
 
@@ -4631,6 +4641,9 @@ class GameUI {
     }
     if (this.el.btnSetBgmTrack && typeof this.engine.sound.getBGMTrackName === 'function') {
       this.el.btnSetBgmTrack.textContent = this.engine.sound.getBGMTrackName();
+    }
+    if (this.el.btnSetSensory) {
+      this.el.btnSetSensory.textContent = this.engine.sound.sensoryFxEnabled !== false ? '👁️ 開啟中' : '🙈 已關閉';
     }
     if (this.el.testerActiveBadge) {
       this.el.testerActiveBadge.classList.toggle('hidden', !this.testerMode);

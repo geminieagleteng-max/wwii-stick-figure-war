@@ -1,0 +1,16 @@
+# 📚 《火柴人戰爭：二戰前線》專案設計文件總目錄
+
+本資料夾統一收錄專案所有核心設計規範、美術鐵律、擴充藍圖與研究文件，新增任何兵種、關卡、外觀或心理學機制前請先查閱對應文件。
+
+---
+
+## 🗂️ 文件索引一覽
+
+| 分類 | 文件名稱 | 內容摘要 |
+| :--- | :--- | :--- |
+| **🪖 兵種與平衡** | [UNIT_DESIGN_GUIDELINES.md](UNIT_DESIGN_GUIDELINES.md) | 多樣化兵種設計邏輯、19 兵種定位、戰術反制與價格平衡標準 |
+| **🗺️ 關卡與地形** | [LEVEL_DESIGN_GUIDELINES.md](LEVEL_DESIGN_GUIDELINES.md) | 戰役設計鐵律（每關必具專屬戰場特性）、5 階段勝利模式與特殊地形規範 |
+| **🎨 外觀與皮膚** | [SKIN_DESIGN_ROADMAP.md](SKIN_DESIGN_ROADMAP.md) | 外觀皮膚 5 大美術鐵律、**珍藏 SSR 五維度必備標準**，以及第 0 ～ 8 批共 27 套歷史皮膚開發排程 |
+| **✨ 美術美化流程** | [ART_BEAUTIFY_PROTOCOL.md](ART_BEAUTIFY_PROTOCOL.md) | 觸發「美化現有的物品」時的 L1～L4 四層美化公式與 1B 先點菜再動工驗收流程 |
+| **🧠 戰爭心理學** | [WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md](WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md) | 軍事心理學與戰場生理學深度解析：16 生理特質 × 12 心理特質交互決定 9 種壓力崩潰行為 |
+| **📝 技術參考筆記** | [code_artifact.md](code_artifact.md) | 早期開發階段之程式結構參考記錄 |

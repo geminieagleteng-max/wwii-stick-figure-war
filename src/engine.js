@@ -776,6 +776,8 @@ class GameEngine {
       }
     } else if (amt < 0) {
       if (u.physDef && u.physDef.stressDecayMult) amt *= u.physDef.stressDecayMult;
+      const restLvl = this.getTechLevel('frontline_rest');
+      if (restLvl > 0) amt *= 1 + restLvl * 0.22;
     }
     u.stress = Math.max(0, Math.min(100, (u.stress || 0) + amt));
     if (u.stress >= 100 && !u.breakdownState) {
@@ -2655,6 +2657,17 @@ class GameEngine {
       if (offMoraleLvl > 0 && unit.auraRadius > 0) {
         unit.auraRadius = Math.round(unit.auraRadius * (1 + offMoraleLvl * 0.18));
       }
+      const squadTacLvl = this.getTechLevel('squad_tactics');
+      if (squadTacLvl > 0 && typeId !== 'tank') {
+        unit.attackCooldown /= 1 + squadTacLvl * 0.05;
+      }
+      const fireDirLvl = this.getTechLevel('fire_direction');
+      if (fireDirLvl > 0) {
+        unit.antiArmorMult = (unit.antiArmorMult || 1) * (1 + fireDirLvl * 0.08);
+        if (['mg', 'bazooka', 'mortar', 'tank'].includes(typeId) && unit.reloadTime > 0) {
+          unit.reloadTime /= 1 + fireDirLvl * 0.08;
+        }
+      }
     }
     if (faction === 'ally' && typeId !== 'tank') {
       const pool = this.getUnitFlags(typeId);
@@ -3061,7 +3074,8 @@ class GameEngine {
         radioBoost += u.skillCdBoost || 0.25;
       }
     }
-    const skillDt = dt * (1 + Math.min(0.6, radioBoost));
+    const depotCdBoost = this.getTechLevel('field_depot') * 0.05;
+    const skillDt = dt * (1 + Math.min(0.6, radioBoost) + depotCdBoost);
     for (const key of Object.keys(s.skillCooldowns)) {
       s.skillCooldowns[key] = Math.max(0, s.skillCooldowns[key] - skillDt);
     }
@@ -3583,7 +3597,8 @@ class GameEngine {
 
     const upIncome = 1 + this.saveData.upgrades.income * 0.15;
     const rogueIncMult = (s.rogueMods && s.rogueMods.incomeMult) || 1;
-    s.incomeRate = (cfg.BASE_INCOME_PER_SEC + allyFlagWeight * cfg.FLAG_INCOME_BONUS) * upIncome * globalMult * rogueIncMult;
+    const depotFlagBonus = allyFlagWeight * this.getTechLevel('field_depot') * 1.2;
+    s.incomeRate = (cfg.BASE_INCOME_PER_SEC + allyFlagWeight * cfg.FLAG_INCOME_BONUS) * upIncome * globalMult * rogueIncMult + depotFlagBonus;
     s.gold = Math.min(cfg.MAX_GOLD, s.gold + s.incomeRate * dt);
 
     const enemyRate =
@@ -4306,6 +4321,11 @@ class GameEngine {
             u.breakdownState = null;
             u.heroicTargetId = null;
             u.stress = 58; // Recover back into active sweet spot after acute episode
+            const restLvl = this.getTechLevel('frontline_rest');
+            if (restLvl > 0 && u.hp > 0 && u.hp < u.maxHp) {
+              const healAmt = Math.max(1, Math.round(u.maxHp * restLvl * 0.08));
+              u.hp = Math.min(u.maxHp, u.hp + healAmt);
+            }
           }
         } else {
           let stressRate = s.level && s.level.plagueRate ? s.level.plagueRate : 0;
@@ -6282,7 +6302,11 @@ class GameEngine {
       }
     }
     if (suppression > 0 && !unit.isArmored && !unit.immuneSuppress) {
-      const supDur = unit.physDef && unit.physDef.suppressMult ? suppression * unit.physDef.suppressMult : suppression;
+      let supDur = unit.physDef && unit.physDef.suppressMult ? suppression * unit.physDef.suppressMult : suppression;
+      if (unit.faction === 'ally') {
+        const sqLvl = this.getTechLevel('squad_tactics');
+        if (sqLvl > 0) supDur *= Math.max(0.4, 1 - sqLvl * 0.18);
+      }
       unit.suppressedTimer = Math.max(unit.suppressedTimer || 0, supDur);
     }
     if (unit.flagDmgTakenMult) {
@@ -6407,7 +6431,11 @@ class GameEngine {
 
   applyDamageToBunker(bunker, rawDmg, antiArmorMult, attackerType = null) {
     const bunkerMult =
-      bunker === this.state.allyBunker && this.state.rogueMods ? this.state.rogueMods.bunkerDmgTakenMult || 1 : 1;
+      bunker === this.state.allyBunker && this.state.rogueMods
+        ? this.state.rogueMods.bunkerDmgTakenMult || 1
+        : bunker === this.state.enemyBunker
+        ? 1 + this.getTechLevel('fire_direction') * 0.08
+        : 1;
     const finalDmg = Math.max(1, Math.round(rawDmg * (antiArmorMult > 1 ? antiArmorMult : 1) * bunkerMult));
     bunker.hp = Math.max(0, bunker.hp - finalDmg);
     if (bunker === this.state.allyBunker && bunker.hp > 0 && bunker.hp / bunker.maxHp < 0.35) {

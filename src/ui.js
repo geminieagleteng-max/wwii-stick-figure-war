@@ -2189,9 +2189,9 @@ class GameUI {
     const viewport = document.getElementById('upgrade-list');
     const vw = viewport ? viewport.clientWidth || 880 : 880;
     const vh = viewport ? viewport.clientHeight || 560 : 560;
-    const fitZoom = Math.max(0.62, Math.min(0.92, Math.min((vw - 24) / 1260, (vh - 30) / 1020)));
+    const fitZoom = Math.max(0.58, Math.min(0.88, Math.min((vw - 24) / 1400, (vh - 30) / 1020)));
     this.techCam = {
-      x: Math.round((vw - 1260 * fitZoom) * 0.45),
+      x: Math.round((vw - 1400 * fitZoom) * 0.45),
       y: Math.round((vh - 1020 * fitZoom) * 0.45),
       zoom: +fitZoom.toFixed(2),
     };
@@ -2206,7 +2206,7 @@ class GameUI {
     const zoom = 0.92;
     this.techCam = {
       x: 16,
-      y: Math.round(vh * 0.5 - branch.centerY * zoom),
+      y: Math.round(vh * 0.5 - (branch.focusY || branch.centerY || 145) * zoom),
       zoom,
     };
     this.applyTechTreeTransform();
@@ -2241,7 +2241,7 @@ class GameUI {
     branches.forEach((b, idx) => {
       const bandTop = idx * 255 + 16;
       svgParts.push(
-        `<rect x="18" y="${bandTop}" width="1304" height="242" rx="14" fill="${b.color}" fill-opacity="0.032" stroke="${b.color}" stroke-opacity="0.12" stroke-width="1" />`
+        `<rect x="18" y="${bandTop}" width="1424" height="242" rx="14" fill="${b.color}" fill-opacity="0.032" stroke="${b.color}" stroke-opacity="0.12" stroke-width="1" />`
       );
       svgParts.push(
         `<text x="34" y="${bandTop + 22}" fill="${b.color}" fill-opacity="0.58" font-size="12" font-weight="800" letter-spacing="1.2">${b.icon} ${b.name}</text>`
@@ -2352,7 +2352,7 @@ class GameUI {
     if (!node) return;
     const st = this.engine.getTechStatus(node);
     const branch = (window.WWIIStick.TECH_TREE_BRANCHES || []).find((b) => b.id === node.branch);
-    const tierLabels = { 1: 'T1 基礎', 2: 'T2 強化', 3: 'T3 分支二選一', 4: 'T4 高階', 5: 'T5 終極學說' };
+    const tierLabels = { 1: 'T1 基礎', 2: 'T2 強化', 3: 'T3 戰術樞紐', 4: 'T4 分支二選一', 5: 'T5 高階樞紐', 6: 'T6 終極學說' };
 
     const branchEl = document.getElementById('tech-ins-branch');
     const tierEl = document.getElementById('tech-ins-tier');

@@ -7725,7 +7725,7 @@ button,
   position: absolute;
   left: 0;
   top: 0;
-  width: 1340px;
+  width: 1460px;
   height: 1060px;
   transform-origin: 0 0;
   will-change: transform;
@@ -7734,7 +7734,7 @@ button,
 .tech-tree-svg {
   position: absolute;
   inset: 0;
-  width: 1340px;
+  width: 1460px;
   height: 1060px;
   pointer-events: none;
 }
@@ -7742,7 +7742,7 @@ button,
 .tech-tree-nodes-layer {
   position: absolute;
   inset: 0;
-  width: 1340px;
+  width: 1460px;
   height: 1060px;
 }
 

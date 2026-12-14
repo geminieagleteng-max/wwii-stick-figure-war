@@ -2454,6 +2454,36 @@ window.WWIIStick.UNIT_SKINS = {
     desc: '【特典・綁定 Google 帳號免費解鎖】忠實還原抗戰國軍德械師精銳：青天白日徽 M35 深灰鋼盔、德式藍灰中山領軍服與金色領章、斜背棕皮帶與卡其背囊、標誌性白色作戰手套與中正式步槍超長刺刀，近戰演出「後拉蓄力 ➔ 猛力貫穿刺槍」專屬改良白刃動作！',
     tags: ['Google 綁定特典', 'M35 鋼盔＋白手套', '改良蓄力長刺刀'],
   },
+  us_seabees: {
+    id: 'us_seabees',
+    unitId: 'engineer',
+    name: '美軍工兵營「海蜂隊」',
+    subtitle: 'Seabees • M1 卡賓槍與戰地工具組',
+    rarity: 'R',
+    icon: '🐝',
+    desc: '前額白條紋與海蜂徽 M1 鋼盔、卡其工裝連身服、重型皮質工具腰帶（扳手／鐵剪）、背後鐵絲網捲與工兵鏟，配發精細 M1 卡賓槍。',
+    tags: ['常規外觀 R', '海蜂隊工兵條紋盔', '鐵絲網捲與工具腰帶'],
+  },
+  ger_grenadier: {
+    id: 'ger_grenadier',
+    unitId: 'grenadier',
+    name: '德軍「突擊先鋒」擲彈手',
+    subtitle: 'Sturm-Pionier • M24 長柄木頭手榴彈',
+    rarity: 'SR',
+    icon: '💣',
+    desc: 'M42 偽裝束帶鋼盔配防風鏡、腰帶與長靴插滿 M24 長柄木頭手榴彈；專屬「拉繩冒火花甩投」動作！',
+    tags: ['稀有外觀 SR', 'M24 長柄手榴彈', '拉繩冒火花甩投'],
+  },
+  soviet_ptrd: {
+    id: 'soviet_ptrd',
+    unitId: 'at_rifle',
+    name: '蘇聯紅軍「鋼鐵開罐手」',
+    subtitle: 'PTRD-41 • 14.5mm 獵坦重步槍',
+    rarity: 'SSR',
+    icon: '💥',
+    desc: 'SSh-40 鋼盔與棕色羊皮大衣，扛持巨型 PTRD-41 反戰車步槍；專屬單膝架腳架狙坦姿態、雙翼制退器橘白衝擊波與自動拋出巨型黃銅彈殼！',
+    tags: ['珍藏外觀 SSR', '單膝架腳架狙坦', '雙翼制退器衝擊波＋巨型退殼'],
+  },
 };
 
 // Endless Mode Battle Pass: Missions (Repeatable Escalating) & 30-Tier Reward Track
@@ -2501,6 +2531,12 @@ window.WWIIStick.ENDLESS_PASS_TIERS = [
   { level: 28, kind: 'skin', skinId: 'scottish_piper', label: '🎺 蘇格蘭高地風笛手', rarity: 'SSR' },
   { level: 29, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
   { level: 30, kind: 'skin', skinId: 'ija_elite', label: '⚔️ 日軍甲種步兵（終極壓軸）', rarity: 'SSR' },
+  { level: 31, kind: 'medals', amount: 10, label: '🎖️ 戰功勳章 ×10', rarity: 'R' },
+  { level: 32, kind: 'skin', skinId: 'us_seabees', label: '🐝 美軍工兵營「海蜂隊」', rarity: 'R' },
+  { level: 33, kind: 'points', amount: 12, label: '⚙️ 軍備點數 ×12', rarity: 'SR' },
+  { level: 34, kind: 'skin', skinId: 'ger_grenadier', label: '💣 德軍突擊先鋒擲彈手', rarity: 'SR' },
+  { level: 35, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
+  { level: 36, kind: 'skin', skinId: 'soviet_ptrd', label: '💥 蘇聯紅軍「鋼鐵開罐手」PTRD', rarity: 'SSR' },
 ];
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {

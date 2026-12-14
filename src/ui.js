@@ -144,6 +144,7 @@ class GameUI {
       skinCollectionGrid: document.getElementById('skin-collection-grid'),
       btnClaimGoogleSkin: document.getElementById('btn-claim-google-skin'),
       bpLevelText: document.getElementById('bp-level-text'),
+      bpLvlMax: document.getElementById('bp-lvl-max'),
       bpXpText: document.getElementById('bp-xp-text'),
       bpXpFill: document.getElementById('bp-xp-fill'),
       btnBpClaimAll: document.getElementById('btn-bp-claim-all'),
@@ -2834,6 +2835,7 @@ class GameUI {
     let _previewFireSweep = false;
     let _previewAmbush = false;
     let _previewDagger = false;
+    let _previewGrenade = false;
 
     if (pose === 'melee') {
       const beat = time * 1.45;
@@ -2862,12 +2864,22 @@ class GameUI {
         fireFlash = cycle < 0.25 ? 0.12 : 0;
       } else if (skinId === 'sas_phantom') {
         _previewDagger = true;
+      } else if (skinId === 'ger_grenadier') {
+        _previewGrenade = true;
+      } else if (skinId === 'soviet_ptrd') {
+        shootAnim = cycle < 0.78 ? 1 - cycle / 0.78 : 0;
+        fireFlash = cycle < 0.16 ? 0.12 : 0;
       } else {
         bayonetAnim = cycle < 0.45 ? 1 - cycle / 0.45 : 0;
       }
     } else if (pose === 'shoot') {
       const cycle = (time * 1.35) % 1;
-      if (skinId === 'ija_elite' || skinId === 'white_death') {
+      if (skinId === 'ger_grenadier') {
+        _previewGrenade = true;
+      } else if (skinId === 'soviet_ptrd') {
+        shootAnim = cycle < 0.78 ? 1 - cycle / 0.78 : 0;
+        fireFlash = cycle < 0.16 ? 0.12 : 0;
+      } else if (skinId === 'ija_elite' || skinId === 'white_death') {
         shootAnim = cycle < 0.25 ? 1 - cycle / 0.25 : 0;
         fireFlash = cycle < 0.11 ? (skinId === 'white_death' ? 0.035 : 0.12) : 0;
         boltAnim = cycle >= 0.32 && cycle < 0.85 ? 1 - (cycle - 0.32) / 0.53 : 0;
@@ -2912,6 +2924,7 @@ class GameUI {
       _previewFireSweep,
       _previewAmbush,
       _previewDagger,
+      _previewGrenade,
       boltAnim,
       _previewMelee,
       fireFlash,
@@ -2920,7 +2933,8 @@ class GameUI {
       reloadTime,
       crouchAmount:
         (skinId === 'ger_panzerschreck' && (pose === 'shoot' || pose === 'melee')) ||
-        (skinId === 'ija_knee_mortar' && !isMoving)
+        (skinId === 'ija_knee_mortar' && !isMoving) ||
+        (skinId === 'soviet_ptrd' && !isMoving)
           ? 0.94
           : unitId === 'sniper' && !isMoving
           ? skinId === 'white_death'
@@ -3646,6 +3660,7 @@ class GameUI {
 
     // 1. Update Top Level & XP Bar
     if (this.el.bpLevelText) this.el.bpLevelText.textContent = `LV.${info.level}`;
+    if (this.el.bpLvlMax) this.el.bpLvlMax.textContent = `/ ${info.maxLvl}`;
     if (this.el.bpXpText) {
       this.el.bpXpText.textContent =
         info.level >= info.maxLvl ? 'MAX 滿級' : `${info.curXp} / ${info.perLvl}`;

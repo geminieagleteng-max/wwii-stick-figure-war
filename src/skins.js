@@ -25,7 +25,10 @@ window.WWIIStick.SkinRenderer = {
       skinId === 'us_hacksaw_medic' ||
       skinId === 'ija_knee_mortar' ||
       skinId === 'scottish_piper' ||
-      skinId === 'roc_german_div'
+      skinId === 'roc_german_div' ||
+      skinId === 'us_seabees' ||
+      skinId === 'ger_grenadier' ||
+      skinId === 'soviet_ptrd'
     );
   },
 
@@ -99,6 +102,12 @@ window.WWIIStick.SkinRenderer = {
       this.drawScottishPiperUniform(ctx, unit, pose);
     } else if (skinId === 'roc_german_div') {
       this.drawRocGermanDivUniform(ctx, unit, pose);
+    } else if (skinId === 'us_seabees') {
+      this.drawUsSeabeesUniform(ctx, unit, pose);
+    } else if (skinId === 'ger_grenadier') {
+      this.drawGerGrenadierUniform(ctx, unit, pose);
+    } else if (skinId === 'soviet_ptrd') {
+      this.drawSovietPtrdUniform(ctx, unit, pose);
     }
 
     ctx.restore();
@@ -497,7 +506,543 @@ window.WWIIStick.SkinRenderer = {
       this.drawRocGermanDivWeapon(ctx, renderer, unit, pose);
       return true;
     }
+    if (skinId === 'us_seabees') {
+      this.drawUsSeabeesWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'ger_grenadier') {
+      this.drawGerGrenadierWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
+    if (skinId === 'soviet_ptrd') {
+      this.drawSovietPtrdWeapon(ctx, renderer, unit, pose);
+      return true;
+    }
     return false;
+  },
+
+  // =========================================================================
+  // BATCH 5 (SEASON 2): US SEABEES (R) + GER GRENADIER (SR) + SOVIET PTRD (SSR)
+  // =========================================================================
+
+  /**
+   * 13. [Common R] US Navy Seabees Combat Engineer (Engineer)
+   * White-striped M1 Helmet w/ Seabee emblem, Khaki Utility Coveralls,
+   * Heavy Leather Tool Belt (wrench/pliers), Back Barbed-Wire Spool & Shovel, M1 Carbine.
+   */
+  drawUsSeabeesUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Back-slung entrenching shovel + coiled barbed-wire spool
+    ctx.save();
+    ctx.translate(shoulderX - dir * 5.2, shoulderY + 6.5);
+    ctx.scale(dir, 1);
+    // Shovel handle protruding diagonally
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-2, 7);
+    ctx.lineTo(3.5, -7);
+    ctx.stroke();
+    // Steel shovel spade head
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(-4.5, 5.5);
+    ctx.lineTo(-0.5, 5.5);
+    ctx.lineTo(-2.5, 11);
+    ctx.closePath();
+    ctx.fill();
+    // Coiled barbed-wire spool ring
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-2.5, 0.5, 4.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(-2.5, 0.5, 2.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Olive-Khaki Seabees Utility Coveralls (spine-aligned!)
+    this.drawAlignedTunic(ctx, pose, 4.4, 2.5, '#7c7a56', '#3f3f2c', 2.0, (c, sLen) => {
+      // Twin chest utility pockets
+      c.fillStyle = '#686747';
+      c.fillRect(-3.2, -sLen + 3.2, 2.6, 3.0);
+      c.fillRect(0.6, -sLen + 3.2, 2.6, 3.0);
+      // Heavy dark-brown leather tool belt
+      c.fillStyle = '#451a03';
+      c.fillRect(-4.6, -3.5, 9.2, 2.4);
+      // Brass belt buckle
+      c.fillStyle = '#eab308';
+      c.fillRect(-1.1, -3.3, 2.2, 1.9);
+      // Hanging steel wrench on hip
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-2.8, -1.2);
+      c.lineTo(-3.4, 3.2);
+      c.stroke();
+      // Hanging wire-cutter handles
+      c.strokeStyle = '#991b1b';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(2.4, -1.2);
+      c.lineTo(3.1, 2.8);
+      c.stroke();
+    });
+
+    // 3. M1 Steel Helmet with White Engineer Stripe & Golden Seabee Emblem
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#4c5c43';
+    ctx.strokeStyle = '#1f291c';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 7.2, Math.PI * 1.04, Math.PI * -0.02);
+    ctx.lineTo(8.1, -0.4);
+    ctx.lineTo(-7.8, -0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Crisp white engineer identification band
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -1.5, 6.2, Math.PI * 1.12, Math.PI * -0.1);
+    ctx.stroke();
+    // Tiny golden Seabee emblem on front
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(3.8, -3.8, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawUsSeabeesWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil } = pose;
+    const aim = unit.aimAngle || 0;
+    const rx = recoil * 2.8;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 1.2);
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Khaki utility sleeves
+    ctx.strokeStyle = '#7c7a56';
+    ctx.lineWidth = 2.5;
+    renderer.drawArmIK(ctx, 0, 0, 10.5 - rx, 1.6, 8.2, 8.2, 1);
+    renderer.drawArmIK(ctx, 0, 0, 3.2 - rx, 2.2, 8.0, 8.0, 1);
+
+    // Compact M1 Carbine (walnut stock + canvas buttstock mag pouch + 15-rd mag)
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(-5.5 - rx, 3.2);
+    ctx.lineTo(4 - rx, 0.2);
+    ctx.lineTo(13 - rx, 0.2);
+    ctx.lineTo(13 - rx, 2.4);
+    ctx.lineTo(-5.5 - rx, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    // Khaki twin mag pouch strapped to buttstock
+    ctx.fillStyle = '#a39e74';
+    ctx.fillRect(-3.8 - rx, 1.8, 3.4, 2.4);
+    // Steel receiver & slim barrel
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(3.5 - rx, -0.6, 7.5, 1.9);
+    ctx.fillRect(11 - rx, -0.2, 8.5, 1.4);
+    // 15-round box magazine
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(7.2 - rx, 2.0, 2.1, 4.4);
+
+    if (unit.fireFlash > 0) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(21.5 - rx, 0.4, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  },
+
+  /**
+   * 14. [Rare SR] German "Sturm-Pionier" Assault Grenadier (Grenadier)
+   * M42 Stahlhelm w/ rubber camo band & goggles, Feldgrau Tunic + Y-straps,
+   * M24 Stielhandgranate stick grenades tucked in belt & jackboot,
+   * Signature SR Animation: Pull-cord fuse spark + overhead whip-throw of M24 Stick Grenade!
+   */
+  drawGerGrenadierUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Feldgrau Short Assault Tunic (spine-aligned!)
+    this.drawAlignedTunic(ctx, pose, 4.5, 3.2, '#4b554e', '#262d28', 2.0, (c, sLen) => {
+      // Dark collar tabs
+      c.fillStyle = '#1f2937';
+      c.fillRect(-2.6, -sLen - 1.0, 5.2, 2.2);
+      // Black leather Y-straps
+      c.strokeStyle = '#111827';
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.moveTo(-2.8, -sLen + 1.2);
+      c.lineTo(-2.2, -2.5);
+      c.moveTo(2.8, -sLen + 1.2);
+      c.lineTo(2.2, -2.5);
+      c.stroke();
+      // Twin canvas grenade chest pouches
+      c.fillStyle = '#6b7280';
+      c.fillRect(-3.6, -sLen + 4.5, 2.8, 3.4);
+      c.fillRect(0.8, -sLen + 4.5, 2.8, 3.4);
+      // Black combat belt + silver buckle
+      c.fillStyle = '#111827';
+      c.fillRect(-4.6, -3.0, 9.2, 2.2);
+      c.fillStyle = '#cbd5e1';
+      c.fillRect(-1.0, -2.8, 2.0, 1.8);
+
+      // M24 Stick Grenades tucked diagonally into belt!
+      for (const gx of [-2.4, 2.2]) {
+        c.save();
+        c.translate(gx, -2.0);
+        c.rotate(gx < 0 ? -0.35 : 0.35);
+        // Wooden handle
+        c.fillStyle = '#b45309';
+        c.fillRect(-0.8, -0.5, 1.6, 5.5);
+        // Dark-green cylindrical explosive head
+        c.fillStyle = '#365314';
+        c.fillRect(-1.7, -4.0, 3.4, 3.8);
+        c.restore();
+      }
+    });
+
+    // 2. M42 German Stahlhelm w/ Rubber Camo Band & Pushed-Up Dust Goggles
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#47524b';
+    ctx.strokeStyle = '#1e2420';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-7.8, 0.8);
+    ctx.quadraticCurveTo(-8.2, -7.8, 0.2, -7.8);
+    ctx.quadraticCurveTo(7.4, -7.5, 8.2, -0.6);
+    ctx.lineTo(5.6, -0.2);
+    ctx.lineTo(4.2, 2.0);
+    ctx.lineTo(-5.8, 2.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Black rubber camo strap around helmet
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6.8, -2.0);
+    ctx.lineTo(6.9, -2.4);
+    ctx.stroke();
+    // Dust goggles resting on brow
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(2.6, -3.5, 2.3, 1.4, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  drawGerGrenadierWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, shootAnim, time } = pose;
+    const isThrowing = shootAnim > 0.02 || !!unit._previewGrenade;
+    // Throwing cycle: 0 -> 1 (0..0.42 pull cord w/ spark, 0.42..1.0 whip overhead throw!)
+    let prog = 0;
+    if (shootAnim > 0.02) {
+      prog = 1 - shootAnim;
+    } else if (unit._previewGrenade) {
+      prog = ((time || 0) * 1.15) % 1;
+    }
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + 1.0);
+    ctx.scale(dir, 1);
+
+    ctx.strokeStyle = '#4b554e';
+    ctx.lineWidth = 2.6;
+
+    if (isThrowing && prog < 0.42) {
+      // Phase 1: Pull fuse cord behind/at chest -> bright fuse spark!
+      const p = prog / 0.42;
+      const rHandX = 6 - p * 4.5;
+      const rHandY = -2 - p * 4.5;
+      const lHandX = 6 + p * 6.5; // Left hand yanks the fuse cord away!
+      const lHandY = 3.5 + p * 2.0;
+
+      renderer.drawArmIK(ctx, 0, 0, lHandX, lHandY, 8.2, 8.2, 1);
+      renderer.drawArmIK(ctx, 0, 0, rHandX, rHandY, 8.5, 8.5, -1);
+
+      // Draw M24 Stick Grenade in right hand
+      ctx.save();
+      ctx.translate(rHandX, rHandY);
+      ctx.rotate(-0.6 - p * 0.45);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(-1.2, -2, 2.4, 9.5);
+      ctx.fillStyle = '#365314';
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(-2.6, -7.2, 5.2, 5.6);
+      ctx.strokeRect(-2.6, -7.2, 5.2, 5.6);
+      // Pulling fuse string & sputtering spark!
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(0, 7.5);
+      ctx.lineTo(4.5 * p, 9.5);
+      ctx.stroke();
+      // Orange-gold ignition spark at fuse cap
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 7.8, 2.4 + Math.sin((time || 0) * 40) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, 7.8, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (isThrowing) {
+      // Phase 2: Whip overhead throw!
+      const p = Math.min(1, (prog - 0.42) / 0.58);
+      const swingAng = -2.2 + p * 2.55;
+      const rHandX = Math.cos(swingAng) * 12.5;
+      const rHandY = Math.sin(swingAng) * 11.5;
+
+      renderer.drawArmIK(ctx, 0, 0, 8.5, 4.5, 8.0, 8.0, 1);
+      renderer.drawArmIK(ctx, 0, 0, rHandX, rHandY, 8.8, 8.8, -1);
+
+      // Motion whip arc trail
+      if (p < 0.75) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.65 * (1 - p)).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, swingAng - 0.9, swingAng);
+        ctx.stroke();
+      }
+      // Flying / releasing spinning M24 Stick Grenade
+      if (p < 0.55) {
+        ctx.save();
+        ctx.translate(rHandX, rHandY);
+        ctx.rotate(swingAng + 1.4);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-1.2, -2, 2.4, 9.5);
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(-2.6, -7.2, 5.2, 5.6);
+        ctx.restore();
+      } else if (unit._previewGrenade) {
+        // In preview mode, show the thrown stick grenade spinning forward!
+        const flyT = (p - 0.55) / 0.45;
+        ctx.save();
+        ctx.translate(12 + flyT * 26, -8 + flyT * flyT * 14 - flyT * 6);
+        ctx.rotate(flyT * 11);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-1.1, -4.5, 2.2, 9);
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(-2.4, -7.5, 4.8, 4.8);
+        ctx.restore();
+      }
+    } else {
+      // Combat ready stance: holding M24 stick grenade upright
+      renderer.drawArmIK(ctx, 0, 0, 6.5, 4.5, 8.0, 8.0, 1);
+      renderer.drawArmIK(ctx, 0, 0, 10.5, 0.5, 8.5, 8.5, 1);
+
+      ctx.save();
+      ctx.translate(10.5, 0.5);
+      ctx.rotate(0.28);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(-1.2, -1.5, 2.4, 9.2);
+      ctx.fillStyle = '#365314';
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(-2.6, -6.8, 5.2, 5.5);
+      ctx.strokeRect(-2.6, -6.8, 5.2, 5.5);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  },
+
+  /**
+   * 15. [Collector SSR] Soviet Red Army "Tank Cracker" PTRD-41 Hunter (AT Rifle)
+   * SSh-40 Steel Helmet + goggles, Thick Brown Bekesha Sheepskin Coat,
+   * Heavy shoulder recoil pad + 14.5mm AP ammo pouch,
+   * Full SSR Animations: Kneel-bipod stance + Twin-Wing Muzzle Brake Shockwave + Giant Brass Shell Ejection!
+   */
+  drawSovietPtrdUniform(ctx, unit, pose) {
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir } = pose;
+
+    // 1. Thick Brown Sheepskin Bekesha Coat (spine-aligned!)
+    this.drawAlignedTunic(ctx, pose, 5.1, 4.8, '#7c5334', '#3b2414', 2.4, (c, sLen) => {
+      // Warm cream sheepskin fleece collar & coat hem trim
+      c.fillStyle = '#e7e5e4';
+      c.fillRect(-4.6, -sLen - 1.4, 9.2, 3.0);
+      c.fillRect(-5.0, 3.0, 10.0, 2.0);
+      // Heavy tan leather shoulder recoil pad
+      c.fillStyle = '#b45309';
+      c.fillRect(1.2, -sLen + 0.5, 3.8, 4.2);
+      // Wide Soviet leather belt + brass star buckle
+      c.fillStyle = '#451a03';
+      c.fillRect(-5.2, -2.8, 10.4, 2.4);
+      c.fillStyle = '#facc15';
+      c.fillRect(-1.3, -2.5, 2.6, 1.8);
+      // Oversized 14.5mm AP cartridge canvas pouch on hip
+      c.fillStyle = '#4d5d43';
+      c.strokeStyle = '#1f291c';
+      c.lineWidth = 0.9;
+      c.fillRect(-5.4, -0.5, 4.4, 4.8);
+      c.strokeRect(-5.4, -0.5, 4.4, 4.8);
+    });
+
+    // 2. SSh-40 Deep-Green Soviet Steel Helmet w/ Red Star & Dust Goggles
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = '#3f5338';
+    ctx.strokeStyle = '#1b2618';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(0, -1.6, 7.4, Math.PI * 1.02, Math.PI * -0.02);
+    ctx.lineTo(8.3, 0.2);
+    ctx.quadraticCurveTo(0, 1.2, -8.0, 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Red Star emblem on front
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(4.2, -3.5, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Dust goggles pushed up on brow
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(2.2, -4.6, 2.2, 1.3, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  drawSovietPtrdWeapon(ctx, renderer, unit, pose) {
+    const { shoulderX, shoulderY, dir, recoil, shootAnim } = pose;
+    const isMoving = !!unit.isMoving;
+    const isCrouched = (unit.crouchAmount || 0) > 0.35;
+    const aim = isMoving ? 0.14 : unit.aimAngle || 0;
+    // Heavy anti-tank recoil kick
+    const rx = recoil * 4.0;
+
+    ctx.save();
+    ctx.translate(shoulderX, shoulderY + (isCrouched ? 1.8 : 0.8));
+    ctx.scale(dir, 1);
+    ctx.rotate(aim);
+
+    // Sheepskin sleeves + fleece cuffs
+    ctx.strokeStyle = '#7c5334';
+    ctx.lineWidth = 2.8;
+    renderer.drawArmIK(ctx, 0, 0, 13.5 - rx, 1.6, 8.8, 8.8, 1);
+    renderer.drawArmIK(ctx, 0, 0, 3.2 - rx, 2.6, 8.2, 8.2, 1);
+
+    // Deployed folding twin-leg bipod when stationary/kneeling!
+    if (!isMoving) {
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(19 - rx, 1.5);
+      ctx.lineTo(15.5 - rx, 15.5);
+      ctx.moveTo(19 - rx, 1.5);
+      ctx.lineTo(23.5 - rx, 15.5);
+      ctx.stroke();
+    }
+
+    // MASSIVE PTRD-41 14.5mm Anti-Tank Rifle
+    // Padded cheek rest & heavy tubular buttstock
+    ctx.fillStyle = '#5c3a21';
+    ctx.fillRect(-9.5 - rx, -0.4, 11.5, 3.2);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-10.5 - rx, -1.0, 2.2, 4.8);
+    // Pistol grip
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(1.5 - rx, 2.2);
+    ctx.lineTo(4.0 - rx, 2.2);
+    ctx.lineTo(2.4 - rx, 6.4);
+    ctx.lineTo(0.2 - rx, 6.2);
+    ctx.closePath();
+    ctx.fill();
+    // Heavy steel receiver & ultra-long 14.5mm barrel
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(1.8 - rx, -1.5, 11.2, 3.6);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(13.0 - rx, -0.9, 20.5, 2.2);
+    // Top iron sights
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(11.5 - rx, -3.2, 1.5, 1.8);
+    ctx.fillRect(30.0 - rx, -2.6, 1.4, 1.8);
+    // Oversized Perforated Rectangular Muzzle Brake!
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.8;
+    ctx.fillRect(32.5 - rx, -2.4, 6.2, 5.2);
+    ctx.strokeRect(32.5 - rx, -2.4, 6.2, 5.2);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(34.0 - rx, -1.2, 1.2, 2.8);
+    ctx.fillRect(36.2 - rx, -1.2, 1.2, 2.8);
+
+    // SIGNATURE SSR VFX 1: Twin-Wing Lateral Muzzle Brake Shockwave!
+    if (shootAnim > 0.35 || unit.fireFlash > 0) {
+      const blastA = Math.min(1, Math.max(shootAnim, unit.fireFlash > 0 ? 0.95 : 0));
+      ctx.save();
+      ctx.translate(35.5 - rx, 0.2);
+      // Forward fireball
+      ctx.fillStyle = `rgba(254, 240, 138, ${blastA.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(9, 0, 10 * blastA, 3.8 * blastA, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Symmetrical upper & lower lateral brake blast wings!
+      for (const sgn of [-1, 1]) {
+        ctx.fillStyle = `rgba(251, 146, 60, ${(blastA * 0.88).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, sgn * 2);
+        ctx.lineTo(-9 * blastA, sgn * 13 * blastA);
+        ctx.lineTo(-2 * blastA, sgn * 14 * blastA);
+        ctx.lineTo(2, sgn * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 255, 255, ${(blastA * 0.78).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, sgn * 2);
+        ctx.lineTo(-5 * blastA, sgn * 8 * blastA);
+        ctx.lineTo(-1 * blastA, sgn * 8.5 * blastA);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // SIGNATURE SSR VFX 2: Automatic Giant 14.5mm Brass Shell Ejection!
+    const ejectProg = shootAnim > 0.04 && shootAnim < 0.72 ? (0.72 - shootAnim) / 0.68 : 0;
+    if (ejectProg > 0) {
+      const sx = 6.5 - rx - ejectProg * 14;
+      const sy = -2.5 - Math.sin(ejectProg * Math.PI) * 14 + ejectProg * 4;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(-ejectProg * 8.5);
+      // Gleaming giant golden brass casing
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.7;
+      ctx.fillRect(-3.2, -1.1, 6.4, 2.2);
+      ctx.strokeRect(-3.2, -1.1, 6.4, 2.2);
+      ctx.restore();
+    }
+
+    ctx.restore();
   },
 
   // =========================================================================

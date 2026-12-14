@@ -3798,6 +3798,9 @@ class GameEngine {
         } else if (u.skinId === 'ija_knee_mortar' && !u.isMoving) {
           // Pacific Type 89 Knee Mortar gunner kneels to brace & rapid-load!
           targetCrouch = 0.95;
+        } else if (u.skinId === 'soviet_ptrd' && !u.isMoving) {
+          // Soviet PTRD-41 anti-tank hunter drops to one knee & deploys bipod when stationary!
+          targetCrouch = 0.92;
         } else if (u.suppressedTimer > 0) {
           // Hunched/ducked under heavy MG suppression
           targetCrouch = 0.6;

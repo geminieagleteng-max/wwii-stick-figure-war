@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=tour2" />
+  <link rel="stylesheet" href="styles.css?v=tech1" />
 </head>
 <body>
   <div id="game-shell">
@@ -804,22 +804,88 @@
         </div>
       </section>
 
-      <!-- View 4: Military Blueprint Armory -->
+      <!-- View 4: Constellation Strategic Tech Tree (Armory) -->
       <section id="view-armory" class="hq-view">
-        <div class="hq-topbar">
+        <div class="hq-topbar tech-topbar">
           <button class="hq-nav-btn" data-nav="title">← 返回主封面</button>
-          <div class="hq-bar-title">⚙️ 盟軍軍備升級庫 • ARMORY</div>
-          <div class="armory-points-pill">可用點數：<strong id="armory-points-badge">0</strong></div>
+          <div class="hq-bar-title">🌌 盟軍戰略科技樹 • TECH TREE</div>
+          <div class="tech-branch-tabs" id="tech-branch-tabs">
+            <button type="button" class="tech-branch-tab" data-branch="logistics" style="--bcol:#f59e0b;">⚙️ 後勤</button>
+            <button type="button" class="tech-branch-tab" data-branch="infantry" style="--bcol:#4ade80;">🪖 步兵</button>
+            <button type="button" class="tech-branch-tab" data-branch="heavy" style="--bcol:#f87171;">🛡️ 重裝</button>
+            <button type="button" class="tech-branch-tab" data-branch="psych" style="--bcol:#a78bfa;">🧠 心理</button>
+          </div>
+          <div class="armory-points-pill">可用軍備點：<strong id="armory-points-badge">0</strong></div>
         </div>
-        <div class="hq-content-box">
-          <div id="upgrade-list" class="upgrade-grid"></div>
-          <div class="upgrade-footer">
-            <span>過關可獲得軍備點數，永久強化部隊火力、碉堡裝甲、後勤搶旗與支援砲火。</span>
-            <div style="display:flex;gap:14px;align-items:center;">
-              <button id="btn-refund-upgrades" class="secondary-btn" style="padding:5px 11px;font-size:12px;">🔄 免費洗點</button>
-              <button id="btn-reset-save" class="danger-link">重置戰役存檔</button>
+
+        <div class="tech-tree-workspace">
+          <!-- Left / Main Pannable & Zoomable Star-Map Canvas -->
+          <div id="upgrade-list" class="tech-tree-viewport">
+            <div class="tech-tree-grid-bg" aria-hidden="true"></div>
+            <div id="tech-tree-stage" class="tech-tree-stage">
+              <svg id="tech-tree-svg" class="tech-tree-svg" width="1340" height="1060" viewBox="0 0 1340 1060"></svg>
+              <div id="tech-tree-nodes-layer" class="tech-tree-nodes-layer"></div>
+            </div>
+
+            <!-- Floating Bottom-Left Summary & Refund Controls -->
+            <div class="tech-hud-bl">
+              <span class="tech-progress-pill">已研發 <strong id="tech-researched-count">0</strong> / 32</span>
+              <button id="btn-refund-upgrades" class="secondary-btn tech-mini-btn">🔄 免費洗點</button>
+              <button id="btn-reset-save" class="danger-link tech-reset-link">重置存檔</button>
+            </div>
+
+            <!-- Floating Bottom-Right Zoom & Reset Camera Controls -->
+            <div class="tech-hud-br">
+              <button type="button" id="btn-tech-zoom-out" class="tech-zoom-btn" title="縮小">－</button>
+              <input type="range" id="tech-zoom-slider" min="60" max="135" value="88" title="縮放比例" />
+              <button type="button" id="btn-tech-zoom-in" class="tech-zoom-btn" title="放大">＋</button>
+              <button type="button" id="btn-tech-reset-view" class="tech-zoom-btn tech-zoom-reset" title="重置視角">🎯</button>
             </div>
           </div>
+
+          <!-- Right Fixed Tech Inspector Panel -->
+          <aside class="tech-inspector-panel" id="tech-inspector-panel">
+            <div class="tech-ins-topmeta">
+              <span id="tech-ins-branch" class="tech-ins-branch-pill">⚙️ 後勤築城</span>
+              <span id="tech-ins-tier" class="tech-ins-tier-pill">T1 基礎</span>
+            </div>
+
+            <div class="tech-ins-hero">
+              <div id="tech-ins-orb" class="tech-ins-orb">
+                <span id="tech-ins-icon">📦</span>
+              </div>
+              <div class="tech-ins-titles">
+                <h2 id="tech-ins-name">軍需後勤網</h2>
+                <div class="tech-ins-lvl-row">
+                  <span id="tech-ins-level" class="tech-ins-lvl-text">Lv. 0 / 5</span>
+                  <div id="tech-ins-pips" class="tech-ins-pips"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- One WWII Historical / Military Quote -->
+            <blockquote id="tech-ins-quote" class="tech-ins-quote">
+              「外行談戰術，內行談後勤。」—— 二戰盟軍參謀部格言
+            </blockquote>
+
+            <!-- Detailed Gain / Mechanics Description -->
+            <div class="tech-ins-section">
+              <div class="tech-ins-sec-label">✦ 科技增益與機制</div>
+              <p id="tech-ins-effect" class="tech-ins-effect"></p>
+            </div>
+
+            <!-- Prerequisites & Mutual Exclusion Status -->
+            <div class="tech-ins-section">
+              <div class="tech-ins-sec-label">🔗 前置與互斥條件</div>
+              <div id="tech-ins-req" class="tech-ins-req"></div>
+            </div>
+
+            <!-- Bottom Clickable Research CTA -->
+            <div class="tech-ins-footer">
+              <div id="tech-ins-cost-note" class="tech-ins-cost-note">下級研發消耗：<strong>2</strong> 軍備點</div>
+              <button type="button" id="btn-tech-research" class="primary-btn tech-research-btn">⚙️ 研發此科技</button>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -1168,17 +1234,17 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=pass3"></script>
+  <script defer src="src/config.js?v=tech1"></script>
   <script defer src="src/audio.js?v=psych2"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=skin6c"></script>
   <script defer src="src/renderer.js?v=zoom1"></script>
-  <script defer src="src/engine.js?v=tour1"></script>
+  <script defer src="src/engine.js?v=tech1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=tour4"></script>
+  <script defer src="src/ui.js?v=tech1"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 </html>

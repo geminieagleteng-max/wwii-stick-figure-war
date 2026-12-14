@@ -13,4 +13,5 @@
 | **🎨 外觀與皮膚** | [SKIN_DESIGN_ROADMAP.md](SKIN_DESIGN_ROADMAP.md) | 外觀皮膚 5 大美術鐵律、**珍藏 SSR 五維度必備標準**，以及第 0 ～ 8 批共 27 套歷史皮膚開發排程 |
 | **✨ 美術美化流程** | [ART_BEAUTIFY_PROTOCOL.md](ART_BEAUTIFY_PROTOCOL.md) | 觸發「美化現有的物品」時的 L1～L4 四層美化公式與 1B 先點菜再動工驗收流程 |
 | **🧠 戰爭心理學** | [WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md](WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md) | 軍事心理學與戰場生理學深度解析：16 生理特質 × 12 心理特質交互決定 9 種壓力崩潰行為 |
+| **🌳 軍備科技樹** | [TECH_TREE_PLAN.md](TECH_TREE_PLAN.md) | 4 大二戰軍事學說分支 × 4 階梯共 18 個節點（含連線解鎖、終極學說與舊存檔相容規範） |
 | **📝 技術參考筆記** | [code_artifact.md](code_artifact.md) | 早期開發階段之程式結構參考記錄 |

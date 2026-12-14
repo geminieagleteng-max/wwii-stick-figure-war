@@ -1223,6 +1223,10 @@ class GameUI {
       this.stopBpPreviewLoop();
       if (viewName === 'map' || viewName === 'armory') {
         this.renderCampaignAndUpgrades();
+        if (viewName === 'armory' && !this._techCamInited) {
+          this._techCamInited = true;
+          requestAnimationFrame(() => this.resetTechCamera());
+        }
       }
     }
   }
@@ -2035,51 +2039,423 @@ class GameUI {
 
     this.renderActiveLoadoutDeck();
 
-    // Blueprint Armory Upgrade Cards
-    const upIcons = {
-      income: '📦',
-      bunker: '🏰',
-      infantry: '🪖',
-      heavy: '🛡️',
-      support: '💣',
-      logistics: '🚩',
-      reload: '🔫',
-    };
-    this.el.upgradeList.innerHTML = '';
-    for (const up of window.WWIIStick.UPGRADES) {
-      const lvl = save.upgrades[up.id] || 0;
-      const maxed = lvl >= up.maxLevel;
-      const canBuy = !maxed && save.upgradePoints >= up.costPerLevel;
-      const pips = Array.from({ length: up.maxLevel }, (_, idx) => `<span class="pip ${idx < lvl ? 'filled' : ''}"></span>`).join('');
-
-      const card = document.createElement('div');
-      card.className = 'blueprint-card';
-      card.innerHTML = `
-        <div class="blueprint-icon">${upIcons[up.id] || '⚙️'}</div>
-        <div class="blueprint-info">
-          <h4>${up.name}</h4>
-          <p>${up.desc}</p>
-          <div class="pip-bar">${pips}</div>
-        </div>
-        <button class="primary-btn" ${canBuy ? '' : 'disabled'}>
-          ${maxed ? '已滿級' : `升級 (${up.costPerLevel}點)`}
-        </button>
-      `;
-      if (canBuy) {
-        card.querySelector('button').addEventListener('click', () => {
-          save.upgradePoints -= up.costPerLevel;
-          save.upgrades[up.id] = lvl + 1;
-          this.engine.persistSave();
-          this.engine.sound.playClick();
-          this.renderCampaignAndUpgrades();
-        });
-      }
-      this.el.upgradeList.appendChild(card);
-    }
+    // Constellation Strategic Tech Tree (32 Nodes)
+    this.renderTechTree();
 
     this.renderBarracks();
     this.renderRecruitCenter();
     this.renderPsychEncyclopedia();
+  }
+
+  initTechTreeControls() {
+    if (this._techBound) return;
+    this._techBound = true;
+    this.selectedTechId = this.selectedTechId || 'income';
+    this.techCam = this.techCam || { x: 18, y: 12, zoom: 0.86 };
+
+    const viewport = document.getElementById('upgrade-list');
+    const slider = document.getElementById('tech-zoom-slider');
+    const btnIn = document.getElementById('btn-tech-zoom-in');
+    const btnOut = document.getElementById('btn-tech-zoom-out');
+    const btnReset = document.getElementById('btn-tech-reset-view');
+    const btnResearch = document.getElementById('btn-tech-research');
+    const branchTabs = document.getElementById('tech-branch-tabs');
+
+    if (viewport) {
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let originX = 0;
+      let originY = 0;
+      let moved = false;
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, input, .tech-hud-bl, .tech-hud-br')) return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        originX = this.techCam.x;
+        originY = this.techCam.y;
+        viewport.classList.add('is-dragging');
+        try {
+          viewport.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        this.techCam.x = originX + dx;
+        this.techCam.y = originY + dy;
+        this.applyTechTreeTransform();
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        viewport.classList.remove('is-dragging');
+        this._techJustDragged = moved;
+        if (moved) {
+          setTimeout(() => {
+            this._techJustDragged = false;
+          }, 80);
+        }
+      };
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const rect = viewport.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const oldZoom = this.techCam.zoom;
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          const nextZoom = Math.max(0.58, Math.min(1.35, +(oldZoom + delta).toFixed(2)));
+          if (nextZoom === oldZoom) return;
+          // Zoom around cursor position
+          const worldX = (mx - this.techCam.x) / oldZoom;
+          const worldY = (my - this.techCam.y) / oldZoom;
+          this.techCam.zoom = nextZoom;
+          this.techCam.x = mx - worldX * nextZoom;
+          this.techCam.y = my - worldY * nextZoom;
+          this.applyTechTreeTransform();
+        },
+        { passive: false }
+      );
+    }
+
+    if (slider) {
+      slider.addEventListener('input', () => {
+        this.techCam.zoom = Math.max(0.58, Math.min(1.35, Number(slider.value) / 100));
+        this.applyTechTreeTransform();
+      });
+    }
+    if (btnIn) {
+      btnIn.addEventListener('click', () => {
+        this.techCam.zoom = Math.min(1.35, +(this.techCam.zoom + 0.1).toFixed(2));
+        this.applyTechTreeTransform();
+      });
+    }
+    if (btnOut) {
+      btnOut.addEventListener('click', () => {
+        this.techCam.zoom = Math.max(0.58, +(this.techCam.zoom - 0.1).toFixed(2));
+        this.applyTechTreeTransform();
+      });
+    }
+    if (btnReset) {
+      btnReset.addEventListener('click', () => {
+        this.resetTechCamera();
+      });
+    }
+    if (branchTabs) {
+      branchTabs.querySelectorAll('.tech-branch-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const bId = tab.dataset.branch;
+          this.focusTechBranch(bId);
+        });
+      });
+    }
+    if (btnResearch) {
+      btnResearch.addEventListener('click', () => {
+        if (!this.selectedTechId) return;
+        if (this.engine.purchaseTech(this.selectedTechId)) {
+          this.renderCampaignAndUpgrades();
+        }
+      });
+    }
+  }
+
+  applyTechTreeTransform() {
+    const stage = document.getElementById('tech-tree-stage');
+    const slider = document.getElementById('tech-zoom-slider');
+    if (stage && this.techCam) {
+      // Soft clamp so the constellation never drifts completely out of sight
+      this.techCam.x = Math.max(-1100, Math.min(240, this.techCam.x));
+      this.techCam.y = Math.max(-860, Math.min(180, this.techCam.y));
+      stage.style.transform = `translate(${Math.round(this.techCam.x)}px, ${Math.round(this.techCam.y)}px) scale(${this.techCam.zoom})`;
+    }
+    if (slider && this.techCam) {
+      slider.value = String(Math.round(this.techCam.zoom * 100));
+    }
+  }
+
+  resetTechCamera() {
+    const viewport = document.getElementById('upgrade-list');
+    const vw = viewport ? viewport.clientWidth || 880 : 880;
+    const vh = viewport ? viewport.clientHeight || 560 : 560;
+    const fitZoom = Math.max(0.62, Math.min(0.92, Math.min((vw - 24) / 1260, (vh - 30) / 1020)));
+    this.techCam = {
+      x: Math.round((vw - 1260 * fitZoom) * 0.45),
+      y: Math.round((vh - 1020 * fitZoom) * 0.45),
+      zoom: +fitZoom.toFixed(2),
+    };
+    this.applyTechTreeTransform();
+  }
+
+  focusTechBranch(branchId) {
+    const branch = (window.WWIIStick.TECH_TREE_BRANCHES || []).find((b) => b.id === branchId);
+    const viewport = document.getElementById('upgrade-list');
+    if (!branch || !viewport) return;
+    const vh = viewport.clientHeight || 560;
+    const zoom = 0.92;
+    this.techCam = {
+      x: 16,
+      y: Math.round(vh * 0.5 - branch.centerY * zoom),
+      zoom,
+    };
+    this.applyTechTreeTransform();
+    // Highlight active tab & select first node of that branch
+    document.querySelectorAll('#tech-branch-tabs .tech-branch-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.branch === branchId);
+    });
+    const firstNode = (window.WWIIStick.TECH_TREE_NODES || []).find((n) => n.branch === branchId && n.tier === 1);
+    if (firstNode) {
+      this.selectedTechId = firstNode.id;
+      this.renderTechTree();
+    }
+  }
+
+  renderTechTree() {
+    this.initTechTreeControls();
+    const nodes = window.WWIIStick.TECH_TREE_NODES || [];
+    const branches = window.WWIIStick.TECH_TREE_BRANCHES || [];
+    const svg = document.getElementById('tech-tree-svg');
+    const layer = document.getElementById('tech-tree-nodes-layer');
+    const countEl = document.getElementById('tech-researched-count');
+    if (!svg || !layer || nodes.length === 0) return;
+
+    const branchMap = {};
+    for (const b of branches) branchMap[b.id] = b;
+    const nodeMap = {};
+    for (const n of nodes) nodeMap[n.id] = n;
+
+    // 1. Render SVG Constellation Prerequisite Lines & Mutual-Exclusion Arcs
+    const svgParts = [];
+    // Subtle horizontal branch dividers & lane watermarks
+    branches.forEach((b, idx) => {
+      const bandTop = idx * 255 + 16;
+      svgParts.push(
+        `<rect x="18" y="${bandTop}" width="1304" height="242" rx="14" fill="${b.color}" fill-opacity="0.032" stroke="${b.color}" stroke-opacity="0.12" stroke-width="1" />`
+      );
+      svgParts.push(
+        `<text x="34" y="${bandTop + 22}" fill="${b.color}" fill-opacity="0.58" font-size="12" font-weight="800" letter-spacing="1.2">${b.icon} ${b.name}</text>`
+      );
+    });
+
+    // Prerequisite curves
+    const drawnExcl = new Set();
+    for (const n of nodes) {
+      const st = this.engine.getTechStatus(n);
+      const bCol = (branchMap[n.branch] && branchMap[n.branch].color) || '#60a5fa';
+      const reqList = [...(n.requires || []), ...(n.requiresAny || [])];
+      for (const req of reqList) {
+        const parent = nodeMap[req.id];
+        if (!parent) continue;
+        const pLvl = this.engine.getTechLevel(parent.id);
+        const met = pLvl >= req.level;
+        const isActivePath = met && !st.excludedBy;
+        const mx = (parent.x + n.x) * 0.5;
+        const d = `M ${parent.x} ${parent.y} C ${mx} ${parent.y}, ${mx} ${n.y}, ${n.x} ${n.y}`;
+        if (isActivePath) {
+          svgParts.push(
+            `<path d="${d}" fill="none" stroke="${bCol}" stroke-width="${st.lvl > 0 ? 3.2 : 2.2}" stroke-opacity="${st.lvl > 0 ? 0.92 : 0.62}" />`
+          );
+        } else {
+          svgParts.push(
+            `<path d="${d}" fill="none" stroke="#64748b" stroke-width="1.6" stroke-opacity="0.34" stroke-dasharray="5 5" />`
+          );
+        }
+      }
+
+      // Red dashed mutual-exclusion connector between T3 A/B and T5 A/B pairs
+      if (n.exclusiveWith && nodeMap[n.exclusiveWith]) {
+        const pairKey = [n.id, n.exclusiveWith].sort().join('|');
+        if (!drawnExcl.has(pairKey)) {
+          drawnExcl.add(pairKey);
+          const other = nodeMap[n.exclusiveWith];
+          const midX = (n.x + other.x) * 0.5;
+          const midY = (n.y + other.y) * 0.5;
+          svgParts.push(
+            `<line x1="${n.x}" y1="${n.y}" x2="${other.x}" y2="${other.y}" stroke="#f87171" stroke-width="1.6" stroke-opacity="0.58" stroke-dasharray="4 4" />`
+          );
+          svgParts.push(
+            `<rect x="${midX - 24}" y="${midY - 9}" width="48" height="18" rx="9" fill="#2a1114" stroke="#f87171" stroke-opacity="0.65" stroke-width="1" />`
+          );
+          svgParts.push(
+            `<text x="${midX}" y="${midY + 4}" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="800">二選一</text>`
+          );
+        }
+      }
+    }
+    svg.innerHTML = svgParts.join('');
+
+    // 2. Render Minimalist Constellation Nodes (ONLY Glowing Circular Icon + Name!)
+    layer.innerHTML = '';
+    let researchedCount = 0;
+    for (const n of nodes) {
+      const st = this.engine.getTechStatus(n);
+      if (st.lvl > 0) researchedCount++;
+      const bCol = (branchMap[n.branch] && branchMap[n.branch].color) || '#60a5fa';
+      const isSelected = n.id === this.selectedTechId;
+      const ratio = st.maxLevel > 0 ? st.lvl / st.maxLevel : 0;
+      const r = n.isCapstone ? 38 : 33;
+      const circ = +(2 * Math.PI * r).toFixed(1);
+      const dashOffset = +(circ * (1 - ratio)).toFixed(1);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `tech-node is-${st.state}${isSelected ? ' is-selected' : ''}${n.isCapstone ? ' is-capstone' : ''}`;
+      btn.style.left = `${n.x}px`;
+      btn.style.top = `${n.y}px`;
+      btn.style.setProperty('--node-col', bCol);
+      btn.dataset.techId = n.id;
+
+      btn.innerHTML = `
+        <div class="tech-node-orb">
+          <svg class="tech-node-ring" viewBox="0 0 ${(r + 4) * 2} ${(r + 4) * 2}">
+            <circle cx="${r + 4}" cy="${r + 4}" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3" />
+            ${
+              ratio > 0
+                ? `<circle cx="${r + 4}" cy="${r + 4}" r="${r}" fill="none" stroke="${st.maxed ? '#facc15' : bCol}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}" />`
+                : ''
+            }
+          </svg>
+          <span class="tech-node-icon">${n.icon}</span>
+        </div>
+        <span class="tech-node-name">${n.name}</span>
+      `;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this._techJustDragged) return;
+        this.selectedTechId = n.id;
+        this.engine.sound.playClick();
+        this.renderTechTree();
+      });
+
+      layer.appendChild(btn);
+    }
+
+    if (countEl) countEl.textContent = String(researchedCount);
+    this.applyTechTreeTransform();
+    this.renderTechInspector();
+  }
+
+  renderTechInspector() {
+    const node = this.engine.getTechNode(this.selectedTechId) || (window.WWIIStick.TECH_TREE_NODES || [])[0];
+    if (!node) return;
+    const st = this.engine.getTechStatus(node);
+    const branch = (window.WWIIStick.TECH_TREE_BRANCHES || []).find((b) => b.id === node.branch);
+    const tierLabels = { 1: 'T1 基礎', 2: 'T2 強化', 3: 'T3 分支二選一', 4: 'T4 高階', 5: 'T5 終極學說' };
+
+    const branchEl = document.getElementById('tech-ins-branch');
+    const tierEl = document.getElementById('tech-ins-tier');
+    const orbEl = document.getElementById('tech-ins-orb');
+    const iconEl = document.getElementById('tech-ins-icon');
+    const nameEl = document.getElementById('tech-ins-name');
+    const lvlEl = document.getElementById('tech-ins-level');
+    const pipsEl = document.getElementById('tech-ins-pips');
+    const quoteEl = document.getElementById('tech-ins-quote');
+    const effectEl = document.getElementById('tech-ins-effect');
+    const reqEl = document.getElementById('tech-ins-req');
+    const costNoteEl = document.getElementById('tech-ins-cost-note');
+    const btnResearch = document.getElementById('btn-tech-research');
+
+    if (branchEl && branch) {
+      branchEl.textContent = `${branch.icon} ${branch.name}`;
+      branchEl.style.borderColor = branch.color;
+      branchEl.style.color = branch.color;
+    }
+    if (tierEl) tierEl.textContent = tierLabels[node.tier] || `T${node.tier}`;
+    if (orbEl && branch) {
+      orbEl.style.borderColor = st.excludedBy ? '#ef4444' : st.maxed ? '#facc15' : branch.color;
+    }
+    if (iconEl) iconEl.textContent = node.icon;
+    if (nameEl) nameEl.textContent = node.name;
+    if (lvlEl) lvlEl.textContent = `Lv. ${st.lvl} / ${st.maxLevel}`;
+    if (pipsEl) {
+      pipsEl.innerHTML = Array.from(
+        { length: st.maxLevel },
+        (_, i) => `<span class="pip ${i < st.lvl ? 'filled' : ''}"></span>`
+      ).join('');
+    }
+    if (quoteEl) quoteEl.textContent = node.quote || '';
+    if (effectEl) effectEl.textContent = node.effect || '';
+
+    // Prerequisites & Mutual Exclusion pills
+    if (reqEl) {
+      const pills = [];
+      if ((!node.requires || node.requires.length === 0) && (!node.requiresAny || node.requiresAny.length === 0)) {
+        pills.push('<div class="tech-req-pill is-ok">✓ 初始基礎科技（無前置需求）</div>');
+      }
+      if (node.requires && node.requires.length > 0) {
+        for (const r of node.requires) {
+          const rn = this.engine.getTechNode(r.id);
+          const cur = this.engine.getTechLevel(r.id);
+          const ok = cur >= r.level;
+          pills.push(
+            `<div class="tech-req-pill ${ok ? 'is-ok' : 'is-miss'}">${ok ? '✓' : '🔒'} 需前置：${rn ? rn.name : r.id} Lv.${r.level}（目前 Lv.${cur}）</div>`
+          );
+        }
+      }
+      if (node.requiresAny && node.requiresAny.length > 0) {
+        const anyOk = node.requiresAny.some((r) => this.engine.getTechLevel(r.id) >= r.level);
+        const names = node.requiresAny
+          .map((r) => {
+            const rn = this.engine.getTechNode(r.id);
+            return `${rn ? rn.name : r.id} Lv.${r.level}`;
+          })
+          .join(' 或 ');
+        pills.push(
+          `<div class="tech-req-pill ${anyOk ? 'is-ok' : 'is-miss'}">${anyOk ? '✓' : '🔒'} 任一前置：${names}</div>`
+        );
+      }
+      if (node.exclusiveWith) {
+        const exNode = this.engine.getTechNode(node.exclusiveWith);
+        if (st.excludedBy) {
+          pills.push(
+            `<div class="tech-req-pill is-excl">⛔ 已選擇對立學說「${exNode ? exNode.name : node.exclusiveWith}」，若要改選請先免費洗點</div>`
+          );
+        } else {
+          pills.push(
+            `<div class="tech-req-pill is-excl">⚡ 與「${exNode ? exNode.name : node.exclusiveWith}」互斥（二選一）</div>`
+          );
+        }
+      }
+      reqEl.innerHTML = pills.join('');
+    }
+
+    // Bottom Research CTA button & cost note
+    if (costNoteEl && btnResearch) {
+      const points = (this.engine.saveData && this.engine.saveData.upgradePoints) || 0;
+      if (st.excludedBy) {
+        costNoteEl.innerHTML = '此學說已被對立分支鎖定（可點左下角免費洗點重配）';
+        btnResearch.textContent = '⛔ 已選擇對立學說';
+        btnResearch.disabled = true;
+      } else if (st.maxed) {
+        costNoteEl.innerHTML = '此科技已達最高等級，效果已全面生效！';
+        btnResearch.textContent = '✓ 已研發滿級';
+        btnResearch.disabled = true;
+      } else if (!st.prereqMet) {
+        costNoteEl.innerHTML = `下級研發消耗：<strong>${st.cost}</strong> 軍備點`;
+        btnResearch.textContent = '🔒 尚未達成前置科技';
+        btnResearch.disabled = true;
+      } else if (points < st.cost) {
+        costNoteEl.innerHTML = `需要 <strong>${st.cost}</strong> 軍備點（目前持有 ${points} 點）`;
+        btnResearch.textContent = `🔒 軍備點不足（需 ${st.cost} 點）`;
+        btnResearch.disabled = true;
+      } else {
+        costNoteEl.innerHTML = `研發消耗：<strong>${st.cost}</strong> 軍備點（研發後剩餘 ${points - st.cost} 點）`;
+        btnResearch.textContent = st.lvl === 0 ? `⚙️ 研發此科技（-${st.cost} 點）` : `⬆️ 升級至 Lv.${st.lvl + 1}（-${st.cost} 點）`;
+        btnResearch.disabled = false;
+      }
+    }
   }
 
   renderPsychEncyclopedia() {

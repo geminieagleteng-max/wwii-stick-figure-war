@@ -770,6 +770,10 @@ class GameEngine {
       if (this.state && this.state.rogueMods && this.state.rogueMods.stressRateMult !== 1) {
         amt *= this.state.rogueMods.stressRateMult;
       }
+      const fieldPsychLvl = this.getTechLevel('field_psych');
+      if (fieldPsychLvl > 0) {
+        amt *= Math.max(0.55, 1 - fieldPsychLvl * 0.06);
+      }
     } else if (amt < 0) {
       if (u.physDef && u.physDef.stressDecayMult) amt *= u.physDef.stressDecayMult;
     }
@@ -927,6 +931,12 @@ class GameEngine {
       w.heroic_shield = 0;
     }
 
+    // Tech Tree Psych Branch Modifiers (Stoic Training / Brotherhood Oath)
+    const stoicLvl = this.getTechLevel('stoic_training');
+    if (stoicLvl > 0) w.cold_focus += stoicLvl * 70;
+    const brothLvl = this.getTechLevel('brotherhood_oath');
+    if (brothLvl > 0 && nearbyWoundedAlly) w.heroic_shield += brothLvl * 70;
+
     // Weighted random selection
     let totalW = 0;
     for (const val of Object.values(w)) totalW += Math.max(0, val);
@@ -942,7 +952,8 @@ class GameEngine {
     }
 
     // Apply chosen CSR state!
-    const durScale = physId === 'strong_lungs' || physId === 'stamina' ? 0.78 : 1.0;
+    const fieldPsychDurMult = Math.max(0.55, 1 - this.getTechLevel('field_psych') * 0.07);
+    const durScale = (physId === 'strong_lungs' || physId === 'stamina' ? 0.78 : 1.0) * fieldPsychDurMult;
     u.breakdownState = chosen;
     u.heroicTargetId = null;
 
@@ -1043,7 +1054,8 @@ class GameEngine {
       return { fireMult: 1.15, speedMult: 1.28, zone: 'optimal', label: '🛡️ 瀕死利他擋槍' };
     }
     if (u.breakdownState === 'cold_focus') {
-      return { fireMult: 1.25, speedMult: 1.05, zone: 'optimal', label: '🧊 冷酷超頻' };
+      const stoicBonus = this.getTechLevel('stoic_training') * 0.15;
+      return { fireMult: 1.25 + stoicBonus, speedMult: 1.05, zone: 'optimal', label: '🧊 冷酷超頻' };
     }
 
     // Yerkes-Dodson Inverted-U Curve (Widened 30-80 Sweet Spot for Tactical Temp Control!)
@@ -1060,7 +1072,8 @@ class GameEngine {
     if (st <= 80) {
       const norm = 1 - Math.pow((st - 55) / 25, 2);
       const peak = Math.max(0.25, norm);
-      const bonusScale = phys && phys.optimalBonusMult ? phys.optimalBonusMult : 1.0;
+      const brothScale = 1 + this.getTechLevel('brotherhood_oath') * 0.14;
+      const bonusScale = (phys && phys.optimalBonusMult ? phys.optimalBonusMult : 1.0) * brothScale;
       return {
         fireMult: 1 + 0.16 * peak * bonusScale,
         speedMult: 1 + 0.08 * peak * bonusScale,
@@ -1104,12 +1117,97 @@ class GameEngine {
     this.onStateChange('telegram', { sender, text, urgent });
   }
 
+  getTechLevel(id) {
+    if (!this.saveData || !this.saveData.upgrades) return 0;
+    return this.saveData.upgrades[id] || 0;
+  }
+
+  getTechNode(id) {
+    const nodes = window.WWIIStick.TECH_TREE_NODES || [];
+    return nodes.find((n) => n.id === id) || null;
+  }
+
+  getTechStatus(nodeOrId) {
+    const node = typeof nodeOrId === 'string' ? this.getTechNode(nodeOrId) : nodeOrId;
+    if (!node) return null;
+    const lvl = this.getTechLevel(node.id);
+    const maxLevel = node.maxLevel || 1;
+    const maxed = lvl >= maxLevel;
+    const cost = maxed ? 0 : (node.costs && node.costs[lvl] !== undefined ? node.costs[lvl] : 2);
+
+    // Check mutual exclusion
+    const excludedBy = node.exclusiveWith && this.getTechLevel(node.exclusiveWith) > 0 ? node.exclusiveWith : null;
+    const excludedNode = excludedBy ? this.getTechNode(excludedBy) : null;
+
+    // Check prerequisites (requires = AND, requiresAny = OR)
+    let prereqMet = true;
+    const missingReqs = [];
+    if (node.requires && node.requires.length > 0) {
+      for (const req of node.requires) {
+        if (this.getTechLevel(req.id) < req.level) {
+          prereqMet = false;
+          missingReqs.push(req);
+        }
+      }
+    }
+    if (node.requiresAny && node.requiresAny.length > 0) {
+      const anyOk = node.requiresAny.some((req) => this.getTechLevel(req.id) >= req.level);
+      if (!anyOk) {
+        prereqMet = false;
+        missingReqs.push({ anyOf: node.requiresAny });
+      }
+    }
+
+    const points = (this.saveData && this.saveData.upgradePoints) || 0;
+    const canBuy = !excludedBy && !maxed && prereqMet && points >= cost;
+    let state = 'locked';
+    if (excludedBy) state = 'excluded';
+    else if (maxed) state = 'maxed';
+    else if (lvl > 0) state = 'unlocked';
+    else if (prereqMet) state = 'available';
+
+    return {
+      node,
+      lvl,
+      maxLevel,
+      maxed,
+      cost,
+      prereqMet,
+      missingReqs,
+      excludedBy,
+      excludedNode,
+      canBuy,
+      state,
+    };
+  }
+
+  purchaseTech(id) {
+    const st = this.getTechStatus(id);
+    if (!st || !st.canBuy) return false;
+    this.saveData.upgradePoints -= st.cost;
+    this.saveData.upgrades[id] = st.lvl + 1;
+    this.persistSave();
+    this.sound.playClick();
+    return true;
+  }
+
   refundUpgrades() {
     let refunded = 0;
-    for (const up of window.WWIIStick.UPGRADES) {
-      const lvl = this.saveData.upgrades[up.id] || 0;
-      refunded += lvl * up.costPerLevel;
-      this.saveData.upgrades[up.id] = 0;
+    const nodes = window.WWIIStick.TECH_TREE_NODES || [];
+    if (nodes.length > 0) {
+      for (const node of nodes) {
+        const lvl = this.saveData.upgrades[node.id] || 0;
+        for (let i = 0; i < lvl; i++) {
+          refunded += node.costs && node.costs[i] !== undefined ? node.costs[i] : 2;
+        }
+        this.saveData.upgrades[node.id] = 0;
+      }
+    } else {
+      for (const up of window.WWIIStick.UPGRADES) {
+        const lvl = this.saveData.upgrades[up.id] || 0;
+        refunded += lvl * up.costPerLevel;
+        this.saveData.upgrades[up.id] = 0;
+      }
     }
     if (refunded > 0) {
       this.saveData.upgradePoints += refunded;
@@ -1209,7 +1307,8 @@ class GameEngine {
   getAllyPopCap() {
     const base = window.WWIIStick.CONFIG.POP_CAP || 12;
     const bonus = (this.state && this.state.rogueMods && this.state.rogueMods.popCapBonus) || 0;
-    return base + bonus;
+    const techPop = this.getTechLevel('elite_squad') * 2;
+    return base + bonus + techPop;
   }
 
   canUnitRunAndGun(u) {
@@ -1512,6 +1611,10 @@ class GameEngine {
     const allyBunkerHp = Math.round(cfg.BUNKER_BASE_HP * (1 + up.bunker * 0.15));
 
     this.state = this.createEmptyState();
+    this.state.gold += this.getTechLevel('supply_convoy') * 75;
+    this.state.emergencyDraftUsed = false;
+    this.state.psyopTimer = 18;
+    this.state.flagTurretCds = {};
     this.state.level = level;
     this.state.subStage = subTpl.sub;
     this.state.trenches = (level.trenches || cfg.TRENCH_POSITIONS).map((t, idx) => ({
@@ -1630,6 +1733,10 @@ class GameEngine {
     };
 
     this.state = this.createEmptyState();
+    this.state.gold += this.getTechLevel('supply_convoy') * 75;
+    this.state.emergencyDraftUsed = false;
+    this.state.psyopTimer = 18;
+    this.state.flagTurretCds = {};
     this.state.level = endlessLevel;
     this.state.isEndless = true;
     this.state.endlessWave = 1;
@@ -2184,13 +2291,36 @@ class GameEngine {
     s.gold -= unitCost;
     const vet = this.getUnitVet(typeId);
     const rankInfo = window.WWIIStick.VETERAN_RANKS[vet.rank - 1] || window.WWIIStick.VETERAN_RANKS[0];
+    const supplyCdMult = Math.max(0.55, 1 - this.getTechLevel('supply_convoy') * 0.06);
     s.unitCooldowns[typeId] =
       def.cooldown *
       (rankInfo.recruitCdMult || 1) *
       (window.WWIIStick.CONFIG.ALLY_RECRUIT_CD_MULT || 1) *
-      (rMods.cdMult || 1);
-    const x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
-    this.spawnUnit(typeId, 'ally', x);
+      (rMods.cdMult || 1) *
+      supplyCdMult;
+    let x = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 68 + (Math.random() * 14 - 7);
+    let forwardDropped = false;
+    if (this.getTechLevel('forward_drop') > 0 && typeId !== 'tank' && s.flags && s.flags.length > 0) {
+      const allyFlags = s.flags.filter((f) => f.owner === 'ally');
+      if (allyFlags.length > 0) {
+        const frontFlag = allyFlags.reduce((best, f) => (f.x > best.x ? f : best), allyFlags[0]);
+        x = Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 180, frontFlag.x + (Math.random() * 44 - 22));
+        forwardDropped = true;
+      }
+    }
+    const spawned = this.spawnUnit(typeId, 'ally', x);
+    if (forwardDropped && spawned) {
+      spawned.yOffset = -175;
+      spawned.parachuting = true;
+      s.floatingTexts.push({
+        x: spawned.x,
+        y: s.groundY + (spawned.zOffset || 24) - 96,
+        text: '🪂 空降增援！',
+        color: '#86efac',
+        life: 0.9,
+        maxLife: 0.9,
+      });
+    }
     s.stats.spawned++;
     if (s.isTutorial && s.tutorialDeployedTypes) s.tutorialDeployedTypes[typeId] = true;
     this.sound.playClick();
@@ -2407,6 +2537,14 @@ class GameEngine {
       burnTimer: 0,
       burnTick: 0,
       burnDmg: 3.5,
+      unbrokenUsed: false,
+      unbrokenTimer: 0,
+      psyopStunTimer: 0,
+      tankSmokeCd: faction === 'ally' && typeId === 'tank' ? 8 : 999,
+      techDmgTakenMult: 1,
+      techMeleeMult: 1,
+      combinedArmsLvl: 0,
+      bayonetWaveActive: false,
       moraleBuff: false,
       moralePower: 0,
       triageBuff: false,
@@ -2476,6 +2614,48 @@ class GameEngine {
     };
 
     // Random individual sampling from unit's equipped pool: 1 Physical + 1 Psychological!
+    if (faction === 'ally') {
+      // === Apply 32-Node Tech Tree Unit Stat Bonuses ===
+      const cqbLvl = this.getTechLevel('cqb_drills');
+      if (cqbLvl > 0 && ['assault', 'scout', 'shotgunner', 'flamethrower', 'commando'].includes(typeId)) {
+        unit.speed *= 1 + cqbLvl * 0.06;
+        unit.evasion = Math.min(0.65, (unit.evasion || 0) + cqbLvl * 0.04);
+      }
+      const marksmanLvl = this.getTechLevel('marksman_doc');
+      if (marksmanLvl > 0 && ['rifleman', 'sniper', 'at_rifle'].includes(typeId)) {
+        unit.range += marksmanLvl * 18;
+        unit.critChance = Math.min(0.85, (unit.critChance || 0) + marksmanLvl * 0.05);
+      }
+      const stormLvl = this.getTechLevel('stormtrooper_doc');
+      if (stormLvl > 0 && ['assault', 'shotgunner', 'flamethrower', 'commando', 'rifleman', 'scout'].includes(typeId)) {
+        unit.techDmgTakenMult *= Math.max(0.55, 1 - stormLvl * 0.08);
+        unit.techMeleeMult *= 1 + stormLvl * 0.2;
+      }
+      const apLvl = this.getTechLevel('ap_ordnance');
+      if (apLvl > 0 && ['bazooka', 'mortar', 'tank', 'at_rifle', 'grenadier'].includes(typeId)) {
+        unit.antiArmorMult = (unit.antiArmorMult || 1) * (1 + apLvl * 0.12);
+        if (unit.splashRadius > 0) unit.splashRadius = Math.round(unit.splashRadius * (1 + apLvl * 0.1));
+      }
+      const reactLvl = this.getTechLevel('reactive_armor');
+      if (reactLvl > 0 && ['tank', 'mg', 'flamethrower', 'bazooka'].includes(typeId)) {
+        unit.maxHp = Math.round(unit.maxHp * (1 + reactLvl * 0.15));
+        unit.hp = unit.maxHp;
+        unit.techDmgTakenMult *= Math.max(0.55, 1 - reactLvl * 0.08);
+      }
+      const radarLvl = this.getTechLevel('barrage_radar');
+      if (radarLvl > 0 && ['mortar', 'bazooka', 'mg'].includes(typeId)) {
+        unit.spread = Math.max(0.01, (unit.spread || 0.05) * Math.max(0.25, 1 - radarLvl * 0.2));
+        unit.attackCooldown /= 1 + radarLvl * 0.1;
+      }
+      const triageLvl = this.getTechLevel('triage_med');
+      if (triageLvl > 0 && unit.healAmount > 0) {
+        unit.healAmount = Math.round(unit.healAmount * (1 + triageLvl * 0.15));
+      }
+      const offMoraleLvl = this.getTechLevel('officer_morale');
+      if (offMoraleLvl > 0 && unit.auraRadius > 0) {
+        unit.auraRadius = Math.round(unit.auraRadius * (1 + offMoraleLvl * 0.18));
+      }
+    }
     if (faction === 'ally' && typeId !== 'tank') {
       const pool = this.getUnitFlags(typeId);
       const applyFlagStats = (fl) => {
@@ -2799,6 +2979,14 @@ class GameEngine {
       burnTimer: 0,
       burnTick: 0,
       burnDmg: 3.5,
+      unbrokenUsed: false,
+      unbrokenTimer: 0,
+      psyopStunTimer: 0,
+      tankSmokeCd: faction === 'ally' && typeId === 'tank' ? 8 : 999,
+      techDmgTakenMult: 1,
+      techMeleeMult: 1,
+      combinedArmsLvl: 0,
+      bayonetWaveActive: false,
       moraleBuff: false,
       moralePower: 0,
       triageBuff: false,
@@ -2888,6 +3076,7 @@ class GameEngine {
     this.updateMines(dt);
     this.updateBunkerTurret(s.allyBunker, 'ally', dt);
     if (!s.isEndless && !s.enemyBunker.disabled) this.updateBunkerTurret(s.enemyBunker, 'enemy', dt);
+    this.updateTechCapstones(dt);
     this.updateUnits(dt);
     this.updateProjectiles(dt);
     this.updateParticles(dt);
@@ -3718,7 +3907,8 @@ class GameEngine {
 
     const enemyFaction = faction === 'ally' ? 'enemy' : 'ally';
     let nearest = null;
-    let bestDist = cfg.BUNKER_TURRET_RANGE;
+    const bunkerCanonLvl = faction === 'ally' ? this.getTechLevel('bunker_cannon') : 0;
+    let bestDist = cfg.BUNKER_TURRET_RANGE + bunkerCanonLvl * 60;
 
     for (const u of s.units) {
       if (u.faction !== enemyFaction) continue;
@@ -3757,10 +3947,144 @@ class GameEngine {
         vy: Math.sin(spreadAngle) * speed,
         damage: cfg.BUNKER_TURRET_DAMAGE * upDmg,
         splashRadius: 0,
-        antiArmorMult: 1,
+        antiArmorMult: 1 + bunkerCanonLvl * 0.3,
         knockback: 0,
       });
       this.sound.playShoot('smg');
+    }
+  }
+
+  updateTechCapstones(dt) {
+    const s = this.state;
+    if (!s || !s.running || s.result) return;
+
+    // 1. T5-A Logistics: Mobile Fortress (Allied Flags auto-fire sandbag MG bursts every 1.3s)
+    if (this.getTechLevel('mobile_fortress') > 0 && s.flags && s.flags.length > 0) {
+      if (!s.flagTurretCds) s.flagTurretCds = {};
+      for (const fl of s.flags) {
+        if (fl.owner !== 'ally') continue;
+        s.flagTurretCds[fl.id] = Math.max(0, (s.flagTurretCds[fl.id] || 0) - dt);
+        if (s.flagTurretCds[fl.id] <= 0) {
+          let target = null;
+          let bestD = 290;
+          for (const u of s.units) {
+            if (u.faction !== 'enemy' || u.hp <= 0) continue;
+            const d = Math.abs(u.x - fl.x);
+            if (d < bestD) {
+              bestD = d;
+              target = u;
+            }
+          }
+          if (target) {
+            s.flagTurretCds[fl.id] = 1.3;
+            const startX = fl.x + (target.x >= fl.x ? 12 : -12);
+            const startY = s.groundY - 26;
+            const targetY = s.groundY + (target.zOffset || 24) - 24;
+            const baseAngle = Math.atan2(targetY - startY, target.x - startX);
+            const speed = 760;
+            const flightTime = Math.max(0.05, Math.hypot(target.x - startX, targetY - startY) / speed);
+            for (let b = 0; b < 2; b++) {
+              const ang = baseAngle + (Math.random() - 0.5) * 0.14;
+              s.projectiles.push({
+                type: 'bullet',
+                faction: 'ally',
+                attackerType: 'mg',
+                x: startX,
+                y: startY,
+                z: 0,
+                vz: ((target.zOffset || 24) + (Math.random() - 0.5) * 14) / flightTime,
+                vx: Math.cos(ang) * speed,
+                vy: Math.sin(ang) * speed,
+                damage: 14,
+                splashRadius: 0,
+                antiArmorMult: 1,
+                knockback: 12,
+              });
+            }
+            this.sound.playShoot('smg');
+          }
+        }
+      }
+    }
+
+    // 2. T5-B Logistics: Emergency Draft (First time ally bunker HP < 50%, free-drop 4 elite riflemen + reset skill CDs)
+    if (
+      this.getTechLevel('emergency_draft') > 0 &&
+      !s.emergencyDraftUsed &&
+      s.allyBunker &&
+      s.allyBunker.maxHp > 0 &&
+      s.allyBunker.hp > 0 &&
+      s.allyBunker.hp <= s.allyBunker.maxHp * 0.5
+    ) {
+      s.emergencyDraftUsed = true;
+      for (const k of Object.keys(s.skillCooldowns)) {
+        s.skillCooldowns[k] = 0;
+      }
+      for (let i = 0; i < 4; i++) {
+        const dropX = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 95 + i * 36;
+        const u = this.spawnUnit('rifleman', 'ally', dropX);
+        if (u) {
+          u.yOffset = -150 - i * 18;
+          u.parachuting = true;
+        }
+      }
+      this.onStateChange('toast', '🚨 緊急總動員觸發！空降 4 名精銳步兵並立即重置所有支援技能冷卻！');
+      if (this.sound && this.sound.playWhistle) this.sound.playWhistle();
+    }
+
+    // 3. T5-A Psych: Psyop Broadcast (Every 24s, stun frontline non-armored enemy infantry firing for 3s)
+    if (this.getTechLevel('psyop_broadcast') > 0) {
+      s.psyopTimer = (s.psyopTimer !== undefined ? s.psyopTimer : 18) - dt;
+      if (s.psyopTimer <= 0) {
+        s.psyopTimer = 24;
+        let frontAllyX = window.WWIIStick.CONFIG.ALLY_BUNKER_X + 350;
+        for (const a of s.units) {
+          if (a.faction === 'ally' && a.hp > 0 && a.x > frontAllyX) frontAllyX = a.x;
+        }
+        let affected = 0;
+        for (const e of s.units) {
+          if (e.faction === 'enemy' && e.hp > 0 && !e.isArmored && !e.isBoss && Math.abs(e.x - frontAllyX) <= 520) {
+            e.psyopStunTimer = Math.max(e.psyopStunTimer || 0, 3.0);
+            affected++;
+            if (affected <= 4) {
+              s.floatingTexts.push({
+                x: e.x,
+                y: s.groundY + (e.zOffset || 24) - 56,
+                text: '📢 動搖停火！',
+                color: '#c4b5fd',
+                life: 1.2,
+                maxLife: 1.2,
+              });
+            }
+          }
+        }
+        if (affected > 0) {
+          this.onStateChange('toast', `📢 盟軍心戰廣播生效！${affected} 名敵軍前排步兵動搖停火 3 秒！`);
+        }
+      }
+    }
+
+    // 4. T5-B Heavy: Armored Smoke Command (Allied tanks auto-pop a smoke screen ahead every 16s)
+    if (this.getTechLevel('armored_command') > 0) {
+      for (const u of s.units) {
+        if (u.faction === 'ally' && u.type === 'tank' && u.hp > 0) {
+          u.tankSmokeCd = (u.tankSmokeCd !== undefined ? u.tankSmokeCd : 10) - dt;
+          if (u.tankSmokeCd <= 0) {
+            u.tankSmokeCd = 16;
+            const smokeX = Math.min(window.WWIIStick.CONFIG.WORLD_WIDTH - 140, u.x + 105);
+            if (!s.smokeZones) s.smokeZones = [];
+            s.smokeZones.push({ x: smokeX, radius: 130, timer: 6.5, maxTimer: 6.5 });
+            s.floatingTexts.push({
+              x: u.x,
+              y: s.groundY + (u.zOffset || 24) - 64,
+              text: '💨 裝甲煙幕！',
+              color: '#cbd5e1',
+              life: 1.0,
+              maxLife: 1.0,
+            });
+          }
+        }
+      }
     }
   }
 
@@ -3904,6 +4228,29 @@ class GameEngine {
 
       const supDecay = hasTriage ? 2.2 : u.moraleBuff ? 1.55 : 1;
       u.suppressedTimer = Math.max(0, u.suppressedTimer - dt * supDecay);
+      if (u.unbrokenTimer > 0) u.unbrokenTimer = Math.max(0, u.unbrokenTimer - dt);
+      if (u.psyopStunTimer > 0) u.psyopStunTimer = Math.max(0, u.psyopStunTimer - dt);
+
+      // Tech Tree Aura Checks: Combined Arms (near allied tank) & Bayonet Wave (3+ allied infantry in CQB)
+      u.combinedArmsLvl = 0;
+      u.bayonetWaveActive = false;
+      if (u.faction === 'ally' && u.type !== 'tank') {
+        const caLvl = this.getTechLevel('combined_arms');
+        if (caLvl > 0) {
+          const nearTank = s.units.some((t) => t.faction === 'ally' && t.type === 'tank' && t.hp > 0 && Math.abs(t.x - u.x) <= 175);
+          if (nearTank) u.combinedArmsLvl = caLvl;
+        }
+        if (this.getTechLevel('bayonet_wave') > 0) {
+          let nearInf = 0;
+          let nearEnemy = false;
+          for (const other of s.units) {
+            if (other.hp <= 0) continue;
+            if (other.faction === 'ally' && other.type !== 'tank' && Math.abs(other.x - u.x) <= 130) nearInf++;
+            else if (other.faction === 'enemy' && Math.abs(other.x - u.x) <= 165) nearEnemy = true;
+          }
+          if (nearInf >= 3 && nearEnemy) u.bayonetWaveActive = true;
+        }
+      }
       if (u.burnTimer > 0) {
         u.burnTimer = Math.max(0, u.burnTimer - dt);
         u.burnTick -= dt;
@@ -5181,16 +5528,24 @@ class GameEngine {
       targetUnit.burnTimer = 0;
       // Balanced WWII PIES Frontline Intervention: moderate stress relief (-12 primary / -6 splash)
       if (targetUnit.type !== 'tank') {
-        targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - (isSplash ? 6 : 12));
+        const triageMult = u.faction === 'ally' ? 1 + this.getTechLevel('triage_med') * 0.2 : 1;
+        const combatPsychLvl = u.faction === 'ally' ? this.getTechLevel('combat_psych') : 0;
+        const baseRelief = (isSplash ? 6 : 12) * triageMult + combatPsychLvl * 8;
+        targetUnit.stress = Math.max(0, (targetUnit.stress || 0) - baseRelief);
+        const canCureAll = combatPsychLvl > 0;
         if (
           !isSplash &&
-          (targetUnit.breakdownState === 'freeze' ||
+          targetUnit.breakdownState &&
+          (canCureAll ||
+            targetUnit.breakdownState === 'freeze' ||
             targetUnit.breakdownState === 'panic' ||
             targetUnit.breakdownState === 'shell_cower' ||
             targetUnit.breakdownState === 'compulsive_reload')
         ) {
-          targetUnit.breakdownState = null;
-          targetUnit.breakdownTimer = 0;
+          if (targetUnit.breakdownState !== 'cold_focus' && targetUnit.breakdownState !== 'heroic_shield') {
+            targetUnit.breakdownState = null;
+            targetUnit.breakdownTimer = 0;
+          }
         }
       }
       if (u.vetSpec === 'adrenaline') {
@@ -5232,6 +5587,7 @@ class GameEngine {
 
   fireUnitWeapon(u, target, isManual) {
     const s = this.state;
+    if (u.psyopStunTimer > 0) return;
     const attackerType = u.faction === 'ally' ? u.type : null;
 
     // Manual Medic healing: heal lowest-HP friendly infantry in range (or self) & clear debuffs
@@ -5301,9 +5657,15 @@ class GameEngine {
         } else {
           this.sound.playBayonet();
         }
-        const bayDmg = 34 * (isCharge ? 1.65 : 1) * (isManual ? 1.2 : 1);
+        const bayDmg =
+          34 *
+          (isCharge ? 1.65 : 1) *
+          (isManual ? 1.2 : 1) *
+          (u.techMeleeMult || 1) *
+          (1 + (u.combinedArmsLvl || 0) * 0.07);
         const bayKnock = (isCharge ? 95 : 55) * u.facing;
-        this.applyDamageToUnit(bayonetTarget, bayDmg, 1, bayKnock, false, false, 0, attackerType, u.id);
+        const bayAntiArmor = u.bayonetWaveActive ? 1.65 : 1;
+        this.applyDamageToUnit(bayonetTarget, bayDmg, bayAntiArmor, bayKnock, false, false, 0, attackerType, u.id);
         return;
       }
     }
@@ -5334,7 +5696,7 @@ class GameEngine {
       return;
     }
     const cdMult = isManual ? 0.78 : 1;
-    let dmg = u.damage * (isManual ? 1.2 : 1) * (u.moraleDmgMult || 1);
+    let dmg = u.damage * (isManual ? 1.2 : 1) * (u.moraleDmgMult || 1) * (1 + (u.combinedArmsLvl || 0) * 0.07);
     let isCrit = false;
 
     if (u.type === 'flamethrower' && s.level.flameBonusMult) {
@@ -5802,7 +6164,7 @@ class GameEngine {
           p.attackerType || null,
           p.attackerId || null
         );
-        if (p.ignites && !u.isArmored) {
+        if ((p.ignites || (p.faction === 'ally' && this.getTechLevel('scorched_earth') > 0)) && !u.isArmored) {
           u.burnTimer = Math.max(u.burnTimer || 0, 4.0);
         }
       }
@@ -5900,6 +6262,10 @@ class GameEngine {
       if (unit.flagCoverBonus) {
         reduction = Math.max(0.05, Math.min(0.75, reduction + unit.flagCoverBonus));
       }
+      if (unit.faction === 'ally') {
+        const tfLvl = this.getTechLevel('trench_fort');
+        if (tfLvl > 0) reduction = Math.min(0.82, reduction + tfLvl * 0.07);
+      }
       dmg *= 1 - reduction;
       // Sandbag / stone wall dust burst when cover absorbs small-arms fire
       for (let k = 0; k < 3; k++) {
@@ -5922,8 +6288,35 @@ class GameEngine {
     if (unit.flagDmgTakenMult) {
       dmg *= unit.flagDmgTakenMult;
     }
+    if (unit.techDmgTakenMult && unit.techDmgTakenMult !== 1) {
+      dmg *= unit.techDmgTakenMult;
+    }
+    if (unit.combinedArmsLvl > 0) {
+      dmg *= Math.max(0.55, 1 - unit.combinedArmsLvl * 0.1);
+    }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
+    // T5-B Psych: Unbroken Miracle (once per allied infantry, lethal damage locks HP at 1 for 3s!)
+    if (unit.faction === 'ally' && unit.type !== 'tank') {
+      if (unit.unbrokenTimer > 0 && unit.hp < 1) {
+        unit.hp = 1;
+      } else if (unit.hp <= 0 && !unit.unbrokenUsed && this.getTechLevel('unbroken_miracle') > 0) {
+        unit.unbrokenUsed = true;
+        unit.hp = 1;
+        unit.unbrokenTimer = 3.0;
+        unit.stress = 55;
+        unit.breakdownState = null;
+        this.state.floatingTexts.push({
+          x: unit.x,
+          y: this.state.groundY + (unit.zOffset || 24) - 62,
+          text: '🌟 不屈死戰！',
+          color: '#fde047',
+          big: true,
+          life: 1.3,
+          maxLife: 1.3,
+        });
+      }
+    }
     if (this.state.isEndless && unit.faction === 'enemy') {
       this.addEndlessPassStat('damageTotal', finalDmg);
     }
@@ -5963,7 +6356,7 @@ class GameEngine {
     unit.lastHitType = isExplosive ? 'blast' : isCrit ? 'crit' : 'bullet';
     if (attackerType) unit.lastAttackerType = attackerType;
     if (attackerId) unit.lastAttackerId = attackerId;
-    if (!unit.isArmored && !unit.immuneKnockback && knockVx) {
+    if (!unit.isArmored && !unit.immuneKnockback && !unit.bayonetWaveActive && knockVx) {
       unit.vxKnock += knockVx;
     }
 

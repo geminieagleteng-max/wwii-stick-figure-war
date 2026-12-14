@@ -2332,13 +2332,24 @@ class BattlefieldRenderer {
     const isReloading = unit.reloadTimer > 0 && unit.reloadTime > 0;
     const idleBreath = !unit.isMoving && !isParachuting ? Math.sin(time * 3.2 + unit.animSeed) * 1.1 : 0;
 
+    // Dimension 1 (SSR Custom Locomotion Profile): stride, knee-lift, bounce & torso lean overrides
+    const skinRendererEarly = window.WWIIStick.SkinRenderer;
+    const ssrLoco =
+      unit.skinId && skinRendererEarly && typeof skinRendererEarly.getLocomotionProfile === 'function'
+        ? skinRendererEarly.getLocomotionProfile(unit, time)
+        : null;
+
     // Vertical bounce while running
-    const runBob = unit.isMoving && !isParachuting ? Math.abs(Math.sin(runPhase)) * -3.2 : 0;
+    const runBob =
+      unit.isMoving && !isParachuting
+        ? Math.abs(Math.sin(runPhase)) * -3.2 * (ssrLoco ? ssrLoco.runBobMult : 1)
+        : 0;
     const recoil = shootAnim * -dir * 4.5 + Math.sin(bayonetAnim * Math.PI) * dir * 13;
 
     // Torso lean angle (forward when running/bayoneting/suppressed/reloading, backward on hit or recoil)
     let torsoLean = 0;
     if (unit.isMoving && !isParachuting) torsoLean += dir * 0.19;
+    if (ssrLoco && ssrLoco.torsoLeanDelta) torsoLean += dir * ssrLoco.torsoLeanDelta;
     if (bayonetAnim > 0) torsoLean += dir * Math.sin(bayonetAnim * Math.PI) * 0.34;
     if (unit.suppressedTimer > 0) torsoLean += dir * 0.25;
     if (isReloading && bayonetAnim <= 0) torsoLean += dir * 0.12;
@@ -2521,10 +2532,12 @@ class BattlefieldRenderer {
         const p = runPhase + phaseOffset;
         const swing = Math.sin(p);
         const lift = Math.max(0, Math.cos(p));
-        kneeX = hipX + dir * (swing * 7.5 + 2);
-        kneeY = hipY + 9 - lift * 3.5;
-        footX = hipX + dir * (swing * 11 - (swing < 0 ? 2 : 0));
-        footY = Math.min(0, hipY + 18 - lift * 5.5);
+        const sMult = ssrLoco ? ssrLoco.strideMult : 1;
+        const kMult = ssrLoco ? ssrLoco.kneeLiftMult : 1;
+        kneeX = hipX + dir * (swing * 7.5 * sMult + 2);
+        kneeY = hipY + 9 - lift * 3.5 * kMult;
+        footX = hipX + dir * (swing * 11 * sMult - (swing < 0 ? 2 : 0));
+        footY = Math.min(0, hipY + 18 - lift * 5.5 * kMult);
       } else if (hitAnim > 0.1) {
         const stagger = isFrontLeg ? 1 : -1;
         kneeX = hipX + dir * stagger * 5 - dir * hitAnim * 3;
@@ -3223,6 +3236,11 @@ class BattlefieldRenderer {
     const handledBySkin = !!(unit.skinId && skinRenderer && skinRenderer.drawSkinWeapon(ctx, this, unit, skinPose));
     if (!handledBySkin) {
       this.drawWeapon(ctx, unit, shoulderX, shoulderY, dir, recoil, shootAnim, hitAnim, isParachuting, blackCol);
+    }
+
+    // Dimensions 1/2/4: SSR Movement Trails, Periodic Idle Quirks & Spawn Arrival VFX
+    if (unit.skinId && skinRenderer && typeof skinRenderer.drawIdleAndAuraOverlays === 'function') {
+      skinRenderer.drawIdleAndAuraOverlays(ctx, unit, skinPose);
     }
 
     // Subtle faction dot, HP bar, Stress bar & micro reload bar above head
@@ -4334,7 +4352,58 @@ class BattlefieldRenderer {
   drawProjectiles(ctx, projectiles) {
     for (const p of projectiles) {
       ctx.save();
-      if (p.type === 'bullet' || p.type === 'smg') {
+      const sid = p.skinId;
+      if (sid === 'white_death') {
+        // Dimension 3 SSR Tracer: Arctic Cyan Frost Streak
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.95)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.048, p.y - p.vy * 0.048);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.028, p.y - p.vy * 0.028);
+        ctx.stroke();
+      } else if (sid === 'soviet_ptrd') {
+        // Dimension 3 SSR Tracer: Thick Gold-Red 14.5mm AP Sabot Beam
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032);
+        ctx.stroke();
+      } else if (sid === 'sas_phantom') {
+        // Dimension 3 SSR Tracer: Razor-thin Stealth Cyan Suppressed Streak
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032);
+        ctx.stroke();
+      } else if (sid === 'ija_elite' || sid === 'soviet_ppsh' || sid === 'ger_officer') {
+        // Dimension 3 SSR Tracer: Crisp Gold-Crimson / Silver-Gold Elite Tracer
+        ctx.strokeStyle = sid === 'ger_officer' ? '#e2e8f0' : sid === 'ija_elite' ? '#fca5a5' : '#fb923c';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.018, p.y - p.vy * 0.018);
+        ctx.stroke();
+      } else if (p.type === 'bullet' || p.type === 'smg') {
         ctx.strokeStyle = '#fde68a';
         ctx.lineWidth = 2;
         ctx.beginPath();

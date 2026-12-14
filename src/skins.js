@@ -6,6 +6,332 @@ window.WWIIStick = window.WWIIStick || {};
  */
 window.WWIIStick.SkinRenderer = {
   /**
+   * Returns true if the skin is a Collector (SSR) tier subject to the 5-Dimension SSR Standard.
+   */
+  isSsrSkin(skinId) {
+    return (
+      skinId === 'ija_elite' ||
+      skinId === 'white_death' ||
+      skinId === 'soviet_ppsh' ||
+      skinId === 'ger_officer' ||
+      skinId === 'obsidian_flamer' ||
+      skinId === 'sas_phantom' ||
+      skinId === 'scottish_piper' ||
+      skinId === 'soviet_ptrd'
+    );
+  },
+
+  /**
+   * Dimension 1 (SSR Locomotion & Body Language):
+   * Overrides torsoLeanDelta, strideMult, kneeLiftMult, and runBobMult per SSR skin.
+   */
+  getLocomotionProfile(unit, time) {
+    const sid = unit && unit.skinId;
+    if (!sid || !this.isSsrSkin(sid)) return null;
+    const isMoving = !!unit.isMoving;
+    if (sid === 'sas_phantom') {
+      return { torsoLeanDelta: isMoving ? 0.24 : 0.08, strideMult: 1.2, kneeLiftMult: 0.9, runBobMult: 0.42 };
+    }
+    if (sid === 'scottish_piper') {
+      // Proud upright Highland goose-step (never hunches!)
+      return { torsoLeanDelta: isMoving ? -0.22 : -0.08, strideMult: 0.95, kneeLiftMult: 1.75, runBobMult: 1.15 };
+    }
+    if (sid === 'obsidian_flamer') {
+      // Heavy armored dreadnought stomp
+      return { torsoLeanDelta: isMoving ? 0.1 : 0.04, strideMult: 0.84, kneeLiftMult: 1.1, runBobMult: 1.38 };
+    }
+    if (sid === 'ger_officer') {
+      // Dignified parade officer stride
+      return { torsoLeanDelta: isMoving ? -0.15 : -0.06, strideMult: 0.96, kneeLiftMult: 1.22, runBobMult: 0.85 };
+    }
+    if (sid === 'ija_elite') {
+      // Low iaido katana-charge lean when blade is drawn or sprinting
+      const drawn = (unit.katanaDrawnTimer || 0) > 0.02 || (unit.katanaSlashAnim || 0) > 0.02 || unit._previewMelee;
+      return { torsoLeanDelta: drawn ? 0.24 : isMoving ? 0.08 : 0, strideMult: drawn ? 1.24 : 1.05, kneeLiftMult: 1.1, runBobMult: 0.88 };
+    }
+    if (sid === 'white_death') {
+      // Low gliding snow-hunter stride
+      return { torsoLeanDelta: isMoving ? 0.14 : 0, strideMult: 1.04, kneeLiftMult: 0.78, runBobMult: 0.5 };
+    }
+    if (sid === 'soviet_ppsh') {
+      // Aggressive forward Red Army rush
+      return { torsoLeanDelta: isMoving ? 0.16 : 0.04, strideMult: 1.14, kneeLiftMult: 1.15, runBobMult: 1.05 };
+    }
+    if (sid === 'soviet_ptrd') {
+      // Heavy anti-tank braced trudge
+      return { torsoLeanDelta: isMoving ? 0.09 : 0, strideMult: 0.88, kneeLiftMult: 0.95, runBobMult: 1.25 };
+    }
+    return null;
+  },
+
+  /**
+   * Dimensions 1 (Movement Trails), 2 (Periodic Idle Personality Quirk), & 4 (Spawn Arrival VFX)
+   * Rendered for all 8 Collector SSR skins in both live combat and Barracks/Pass Showcase!
+   */
+  drawIdleAndAuraOverlays(ctx, unit, pose) {
+    const sid = unit && unit.skinId;
+    if (!sid || !this.isSsrSkin(sid)) return;
+    const { hipX, hipY, shoulderX, shoulderY, headX, headY, dir, time, shootAnim, isMoving } = pose;
+    const t = (time || 0) + (unit.animSeed || 0);
+
+    ctx.save();
+
+    // --- DIMENSION 4: SPAWN ARRIVAL SIGNATURE VFX (0.72s when leaving bunker) ---
+    const spT = unit.spawnFxTimer || 0;
+    if (spT > 0.01) {
+      const p = 1 - Math.min(1, spT / 0.72); // 0 -> 1
+      const fade = 1 - p;
+      ctx.save();
+      if (sid === 'sas_phantom') {
+        // Tactical black-cyan smoke veil burst
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + p * 1.4;
+          const r = 6 + p * 18;
+          ctx.fillStyle = `rgba(30, 41, 59, ${(fade * 0.75).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(hipX + Math.cos(ang) * r, hipY - 8 + Math.sin(ang) * r * 0.55, 8 + p * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = `rgba(34, 211, 238, ${(fade * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(hipX, hipY - 12, 8 + p * 24, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (sid === 'scottish_piper') {
+        // Expanding golden sound-wave ring + floating music notes
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(fade * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(hipX, 0, 12 + p * 34, 4 + p * 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(254, 240, 138, ${fade.toFixed(2)})`;
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('♪', shoulderX + dir * (10 + p * 14), shoulderY - 12 - p * 18);
+        ctx.fillText('♫', shoulderX - dir * (6 + p * 10), shoulderY - 18 - p * 22);
+      } else if (sid === 'ger_officer') {
+        // Golden command pillar & star-burst overhead
+        ctx.fillStyle = `rgba(250, 204, 21, ${(fade * 0.28).toFixed(2)})`;
+        ctx.fillRect(hipX - 10, headY - 38, 20, 60);
+        ctx.strokeStyle = `rgba(254, 240, 138, ${fade.toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        const r = 6 + p * 18;
+        ctx.beginPath();
+        ctx.moveTo(headX - r, headY - 18);
+        ctx.lineTo(headX + r, headY - 18);
+        ctx.moveTo(headX, headY - 18 - r);
+        ctx.lineTo(headX, headY - 18 + r);
+        ctx.stroke();
+      } else if (sid === 'obsidian_flamer') {
+        // Orange-blue ignition ring at boots + rising sparks
+        ctx.strokeStyle = `rgba(249, 115, 22, ${fade.toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(hipX, 0, 10 + p * 28, 4 + p * 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(fade * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(hipX, 0, 6 + p * 18, 2.5 + p * 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (sid === 'white_death') {
+        // Swirling arctic snow-mist ring
+        ctx.strokeStyle = `rgba(186, 230, 253, ${(fade * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(hipX, hipY - 10, 8 + p * 24, p * 4, p * 4 + Math.PI * 1.4);
+        ctx.stroke();
+      } else if (sid === 'ija_elite') {
+        // Crimson-white iaido cross-flash
+        ctx.strokeStyle = `rgba(248, 113, 113, ${fade.toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        const s = 10 + p * 18;
+        ctx.beginPath();
+        ctx.moveTo(shoulderX - s, shoulderY - s * 0.6);
+        ctx.lineTo(shoulderX + s, shoulderY + s * 0.6);
+        ctx.moveTo(shoulderX + s * 0.7, shoulderY - s * 0.7);
+        ctx.lineTo(shoulderX - s * 0.7, shoulderY + s * 0.7);
+        ctx.stroke();
+      } else if (sid === 'soviet_ppsh') {
+        // Crimson Red Star rally ring
+        ctx.strokeStyle = `rgba(239, 68, 68, ${fade.toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(hipX, 0, 10 + p * 26, 3.5 + p * 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (sid === 'soviet_ptrd') {
+        // Heavy anti-tank ground dust ring + golden AP glint
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(fade * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(hipX, 0, 12 + p * 30, 4 + p * 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // --- DIMENSION 1: SIGNATURE MOVEMENT TRAILS & AFTERIMAGES ---
+    if (isMoving) {
+      if (sid === 'sas_phantom') {
+        // Twin fading dark-cyan stealth afterimages trailing behind!
+        for (let g = 1; g <= 2; g++) {
+          const ox = -dir * g * 8.5;
+          ctx.fillStyle = `rgba(15, 23, 42, ${(0.34 - g * 0.11).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(0.38 - g * 0.12).toFixed(2)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(headX + ox, headY, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(shoulderX + ox, shoulderY);
+          ctx.lineTo(hipX + ox, hipY);
+          ctx.stroke();
+        }
+      } else if (sid === 'obsidian_flamer') {
+        // Rising orange-gold embers at heavy boots
+        for (let e = 0; e < 3; e++) {
+          const ep = (t * 2.4 + e * 0.33) % 1;
+          ctx.fillStyle = `rgba(251, 146, 60, ${(1 - ep).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(hipX - dir * (4 + ep * 12), -2 - ep * 14, 1.8 * (1 - ep * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (sid === 'white_death') {
+        // Drifting icy snow crystals behind cloak
+        for (let s = 0; s < 3; s++) {
+          const sp = (t * 1.9 + s * 0.33) % 1;
+          ctx.fillStyle = `rgba(224, 242, 254, ${(0.85 * (1 - sp)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(hipX - dir * (5 + sp * 15), hipY - 6 - sp * 10 + Math.sin(t * 5 + s) * 2, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (sid === 'scottish_piper') {
+        // Floating golden musical notes drifting behind bagpipe
+        const np = (t * 1.3) % 1;
+        ctx.fillStyle = `rgba(253, 224, 71, ${(1 - np).toFixed(2)})`;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(np < 0.5 ? '♪' : '♫', shoulderX - dir * (8 + np * 14), shoulderY - 14 - np * 14);
+      }
+    }
+
+    // --- DIMENSION 2: PERIODIC IDLE PERSONALITY QUIRK (every ~3.0s) ---
+    if (!isMoving && (shootAnim || 0) <= 0.05 && (unit.bayonetAnim || 0) <= 0.05) {
+      const cycle = (t * 0.34) % 1; // 1 full cycle every ~2.94s
+      if (cycle > 0.58) {
+        const qp = (cycle - 0.58) / 0.42; // 0 -> 1 quirk window (~1.2s)
+        const pulse = Math.sin(qp * Math.PI);
+        if (sid === 'ija_elite') {
+          // Koiguchi-kiri: gleaming silver blade glint at scabbard + drifting cherry petal
+          const gx = hipX - dir * 5;
+          const gy = hipY - 2;
+          ctx.strokeStyle = `rgba(248, 250, 252, ${(pulse * 0.95).toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          const r = 4 + pulse * 5;
+          ctx.beginPath();
+          ctx.moveTo(gx - r, gy);
+          ctx.lineTo(gx + r, gy);
+          ctx.moveTo(gx, gy - r);
+          ctx.lineTo(gx, gy + r);
+          ctx.stroke();
+          // Drifting sakura petal
+          ctx.fillStyle = `rgba(251, 182, 206, ${(pulse * 0.9).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.ellipse(headX + dir * (6 + qp * 10), headY - 6 + qp * 12, 2.3, 1.2, qp * 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sid === 'white_death') {
+          // Cold arctic breath mist billowing from hood!
+          const bx = headX + dir * (6 + qp * 11);
+          const by = headY + 1 - qp * 7;
+          ctx.fillStyle = `rgba(224, 242, 254, ${(pulse * 0.52).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.8 + qp * 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(bx + dir * 3.5, by - 2, 2.0 + qp * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sid === 'soviet_ppsh') {
+          // Winter breath steam + PPSh drum-check golden tap ripple
+          const dx = shoulderX + dir * 10;
+          const dy = shoulderY + 7;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${(pulse * 0.85).toFixed(2)})`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 3 + qp * 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(226, 232, 240, ${(pulse * 0.45).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(headX + dir * (6 + qp * 9), headY - qp * 6, 2.5 + qp * 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sid === 'ger_officer') {
+          // Golden monocle/iron-cross glint + pocket-watch check sparkle
+          const mx = headX + dir * 4;
+          const my = headY - 1;
+          ctx.strokeStyle = `rgba(254, 240, 138, ${pulse.toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          const r = 3.5 + pulse * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(mx - r, my);
+          ctx.lineTo(mx + r, my);
+          ctx.moveTo(mx, my - r);
+          ctx.lineTo(mx, my + r);
+          ctx.stroke();
+        } else if (sid === 'obsidian_flamer') {
+          // Blue-white pilot flame test flare + back tank steam hiss
+          const fx = shoulderX + dir * 24;
+          const fy = shoulderY + 3;
+          ctx.fillStyle = `rgba(56, 189, 248, ${(pulse * 0.92).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3.2 + pulse * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 255, 255, ${(pulse * 0.8).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 1.5 + pulse * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sid === 'sas_phantom') {
+          // Signature Fairbairn-Sykes Dagger Spin Twirl (轉刀花!)
+          const cx = shoulderX + dir * 13;
+          const cy = shoulderY + 5;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(qp * Math.PI * 6);
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(pulse * 0.7).toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.2, 0, Math.PI * 1.45);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(226, 232, 240, ${(pulse * 0.95).toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-6, 0);
+          ctx.lineTo(6, 0);
+          ctx.stroke();
+          ctx.restore();
+        } else if (sid === 'scottish_piper') {
+          // Bagpipe tuning riff: floating golden notes rising from drones
+          ctx.fillStyle = `rgba(253, 224, 71, ${(pulse * 0.95).toFixed(2)})`;
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('♪', shoulderX - dir * 3, shoulderY - 16 - qp * 14);
+          ctx.fillText('♫', shoulderX + dir * 5, shoulderY - 20 - qp * 18);
+        } else if (sid === 'soviet_ptrd') {
+          // Gleaming 14.5mm golden AP cartridge inspection glint at breech
+          const bx = shoulderX + dir * 7;
+          const by = shoulderY - 3;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${pulse.toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          const r = 3.5 + pulse * 5;
+          ctx.beginPath();
+          ctx.moveTo(bx - r, by);
+          ctx.lineTo(bx + r, by);
+          ctx.moveTo(bx, by - r);
+          ctx.lineTo(bx, by + r);
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.restore();
+  },
+
+  /**
    * Returns true if the skin replaces the default helmet/headgear.
    */
   replacesHelmet(skinId) {

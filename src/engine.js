@@ -2182,6 +2182,12 @@ class GameEngine {
       vetSpec,
       vetSpec2,
       skinId: faction === 'ally' ? this.getEquippedSkin(typeId) : null,
+      spawnFxTimer:
+        faction === 'ally' &&
+        window.WWIIStick.SkinRenderer &&
+        window.WWIIStick.SkinRenderer.isSsrSkin(this.getEquippedSkin(typeId))
+          ? 0.72
+          : 0,
       katanaSlashAnim: 0,
       katanaDrawnTimer: 0,
       boltAnim: 0,
@@ -2532,6 +2538,9 @@ class GameEngine {
     }
 
     this.state.units.push(unit);
+    if (unit.spawnFxTimer > 0 && this.sound && typeof this.sound.playSsrSkinSound === 'function') {
+      this.sound.playSsrSkinSound(unit.skinId, 'spawn');
+    }
     if (typeId === 'officer' && faction === 'ally') {
       this.sound.playWhistle();
       // Active Heating: Officer charge whistle warms nearby calm recruits straight into the 30-80 sweet spot!
@@ -3809,6 +3818,7 @@ class GameEngine {
       u.crouchAmount += (targetCrouch - u.crouchAmount) * Math.min(1, dt * 8);
       u.peekAmount += (targetPeek - u.peekAmount) * Math.min(1, dt * 9);
 
+      if (u.spawnFxTimer > 0) u.spawnFxTimer = Math.max(0, u.spawnFxTimer - dt);
       if (u.isMoving && u.yOffset >= 0) {
         u.runPhase += dt * (u.speed * 0.17);
         u.dustTimer -= dt;
@@ -4422,6 +4432,39 @@ class GameEngine {
               }
               if (officers.some((o) => o.faction === 'ally' && Math.abs(o.x - killer.x) <= o.auraRadius)) {
                 this.addBattleXp('officer', 8);
+              }
+              // Dimension 3 (SSR Signature Kill Burst Particles!)
+              if (
+                killer.skinId &&
+                window.WWIIStick.SkinRenderer &&
+                window.WWIIStick.SkinRenderer.isSsrSkin(killer.skinId)
+              ) {
+                const killColors = {
+                  white_death: ['#bae6fd', '#e0f2fe', '#ffffff'],
+                  soviet_ptrd: ['#facc15', '#f97316', '#fef08a'],
+                  sas_phantom: ['#22d3ee', '#0f172a', '#e2e8f0'],
+                  ija_elite: ['#f87171', '#fecdd3', '#ffffff'],
+                  soviet_ppsh: ['#ef4444', '#fb923c', '#fde047'],
+                  ger_officer: ['#facc15', '#fef08a', '#cbd5e1'],
+                  obsidian_flamer: ['#38bdf8', '#f97316', '#fde047'],
+                  scottish_piper: ['#facc15', '#4ade80', '#fef08a'],
+                };
+                const palette = killColors[killer.skinId] || ['#facc15', '#ffffff'];
+                for (let kp = 0; kp < 10; kp++) {
+                  const ang = (kp / 10) * Math.PI * 2 + Math.random() * 0.4;
+                  const spd = 45 + Math.random() * 95;
+                  s.particles.push({
+                    x: u.x,
+                    y: s.groundY + u.zOffset - 22,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 45,
+                    life: 0.42 + Math.random() * 0.25,
+                    maxLife: 0.67,
+                    size: 2.6 + Math.random() * 2.2,
+                    color: palette[kp % palette.length],
+                    gravity: killer.skinId === 'white_death' ? 40 : 190,
+                  });
+                }
               }
             }
           }
@@ -5060,6 +5103,7 @@ class GameEngine {
         faction: u.faction,
         attackerType,
         attackerId: u.id,
+        skinId: u.skinId || null,
         x: startX,
         y: startY,
         z: u.zOffset,
@@ -5084,6 +5128,9 @@ class GameEngine {
         isCrit: shotIsCrit,
         distanceLeft: u.range * (pellets > 1 ? 1.15 : 1.4),
       });
+    }
+    if (u.skinId && this.sound && typeof this.sound.playSsrSkinSound === 'function') {
+      this.sound.playSsrSkinSound(u.skinId, 'shoot');
     }
   }
 

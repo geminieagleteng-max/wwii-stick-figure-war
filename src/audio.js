@@ -246,6 +246,80 @@ class SoundManager {
     setTimeout(() => this.playNoise(0.18, 2200, 0.075, 'bandpass'), 190);
   }
 
+  /**
+   * Dimension 5 (SSR Collector Audio Signature):
+   * Layered zero-footprint WebAudio accents so every SSR feels unmistakably distinct.
+   */
+  playSsrSkinSound(skinId, eventType = 'shoot') {
+    if (this.muted || !skinId) return;
+    const now = performance.now();
+    const key = `ssr_${skinId}_${eventType}`;
+    const minGap = eventType === 'spawn' ? 350 : 110;
+    if (now - (this.lastPlayed[key] || 0) < minGap) return;
+    this.lastPlayed[key] = now;
+
+    if (skinId === 'ija_elite') {
+      if (eventType === 'spawn' || eventType === 'melee') {
+        // Crisp metallic katana draw/slash ring
+        this.playTone(2200, 3900, 0.09, 'triangle', 0.055);
+        this.playNoise(0.06, 4200, 0.04, 'highpass');
+      }
+    } else if (skinId === 'white_death') {
+      if (eventType === 'shoot') {
+        // Cold muffled arctic crack + icy wind whisper
+        this.playTone(520, 190, 0.08, 'sine', 0.05);
+        this.playNoise(0.1, 2800, 0.035, 'bandpass');
+      } else if (eventType === 'spawn') {
+        this.playNoise(0.22, 1600, 0.05, 'bandpass');
+      }
+    } else if (skinId === 'soviet_ppsh') {
+      if (eventType === 'shoot') {
+        // High-RPM crisp metallic bolt snap
+        this.playTone(940, 620, 0.03, 'square', 0.025);
+      } else if (eventType === 'spawn') {
+        this.playTone(220, 330, 0.14, 'sawtooth', 0.04);
+      }
+    } else if (skinId === 'ger_officer') {
+      if (eventType === 'spawn') {
+        // Sharp officer brass whistle shimmer
+        this.playTone(1760, 2093, 0.14, 'sine', 0.048);
+      } else if (eventType === 'shoot') {
+        // Crisp Luger toggle-lock metallic snap
+        this.playTone(1450, 920, 0.04, 'triangle', 0.04);
+      }
+    } else if (skinId === 'obsidian_flamer') {
+      if (eventType === 'spawn' || eventType === 'shoot') {
+        // Pressurized blue-gas whoosh ignition
+        this.playNoise(0.14, 720, 0.065, 'bandpass');
+        this.playTone(140, 95, 0.12, 'sawtooth', 0.035);
+      }
+    } else if (skinId === 'sas_phantom') {
+      if (eventType === 'shoot') {
+        // Ultra-quiet tactical suppressed "pff-t!"
+        this.playTone(460, 170, 0.045, 'sine', 0.042);
+        this.playNoise(0.035, 1900, 0.03, 'highpass');
+      } else if (eventType === 'spawn') {
+        this.playNoise(0.18, 950, 0.055, 'lowpass');
+      }
+    } else if (skinId === 'scottish_piper') {
+      if (eventType === 'spawn') {
+        // Resonant Highland Bagpipe fifth drone chord!
+        this.playTone(220, 220, 0.34, 'triangle', 0.05);
+        this.playTone(330, 330, 0.34, 'triangle', 0.04);
+        this.playTone(440, 494, 0.28, 'sine', 0.04);
+      }
+    } else if (skinId === 'soviet_ptrd') {
+      if (eventType === 'shoot') {
+        // Thunderous 14.5mm anti-tank sub-punch + giant brass casing clink!
+        this.playTone(125, 36, 0.2, 'sine', 0.095);
+        this.playNoise(0.16, 480, 0.075, 'lowpass');
+        setTimeout(() => this.playTone(1950, 2600, 0.05, 'triangle', 0.035), 110);
+      } else if (eventType === 'spawn') {
+        this.playTone(160, 95, 0.16, 'triangle', 0.055);
+      }
+    }
+  }
+
   initRealSfx() {
     const manifest = {
       rifle: { src: 'assets/sfx/rifle.mp3', voices: 6, volume: 0.34, minInterval: 55, pitchJitter: 0.08 },

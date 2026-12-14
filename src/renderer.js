@@ -22,8 +22,9 @@ class BattlefieldRenderer {
     state.groundY = groundY;
 
     ctx.save();
-    // Smooth tutorial AI Demo spotlight zoom-in around focal point
+    // Smooth Tutorial AI Demo zoom OR Player Mouse-Wheel Battlefield Zoom!
     const demoZoom = state.isTutorial && state.tutorialPhase === 'demo' && state.demoZoom > 1.005 ? state.demoZoom : 1;
+    const userZoom = demoZoom > 1.005 ? 1 : state.cameraZoom || 1;
     let demoScreenX = width * 0.5;
     let demoScreenY = groundY;
     if (demoZoom > 1.005 && state.demoFocus) {
@@ -32,6 +33,12 @@ class BattlefieldRenderer {
       ctx.translate(demoScreenX, demoScreenY);
       ctx.scale(demoZoom, demoZoom);
       ctx.translate(-demoScreenX, -demoScreenY);
+    } else if (userZoom > 1.005) {
+      const px = width * 0.5;
+      const py = groundY + 12;
+      ctx.translate(px, py);
+      ctx.scale(userZoom, userZoom);
+      ctx.translate(-px, -py);
     }
     if (state.shake > 0.2) {
       const sx = (Math.random() - 0.5) * state.shake;
@@ -169,6 +176,22 @@ class BattlefieldRenderer {
 
     this.drawMinimap(ctx, width, state);
     this.drawManualReticle(ctx, state);
+    if ((state.cameraZoom || 1) > 1.03) {
+      ctx.save();
+      const label = `🔍 ${(state.cameraZoom || 1).toFixed(1)}x（滾輪縮放 / 中鍵還原）`;
+      ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(15, 23, 20, 0.78)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(14, height - 34, tw + 18, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(label, 23, height - 19);
+      ctx.restore();
+    }
   }
 
   drawDemoSpotlight(ctx, width, height, fx, fy, zoom, focus, time) {

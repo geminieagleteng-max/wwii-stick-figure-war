@@ -1406,6 +1406,8 @@ class GameEngine {
       time: 0,
       groundY: 420,
       cameraX: 0,
+      cameraZoom: 1,
+      targetZoom: 1,
       shake: 0,
       level: window.WWIIStick.CAMPAIGN_LEVELS[0],
       subStage: 1,
@@ -3083,6 +3085,34 @@ class GameEngine {
         }
       }
       s.cameraX = Math.max(0, Math.min(maxCam, s.cameraX));
+    }
+    const tz = s.targetZoom || 1;
+    s.cameraZoom = (s.cameraZoom || 1) + (tz - (s.cameraZoom || 1)) * Math.min(1, dt * 10);
+  }
+
+  screenToWorld(sx, sy) {
+    const s = this.state;
+    const z = s.cameraZoom || 1;
+    const pivotX = this.canvas.width * 0.5;
+    const pivotY = (s.groundY || Math.floor(this.canvas.height * window.WWIIStick.CONFIG.GROUND_Y_RATIO)) + 12;
+    const worldScreenX = pivotX + (sx - pivotX) / z;
+    const worldScreenY = pivotY + (sy - pivotY) / z;
+    return { x: worldScreenX + s.cameraX, y: worldScreenY };
+  }
+
+  adjustCameraZoom(deltaY, clientX = null) {
+    const s = this.state;
+    if (!s || !s.running) return;
+    const oldTarget = s.targetZoom || 1;
+    const factor = deltaY < 0 ? 1.15 : 1 / 1.15;
+    const nextZoom = Math.max(1.0, Math.min(2.4, oldTarget * factor));
+    s.targetZoom = Math.abs(nextZoom - 1.0) < 0.03 ? 1.0 : nextZoom;
+    // Gently pull camera toward cursor when zooming in so player inspects exact spot!
+    if (deltaY < 0 && clientX !== null) {
+      const rect = this.canvas.getBoundingClientRect();
+      const relX = clientX - rect.left - rect.width * 0.5;
+      const maxCam = Math.max(0, window.WWIIStick.CONFIG.WORLD_WIDTH - this.canvas.width);
+      s.cameraX = Math.max(0, Math.min(maxCam, s.cameraX + relX * 0.18));
     }
   }
 
@@ -5060,8 +5090,9 @@ class GameEngine {
 
     // Track cursor for weapon pitch (aimAngle) & facing when stationary
     if (this.state.mouseScreenX !== null && this.state.mouseScreenY !== null) {
-      const wx = this.state.mouseScreenX + this.state.cameraX;
-      const wy = this.state.mouseScreenY;
+      const wp = this.screenToWorld(this.state.mouseScreenX, this.state.mouseScreenY);
+      const wx = wp.x;
+      const wy = wp.y;
       if (moveX === 0 && Math.abs(wx - u.x) > 8) {
         u.facing = wx >= u.x ? 1 : -1;
       }
@@ -5074,9 +5105,8 @@ class GameEngine {
 
     if (this.isMouseFiring) {
       const rect = this.canvas.getBoundingClientRect();
-      const wx = this.mouseClientX - rect.left + this.state.cameraX;
-      const wy = this.mouseClientY - rect.top;
-      this.manualFireControlledUnit(u, wx, wy);
+      const wp = this.screenToWorld(this.mouseClientX - rect.left, this.mouseClientY - rect.top);
+      this.manualFireControlledUnit(u, wp.x, wp.y);
     } else if (this.keys['Space']) {
       this.manualFireControlledUnit(u, u.x + u.facing * u.range, this.state.groundY + u.zOffset - 26);
     }
@@ -6145,9 +6175,30 @@ class GameEngine {
       return Math.max(cfg.ALLY_BUNKER_X + 75, clampedX + jitter);
     }
 
-    // Rifleman & standard frontline support (conscript, bazooka, officer, bugler, radio_op, medic):
-    // Stand centered inside the trench as the formation anchor!
-    return Math.max(cfg.ALLY_BUNKER_X + 75, trenchX + jitter);
+    // Rifleman & standard frontline support: Multi-Row Trench Slot Grid w/ Automatic Backfill on Death!
+    // Row 0 = Trench Center (0), Row 1 = Forward Inside (+24), Row 2 = Front Lip Inside (+44),
+    // Row 3 = Rear Inside (-22), Row 4 = Rear Lip (-40). Strictly NEVER crosses ahead of trench!
+    const isLongType = (t) => t === 'at_rifle' || t === 'mg' || t === 'tank' || t === 'sniper' || t === 'mortar';
+    const trenchPeers = [];
+    for (const a of s.units) {
+      if (a.faction === u.faction && a.hp > 0 && !isLongType(a.type) && a.id !== s.controlledUnitId) {
+        trenchPeers.push(a);
+      }
+    }
+    trenchPeers.sort((a, b) => a.id - b.id);
+    const slotIdx = Math.max(0, trenchPeers.findIndex((a) => a.id === u.id));
+    const colOffsets = [0, 24, 44, -22, -40];
+    const zSlots = [16, 30, 44, 58, 72];
+    const colIdx = Math.min(colOffsets.length - 1, Math.floor(slotIdx / zSlots.length));
+    const rowIdx = slotIdx % zSlots.length;
+    const slotX = Math.max(cfg.ALLY_BUNKER_X + 75, trenchX + colOffsets[colIdx]);
+    const slotZ = zSlots[rowIdx];
+
+    // Smoothly align vertically into the clean trench row when near the trench!
+    if (Math.abs(u.x - slotX) < 64 && u.id !== s.controlledUnitId) {
+      u.zOffset += (slotZ - (u.zOffset || 30)) * 0.08;
+    }
+    return slotX;
   }
 
   getEndlessTrenchDestX(u) {
@@ -6300,8 +6351,9 @@ class GameEngine {
       return null;
     }
 
-    const wx = s.mouseScreenX + s.cameraX;
-    const wy = s.mouseScreenY;
+    const wp = this.screenToWorld(s.mouseScreenX, s.mouseScreenY);
+    const wx = wp.x;
+    const wy = wp.y;
     const groundY = s.groundY || Math.floor(this.canvas.height * window.WWIIStick.CONFIG.GROUND_Y_RATIO);
 
     let best = null;
@@ -6340,8 +6392,9 @@ class GameEngine {
       return;
     }
 
-    const wx = sx + this.state.cameraX;
-    const wy = sy;
+    const wp = this.screenToWorld(sx, sy);
+    const wx = wp.x;
+    const wy = wp.y;
 
     // If Commander Support targeting is active, deploy at clicked world X!
     if (this.state.pendingSkill) {

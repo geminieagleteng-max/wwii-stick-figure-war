@@ -194,6 +194,23 @@
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // Mouse-wheel smooth battlefield zoom (1.0x <-> 2.4x) & middle-click instant reset
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!engine.state || !engine.state.running) return;
+      e.preventDefault();
+      engine.adjustCameraZoom(e.deltaY, e.clientX);
+    },
+    { passive: false }
+  );
+  canvas.addEventListener('auxclick', (e) => {
+    if (e.button === 1 && engine.state && engine.state.running) {
+      e.preventDefault();
+      engine.state.targetZoom = 1.0;
+    }
+  });
+
   // === Mobile / Touch Camera Pan, Tap & Virtual Control Pad ===
   let touchDragActive = false;
   let touchStartX = 0;

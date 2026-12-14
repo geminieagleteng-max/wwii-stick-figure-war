@@ -3032,6 +3032,94 @@ class GameUI {
     ctx.restore();
   }
 
+  /**
+   * Plays authentic in-game combat & SSR signature SFX synchronized with
+   * Barracks & Battle Pass Showcase preview animations!
+   */
+  tickPreviewSfx(prevT, nowT, pose, unitId, skinId, vetSpec = null) {
+    const snd = this.engine && this.engine.sound;
+    if (!snd || snd.muted || (pose !== 'shoot' && pose !== 'melee')) return;
+
+    const crossed = (rate, phase = 0) => {
+      const a = (prevT * rate) % 1;
+      const b = (nowT * rate) % 1;
+      if (phase === 0) return Math.floor(nowT * rate) !== Math.floor(prevT * rate);
+      return (a < phase && b >= phase) || (b < a && (phase >= a || phase <= b));
+    };
+
+    const isSsr = !!(skinId && window.WWIIStick.SkinRenderer && window.WWIIStick.SkinRenderer.isSsrSkin(skinId));
+
+    if (pose === 'shoot') {
+      if (skinId === 'soviet_ppsh') {
+        if (crossed(5.2, 0)) {
+          snd.playShoot('assault');
+          snd.playSsrSkinSound('soviet_ppsh', 'shoot');
+        }
+      } else if (skinId === 'ger_grenadier') {
+        if (crossed(1.15, 0.42)) snd.playShoot('grenadier');
+      } else if (skinId === 'scottish_piper') {
+        if (crossed(0.55, 0)) snd.playSsrSkinSound('scottish_piper', 'spawn');
+      } else if (unitId === 'medic') {
+        if (crossed(0.95, 0)) snd.playHeal();
+      } else if (unitId === 'rifleman' && vetSpec === 'bayonet_charge') {
+        if (crossed(1.35, 0)) snd.playBayonet();
+      } else {
+        if (crossed(1.35, 0)) {
+          snd.playShoot(unitId);
+          if (isSsr) snd.playSsrSkinSound(skinId, 'shoot');
+        }
+        if ((skinId === 'ija_elite' || skinId === 'white_death') && crossed(1.35, 0.34)) {
+          snd.playReloadClick();
+        }
+      }
+      return;
+    }
+
+    // pose === 'melee' (⚔️ 近戰 / 特殊動作展示)
+    if (skinId === 'sas_phantom') {
+      if (crossed(0.36, 0.02)) snd.playSsrSkinSound('sas_phantom', 'spawn');
+      if (crossed(0.36, 0.28)) snd.playBayonet();
+      if (crossed(0.36, 0.62)) {
+        snd.playSsrSkinSound('sas_phantom', 'shoot');
+        snd.playCritHit();
+      }
+    } else if (skinId === 'ija_elite') {
+      if (crossed(1.45, 0)) {
+        snd.playKatanaSlash();
+        snd.playSsrSkinSound('ija_elite', 'melee');
+      }
+    } else if (skinId === 'soviet_ppsh' || skinId === 'uk_bren') {
+      if (crossed(1.45, 0)) snd.playReloadClick();
+    } else if (skinId === 'white_death') {
+      if (crossed(1.45, 0.62)) {
+        snd.playShoot('sniper');
+        snd.playSsrSkinSound('white_death', 'shoot');
+      }
+      if (crossed(1.45, 0.76)) snd.playReloadClick();
+    } else if (skinId === 'ger_officer') {
+      if (crossed(1.45, 0)) {
+        snd.playWhistle();
+        snd.playSsrSkinSound('ger_officer', 'spawn');
+      }
+    } else if (skinId === 'obsidian_flamer') {
+      if (crossed(2.1, 0)) {
+        snd.playShoot('flamethrower');
+        snd.playSsrSkinSound('obsidian_flamer', 'shoot');
+      }
+    } else if (skinId === 'ger_panzerschreck' || skinId === 'soviet_ptrd' || unitId === 'tank') {
+      if (crossed(1.45, 0)) {
+        snd.playShoot(unitId);
+        if (isSsr) snd.playSsrSkinSound(skinId, 'shoot');
+      }
+    } else if (skinId === 'ger_grenadier') {
+      if (crossed(1.15, 0.42)) snd.playShoot('grenadier');
+    } else if (skinId === 'scottish_piper') {
+      if (crossed(0.55, 0)) snd.playSsrSkinSound('scottish_piper', 'spawn');
+    } else {
+      if (crossed(1.45, 0)) snd.playBayonet();
+    }
+  }
+
   startBarracksPreviewLoop() {
     if (this.barracksRafId) return;
     this.barracksLastTs = performance.now();
@@ -3039,7 +3127,16 @@ class GameUI {
     const tick = (now) => {
       const dt = Math.min(0.05, (now - this.barracksLastTs) / 1000);
       this.barracksLastTs = now;
+      const prevT = this.barracksTime;
       this.barracksTime += dt;
+      const uid = this.selectedBarracksUnitId || 'rifleman';
+      const vet = this.engine.getUnitVet(uid);
+      const activeSpec = this.barracksHoverSpec || (vet.rank >= 3 ? vet.spec : null);
+      const skinId =
+        this.barracksPreviewSkinId !== undefined && this.barracksPreviewUnitId === uid
+          ? this.barracksPreviewSkinId
+          : this.engine.getEquippedSkin(uid);
+      this.tickPreviewSfx(prevT, this.barracksTime, this.barracksPose || 'idle', uid, skinId, activeSpec);
       const targetDrawn = (this.barracksPose || 'idle') === 'idle' ? 0 : 1;
       const curDrawn = this.barracksWeaponDrawn !== undefined ? this.barracksWeaponDrawn : targetDrawn;
       this.barracksWeaponDrawn =
@@ -3580,7 +3677,12 @@ class GameUI {
     const tick = (now) => {
       const dt = Math.min(0.05, (now - this.bpLastTs) / 1000);
       this.bpLastTs = now;
+      const prevT = this.bpTime;
       this.bpTime += dt;
+      const sid = this.bpPreviewSkinId || 'roc_german_div';
+      const sk = (window.WWIIStick.UNIT_SKINS || {})[sid];
+      const uid = (sk && sk.unitId) || 'rifleman';
+      this.tickPreviewSfx(prevT, this.bpTime, this.bpPreviewPose || 'idle', uid, sid, null);
       const targetDrawn = (this.bpPreviewPose || 'idle') === 'idle' ? 0 : 1;
       const curDrawn = this.bpWeaponDrawn !== undefined ? this.bpWeaponDrawn : targetDrawn;
       this.bpWeaponDrawn =

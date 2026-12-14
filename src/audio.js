@@ -12,6 +12,9 @@ class SoundManager {
     this.bgmTracks = [
       { id: 'prussian', name: '🎺 曲目 1：普魯士銅管進行曲', src: 'music/01_Prussian_Brass_March.mp3' },
       { id: 'resistance', name: '🥁 曲目 2：1930s 抗戰銅管進行曲', src: 'music/13_1930s_Resistance_Brass_March_120bpm.mp3.mp3' },
+      { id: 'soviet_fury', name: '⭐ 曲目 3：蘇聯紅軍怒火突擊進行曲', src: 'music/14_Soviet_Fury_Attack_March_122bpm.mp3.mp3' },
+      { id: 'showa_march', name: '⚔️ 曲目 4：太平洋帝國進行曲', src: 'music/15_Showa_Imperial_March_120bpm.mp3.mp3' },
+      { id: 'wanli_wall', name: '🏯 曲目 5：萬里長城進行曲', src: 'music/March%20of%20the%20Wanli%20Wall%20-%20Track%201%20-%20Treblo.mp3' },
     ];
     this.bgmTrackIndex = 0;
     this.bgmManualLock = false;
@@ -110,8 +113,17 @@ class SoundManager {
   startBGM(theme = null) {
     if (this.bgmMuted || this.muted) return;
     if (theme && !this.bgmManualLock) {
-      const intenseThemes = new Set(['berlin', 'kursk', 'volcano', 'blitz', 'airraid', 'stalingrad', 'armor']);
-      this.bgmTrackIndex = intenseThemes.has(theme) ? 1 : 0;
+      if (['stalingrad', 'kursk', 'snow', 'berlin', 'ruins'].includes(theme)) {
+        this.bgmTrackIndex = 2; // Soviet Fury Attack March
+      } else if (['jungle', 'pacific', 'volcano', 'island', 'toxic'].includes(theme)) {
+        this.bgmTrackIndex = 3; // Showa Imperial March
+      } else if (['bridge', 'mountain', 'armor', 'fortress'].includes(theme)) {
+        this.bgmTrackIndex = 4; // March of the Wanli Wall
+      } else if (['blitz', 'airraid', 'city', 'caen'].includes(theme)) {
+        this.bgmTrackIndex = 1; // 1930s Resistance Brass March
+      } else {
+        this.bgmTrackIndex = 0; // Prussian Brass March
+      }
     }
     const track = this.bgmTracks[this.bgmTrackIndex] || this.bgmTracks[0];
     if (track && track.src) {

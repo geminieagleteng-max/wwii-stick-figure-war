@@ -4778,11 +4778,16 @@ class GameEngine {
       } else if (u.faction === 'ally' && s.stance === 'defend') {
         if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp) {
           destX = cfg.ALLY_BUNKER_X + 75;
-        } else if (s.defendX !== null) {
-          destX = s.defendX + u.laneJitter;
         } else {
-          const ownedFlags = s.flags.filter((f) => f.owner === 'ally');
-          destX = (ownedFlags.length > 0 ? ownedFlags[ownedFlags.length - 1].x + 40 : cfg.ALLY_BUNKER_X + 340) + u.laneJitter;
+          // Align defend line on the nearest defended trench/rally point so long-range support
+          // naturally echelons BEHIND the trench with aligned max-range kill-zone!
+          let anchorX = s.defendX !== null ? s.defendX : null;
+          if (anchorX === null) {
+            const ownedFlags = s.flags.filter((f) => f.owner === 'ally');
+            anchorX = ownedFlags.length > 0 ? ownedFlags[ownedFlags.length - 1].x : cfg.ALLY_BUNKER_X + 340;
+          }
+          const nearTrench = (s.trenches || []).find((t) => Math.abs(t.x - anchorX) <= 130);
+          destX = this.getAlignedTrenchPosition(u, nearTrench ? nearTrench.x : anchorX);
         }
       } else if (u.type === 'engineer') {
         // Engineers prioritize capturing nearest unowned flag
@@ -6077,6 +6082,25 @@ class GameEngine {
     }
   }
 
+  /**
+   * Computes realistic WWII Defense-in-Depth Echelon X position for a garrisoned trench line:
+   * - Shared forward kill-zone (firelineX) is anchored at standard rifleman range (270px) ahead of the trench.
+   * - Short/mid-range infantry hold INSIDE the trench (strictly NEVER crossing ahead of the trench!).
+   * - Longer-range fire support (AT Rifle, MG, Tank, Sniper, Mortar) naturally stage BEHIND the trench
+   *   so every weapon's max range aligns cleanly on the exact same forward engagement line—preventing blobbing!
+   */
+  getAlignedTrenchPosition(u, trenchX) {
+    const cfg = window.WWIIStick.CONFIG;
+    const anchorRange = 270;
+    const firelineX = trenchX + anchorRange;
+    const uRange = u.range || anchorRange;
+    const rawX = firelineX - uRange;
+    // Strictly never exceed the trench front lip (trenchX + 16), while longer-range units spread neatly behind it!
+    const basePos = Math.min(trenchX + 16, rawX);
+    const jitter = Math.max(-18, Math.min(18, (u.laneJitter || 0) * 0.45));
+    return Math.max(cfg.ALLY_BUNKER_X + 75, Math.min(trenchX + 24, basePos + jitter));
+  }
+
   getEndlessTrenchDestX(u) {
     const s = this.state;
     const cfg = window.WWIIStick.CONFIG;
@@ -6090,22 +6114,8 @@ class GameEngine {
     if (u.type === 'engineer' && s.allyBunker.hp < s.allyBunker.maxHp * 0.92) {
       return cfg.ALLY_BUNKER_X + 75;
     }
-    if (u.type === 'tank') {
-      // Armor parks right in front of the chosen trench line to shield infantry
-      return mainT.x + 54 + Math.max(-16, Math.min(16, (u.laneJitter || 0) * 0.4));
-    }
 
-    const isRear =
-      u.type === 'sniper' ||
-      u.type === 'mortar' ||
-      u.type === 'at_rifle' ||
-      u.type === 'bazooka' ||
-      u.type === 'radio_op';
-
-    // All troops garrison the EXACT selected trench together so nobody sits out of range!
-    // (Ranged support stands slightly toward the rear lip of the same trench; frontline toward the front lip)
-    const lipOffset = isRear ? -18 : 14;
-    return mainT.x + lipOffset + Math.max(-22, Math.min(22, (u.laneJitter || 0) * 0.55));
+    return this.getAlignedTrenchPosition(u, mainT.x);
   }
 
   checkWinLoss() {

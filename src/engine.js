@@ -5307,7 +5307,8 @@ class GameEngine {
       }
 
       const delta = destX - u.x;
-      if (Math.abs(delta) > 14) {
+      const moveThresh = u.type === 'mg' && u.mgState !== 'mobile' ? 46 : 14;
+      if (Math.abs(delta) > moveThresh) {
         if (u.type === 'mg' && u.mgState !== 'mobile') {
           u.isMoving = false;
           this.stepMgState(u, false, true, dt);
@@ -5539,14 +5540,20 @@ class GameEngine {
         const dx = b.x - a.x;
         const dz = (b.zOffset || 24) - (a.zOffset || 24);
         if (Math.abs(dx) < minX && Math.abs(dz) < minZ) {
+          const aAnchored = a.inTrench || (a.type === 'mg' && a.mgState !== 'mobile');
+          const bAnchored = b.inTrench || (b.type === 'mg' && b.mgState !== 'mobile');
           const pushDirX = dx === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dx);
           const pushX = ((minX - Math.abs(dx)) * 1.65) * dt;
-          if (!a.inTrench) a.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, a.x - pushDirX * pushX));
-          if (!b.inTrench) b.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, b.x + pushDirX * pushX));
+          if (!aAnchored) a.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, a.x - pushDirX * pushX));
+          if (!bAnchored) b.x = Math.max(cfg.ALLY_BUNKER_X + 35, Math.min(cfg.ENEMY_BUNKER_X - 35, b.x + pushDirX * pushX));
           const pushDirZ = dz === 0 ? (a.id < b.id ? 1 : -1) : Math.sign(dz);
           const pushZ = ((minZ - Math.abs(dz)) * 1.4) * dt;
-          a.zOffset = Math.max(12, Math.min(76, (a.zOffset || 24) - pushDirZ * pushZ));
-          b.zOffset = Math.max(12, Math.min(76, (b.zOffset || 24) + pushDirZ * pushZ));
+          if (!(a.type === 'mg' && a.mgState === 'deployed')) {
+            a.zOffset = Math.max(12, Math.min(76, (a.zOffset || 24) - pushDirZ * pushZ));
+          }
+          if (!(b.type === 'mg' && b.mgState === 'deployed')) {
+            b.zOffset = Math.max(12, Math.min(76, (b.zOffset || 24) + pushDirZ * pushZ));
+          }
         }
       }
     }
@@ -6796,15 +6803,21 @@ class GameEngine {
       u.type === 'mortar';
 
     if (isLongSupport) {
-      if (u.type === 'mg') {
-        // MG holds mid-rear fire-support line behind trench so its 520px range continuously suppresses enemies ahead!
-        const mgAnchor = trenchX - 68;
-        return Math.max(cfg.ALLY_BUNKER_X + 75, mgAnchor + jitter);
-      }
-      if (u.type === 'sniper') {
-        // Sniper holds deep overwatch behind MGs so its 680px range continuously picks off frontline & next-trench targets!
-        const sniperAnchor = trenchX - 145;
-        return Math.max(cfg.ALLY_BUNKER_X + 75, sniperAnchor + jitter);
+      if (u.type === 'mg' || u.type === 'sniper') {
+        // Assign clean vertical firing-line slots so multiple MGs/Snipers NEVER push or overlap each other!
+        const peers = s.units
+          .filter((a) => a.faction === u.faction && a.hp > 0 && a.type === u.type && a.id !== s.controlledUnitId)
+          .sort((a, b) => a.id - b.id);
+        const idx = Math.max(0, peers.findIndex((a) => a.id === u.id));
+        const zSlots = [18, 42, 66, 30, 54];
+        const col = Math.floor(idx / zSlots.length);
+        const slotZ = zSlots[idx % zSlots.length];
+        const baseAnchor = u.type === 'mg' ? trenchX - 68 : trenchX - 145;
+        const slotX = Math.max(cfg.ALLY_BUNKER_X + 75, baseAnchor - col * 28);
+        if (Math.abs(u.x - slotX) < 70 && u.id !== s.controlledUnitId) {
+          u.zOffset += (slotZ - (u.zOffset || 30)) * 0.1;
+        }
+        return slotX;
       }
       const uRange = u.range || rifleRefRange;
       const rawX = firelineX - uRange;

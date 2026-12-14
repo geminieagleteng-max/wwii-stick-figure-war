@@ -8177,3 +8177,241 @@ button,
     max-height: none;
   }
 }
+
+
+/* ============================================================================
+   NAMED VETERAN SQUAD ROSTER, FIELD HOSPITAL & MEMORIAL WALL
+   ============================================================================ */
+.squad-roster-box {
+  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.squad-roster-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.squad-tab-btn {
+  appearance: none;
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 166, 74, 0.35);
+  background: rgba(18, 23, 20, 0.85);
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.squad-tab-btn.active {
+  background: linear-gradient(180deg, rgba(212, 166, 74, 0.25), rgba(138, 114, 66, 0.18));
+  border-color: #facc15;
+  color: #fef08a;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.22);
+}
+
+.squad-roster-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #cbd5e1;
+  background: rgba(15, 23, 30, 0.65);
+  padding: 9px 13px;
+  border-radius: 8px;
+  border-left: 3px solid #d4a64a;
+}
+
+.squad-cards-grid,
+.squad-memorial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.nv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #1b221d 0%, #111613 100%);
+  border: 1px solid rgba(212, 166, 74, 0.32);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.nv-card.is-resting {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: linear-gradient(180deg, #16212b 0%, #0f161d 100%);
+}
+
+.nv-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nv-name-block h3 {
+  font-size: 15px;
+  color: #fef08a;
+  margin: 0 0 2px;
+}
+.nv-sub {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.nv-status-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.nv-status-pill.is-ready {
+  background: rgba(20, 83, 45, 0.45);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.nv-status-pill.is-rest {
+  background: rgba(12, 74, 110, 0.5);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
+.nv-trauma-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.nv-trauma-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+.nv-trauma-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.nv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.nv-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.nv-badge.is-perk {
+  background: rgba(20, 83, 45, 0.38);
+  color: #86efac;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+.nv-badge.is-ptsd {
+  background: rgba(127, 29, 29, 0.42);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.nv-diary-list {
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 8px;
+  background: rgba(9, 13, 16, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  max-height: 92px;
+  overflow-y: auto;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.nv-diary-list li {
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.14);
+  padding-bottom: 4px;
+}
+.nv-diary-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.nv-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+.nv-actions button {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+
+/* Memorial Wall Stone Plaques */
+.memorial-plaque {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1d2024 0%, #111316 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65), 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+.memorial-plaque h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #e2e8f0;
+}
+.memorial-epitaph {
+  margin: 0;
+  font-style: italic;
+  font-size: 12px;
+  color: #cbd5e1;
+  border-left: 2px solid #94a3b8;
+  padding-left: 8px;
+}
+
+/* Post-Battle Rule I Rookie Promotion Card */
+.result-hero-promo {
+  margin: 10px 0 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(212, 166, 74, 0.18), rgba(20, 32, 24, 0.92));
+  border: 1.5px solid rgba(250, 204, 21, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.result-hero-promo-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.result-hero-promo input {
+  flex: 1;
+  min-width: 130px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(12, 16, 14, 0.9);
+  color: #fef08a;
+  font-weight: 700;
+  font-size: 13px;
+}

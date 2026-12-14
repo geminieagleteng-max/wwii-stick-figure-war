@@ -114,6 +114,8 @@ class GameEngine {
           : { phys: {}, psych: {} },
       unitFlags: p.unitFlags && typeof p.unitFlags === 'object' ? Object.assign({}, p.unitFlags) : {},
       flagShop: Array.isArray(p.flagShop) ? p.flagShop : [],
+      namedVeterans: Array.isArray(p.namedVeterans) ? p.namedVeterans : [],
+      memorialWall: Array.isArray(p.memorialWall) ? p.memorialWall : [],
     };
   }
 
@@ -435,6 +437,349 @@ class GameEngine {
     this.setPaused(false);
     this.onStateChange('level_start', s);
     return w;
+  }
+
+  // =========================================================================
+  // NAMED VETERAN SQUAD & WAR PSYCHOLOGY MEMORY SYSTEM (A + 1 + I)
+  // =========================================================================
+  generateNamedVetIdentity() {
+    const pool = window.WWIIStick.NAMED_VET_NAMES || {
+      ranks: ['一等兵'],
+      firstNames: ['湯瑪斯'],
+      lastNames: ['米勒'],
+      callsigns: ['老兵'],
+    };
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    return {
+      rankTitle: pool.ranks[0] || '一等兵',
+      firstName: pick(pool.firstNames),
+      lastName: pick(pool.lastNames),
+      callsign: pick(pool.callsigns),
+    };
+  }
+
+  getNamedVetRankTitle(battles) {
+    const ranks = (window.WWIIStick.NAMED_VET_NAMES && window.WWIIStick.NAMED_VET_NAMES.ranks) || [
+      '一等兵', '上等兵', '下士', '中士', '上士', '少尉',
+    ];
+    if (battles >= 12) return ranks[5] || '少尉';
+    if (battles >= 8) return ranks[4] || '上士';
+    if (battles >= 5) return ranks[3] || '中士';
+    if (battles >= 3) return ranks[2] || '下士';
+    if (battles >= 1) return ranks[1] || '上等兵';
+    return ranks[0] || '一等兵';
+  }
+
+  inductNamedVeteran(unitType, battleKills = 0, stageName = '前線戰區', customName = '') {
+    if (!this.saveData.namedVeterans) this.saveData.namedVeterans = [];
+    const maxRoster = window.WWIIStick.NAMED_VET_MAX_ROSTER || 12;
+    if (this.saveData.namedVeterans.length >= maxRoster) {
+      return { ok: false, error: `老兵小隊名冊已滿（上限 ${maxRoster} 名）！` };
+    }
+    const idn = this.generateNamedVetIdentity();
+    const cleanCustom = (customName || '').trim().slice(0, 18);
+    const fullName = cleanCustom || `${idn.firstName}·${idn.lastName}`;
+    const vet = {
+      id: `nv_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name: fullName,
+      callsign: idn.callsign,
+      unitType,
+      rankTitle: this.getNamedVetRankTitle(1),
+      battles: 1,
+      kills: Math.max(0, battleKills || 0),
+      breakdowns: 0,
+      trauma: 12,
+      restBattlesLeft: 0,
+      perks: [],
+      ptsd: [],
+      diary: [
+        `【${stageName}】以新兵之姿在戰火中擊倒 ${battleKills} 名敵軍並平安生還，獲司令部授勳編入具名老兵名冊！`,
+      ],
+      createdAt: Date.now(),
+    };
+    this.saveData.namedVeterans.push(vet);
+    this.persistSave();
+    this.sound.playFlagCapture(true);
+    return { ok: true, vet };
+  }
+
+  findReadyNamedVeteran(unitType) {
+    const roster = (this.saveData && this.saveData.namedVeterans) || [];
+    if (!roster.length) return null;
+    if (!this.state.deployedNamedVetIds) this.state.deployedNamedVetIds = {};
+    const ready = roster
+      .filter((v) => v.unitType === unitType && (v.restBattlesLeft || 0) <= 0 && !this.state.deployedNamedVetIds[v.id])
+      .sort((a, b) => (a.trauma || 0) - (b.trauma || 0) || (b.kills || 0) - (a.kills || 0));
+    return ready[0] || null;
+  }
+
+  applyNamedVeteranToUnit(unit, vet) {
+    if (!unit || !vet) return;
+    if (!this.state.deployedNamedVetIds) this.state.deployedNamedVetIds = {};
+    this.state.deployedNamedVetIds[vet.id] = unit.id;
+    unit.namedVetId = vet.id;
+    unit.namedVetName = `${vet.name}「${vet.callsign}」`;
+    unit.namedVetShort = vet.name;
+    unit.namedVetPerks = [...(vet.perks || [])];
+    unit.namedVetPtsd = [...(vet.ptsd || [])];
+
+    // Veteran combat experience bonus: +3% HP & DMG per survived battle (max +24%)
+    const expBonus = 1 + Math.min(0.24, (vet.battles || 1) * 0.03);
+    unit.maxHp = Math.round(unit.maxHp * expBonus);
+    unit.hp = unit.maxHp;
+    unit.damage *= expBonus;
+
+    // Positive Veteran Scars / Perks
+    if (unit.namedVetPerks.includes('tank_hunter')) {
+      unit.antiArmorMult = (unit.antiArmorMult || 1) * 1.22;
+    }
+    if (unit.namedVetPerks.includes('deadeye_vet')) {
+      unit.critChance = Math.min(0.9, (unit.critChance || 0) + 0.12);
+      unit.damage *= 1.1;
+    }
+    if (unit.namedVetPerks.includes('lucky_survivor')) {
+      unit.maxHp = Math.round(unit.maxHp * 1.16);
+      unit.hp = unit.maxHp;
+    }
+
+    // Negative PTSD Quirks
+    if (unit.namedVetPtsd.includes('battle_insomnia')) {
+      unit.stress = Math.max(unit.stress || 0, 28);
+    }
+    if (unit.namedVetPtsd.includes('trigger_shy')) {
+      unit.attackCooldown *= 1.12;
+    }
+
+    if (this.state && this.state.floatingTexts) {
+      this.state.floatingTexts.push({
+        x: unit.x,
+        y: (this.state.groundY || 320) + (unit.zOffset || 24) - 62,
+        text: `🎖️ ${vet.rankTitle} ${vet.name} 出陣！`,
+        color: '#fde047',
+        big: true,
+        life: 1.5,
+        maxLife: 1.5,
+      });
+    }
+  }
+
+  handleNamedVeteranDown(u) {
+    if (!u || !u.namedVetId || !this.saveData.namedVeterans) return;
+    const idx = this.saveData.namedVeterans.findIndex((v) => v.id === u.namedVetId);
+    if (idx === -1) return;
+    const vet = this.saveData.namedVeterans[idx];
+    const s = this.state;
+    const stageName = (s.level && s.level.name) || '前線戰區';
+
+    // Record kills & breakdowns up to this moment
+    vet.kills = (vet.kills || 0) + (u.battleKills || 0);
+    if (u.hadBreakdown) vet.breakdowns = (vet.breakdowns || 0) + 1;
+
+    // Rule 1 Survival Calculation: 70% Wounded / 30% KIA; 90% if ally Medic within 210px (+12% lucky_survivor)
+    const medicNear = s.units.some(
+      (a) => a.faction === 'ally' && a.type === 'medic' && a.hp > 0 && Math.abs(a.x - u.x) <= 210
+    );
+    let surviveChance = medicNear ? 0.9 : 0.7;
+    if ((vet.perks || []).includes('lucky_survivor')) surviveChance = Math.min(0.96, surviveChance + 0.12);
+
+    if (Math.random() < surviveChance) {
+      // Wounded & Evacuated -> Field Hospital (2 battles rest)
+      vet.restBattlesLeft = 2;
+      vet.trauma = Math.min(100, (vet.trauma || 0) + 28);
+      if (!Array.isArray(vet.diary)) vet.diary = [];
+      vet.diary.unshift(
+        `【${stageName}】在交火中重傷倒下（擊殺 ${u.battleKills || 0} 敵），${
+          medicNear ? '幸虧身旁醫護兵冒死拖回搶救' : '由戰友緊急後送野戰醫院'
+        }保住一命，需休養 2 場戰役。`
+      );
+      if (vet.diary.length > 14) vet.diary.length = 14;
+      // Risk of PTSD scar if trauma >= 55
+      if (vet.trauma >= 55 && (vet.ptsd || []).length < 2 && Math.random() < 0.48) {
+        const allPtsd = Object.keys(window.WWIIStick.VETERAN_PTSD_QUIRKS || {});
+        const avail = allPtsd.filter((id) => !(vet.ptsd || []).includes(id));
+        if (avail.length > 0) {
+          const picked = avail[Math.floor(Math.random() * avail.length)];
+          vet.ptsd.push(picked);
+        }
+      }
+      this.persistSave();
+      this.sendTelegram(
+        `🩹 老兵「${vet.name}」於前線重傷撤離，已送往野戰醫院（需休養 2 場）！`,
+        true,
+        '野戰醫療處'
+      );
+    } else {
+      // KIA (Permadeath -> Memorial Wall!)
+      this.saveData.namedVeterans.splice(idx, 1);
+      if (!Array.isArray(this.saveData.memorialWall)) this.saveData.memorialWall = [];
+      const epitaphs = (window.WWIIStick.NAMED_VET_NAMES && window.WWIIStick.NAMED_VET_NAMES.epitaphs) || [
+        '「他為戰友守住了最後一寸防線。」',
+      ];
+      if (!Array.isArray(vet.diary)) vet.diary = [];
+      vet.diary.unshift(
+        `【${stageName}・終章】本戰擊殺 ${u.battleKills || 0} 名敵軍後壯烈陣亡，長眠於前線陣地。`
+      );
+      this.saveData.memorialWall.unshift({
+        id: vet.id,
+        name: vet.name,
+        callsign: vet.callsign,
+        rankTitle: vet.rankTitle,
+        unitType: vet.unitType,
+        battles: vet.battles || 1,
+        kills: vet.kills || 0,
+        perks: [...(vet.perks || [])],
+        ptsd: [...(vet.ptsd || [])],
+        fallenStage: stageName,
+        epitaph: epitaphs[Math.floor(Math.random() * epitaphs.length)],
+        diary: vet.diary.slice(0, 8),
+        fallenAt: Date.now(),
+      });
+      this.persistSave();
+      // Nearby allies feel real grief/shock!
+      for (const ally of s.units) {
+        if (ally.faction === 'ally' && ally.id !== u.id && ally.type !== 'tank' && ally.hp > 0 && Math.abs(ally.x - u.x) <= 185) {
+          this.addUnitStress(ally, 14, 'ally_death');
+        }
+      }
+      this.sendTelegram(
+        `🕯️ 悲報：${vet.rankTitle}「${vet.name}」（服役 ${vet.battles} 場・累計 ${vet.kills} 殺）於 ${stageName} 壯烈陣亡，姓名已刻入紀念碑...`,
+        true,
+        '陣亡通報處'
+      );
+    }
+  }
+
+  resolvePostBattleNamedVeterans(win) {
+    const s = this.state;
+    if (s.isTutorial) return { heroCandidate: null, summary: [] };
+    if (!Array.isArray(this.saveData.namedVeterans)) this.saveData.namedVeterans = [];
+    const deployedMap = s.deployedNamedVetIds || {};
+    const stageName = (s.level && s.level.name) || '前線戰區';
+    const summary = [];
+
+    // 1. Tick recovery for resting / undeployed veterans
+    for (const vet of this.saveData.namedVeterans) {
+      if (!deployedMap[vet.id]) {
+        if ((vet.restBattlesLeft || 0) > 0) {
+          vet.restBattlesLeft = Math.max(0, vet.restBattlesLeft - 1);
+        }
+        vet.trauma = Math.max(0, (vet.trauma || 0) - 25);
+      }
+    }
+
+    // 2. Process surviving deployed Named Veterans: stats, trauma evolution, perks/PTSD, War Diary!
+    for (const u of s.units) {
+      if (u.faction !== 'ally' || u.hp <= 0 || !u.namedVetId) continue;
+      const vet = this.saveData.namedVeterans.find((v) => v.id === u.namedVetId);
+      if (!vet) continue;
+      vet.battles = (vet.battles || 0) + 1;
+      vet.kills = (vet.kills || 0) + (u.battleKills || 0);
+      vet.rankTitle = this.getNamedVetRankTitle(vet.battles);
+      if (u.hadBreakdown) vet.breakdowns = (vet.breakdowns || 0) + 1;
+
+      let traumaDelta = win ? -6 : 10;
+      if (u.hadBreakdown) traumaDelta += 22;
+      if (u.reachedNearDeath) traumaDelta += 14;
+      vet.trauma = Math.max(0, Math.min(100, (vet.trauma || 0) + traumaDelta));
+
+      let evolvedNote = '';
+      if (vet.trauma >= 65 && (vet.ptsd || []).length < 2 && Math.random() < 0.5) {
+        const allPtsd = Object.keys(window.WWIIStick.VETERAN_PTSD_QUIRKS || {});
+        const avail = allPtsd.filter((id) => !(vet.ptsd || []).includes(id));
+        if (avail.length > 0) {
+          const picked = avail[Math.floor(Math.random() * avail.length)];
+          vet.ptsd.push(picked);
+          const q = window.WWIIStick.VETERAN_PTSD_QUIRKS[picked];
+          evolvedNote = `（因長期高壓染上 ${q.icon}${q.name}）`;
+        }
+      } else if (((u.battleKills || 0) >= 3 || vet.battles >= 2) && (vet.perks || []).length < 3 && Math.random() < 0.48) {
+        const allPerks = Object.keys(window.WWIIStick.VETERAN_SCARS || {});
+        const avail = allPerks.filter((id) => !(vet.perks || []).includes(id));
+        if (avail.length > 0) {
+          const picked = avail[Math.floor(Math.random() * avail.length)];
+          vet.perks.push(picked);
+          const pk = window.WWIIStick.VETERAN_SCARS[picked];
+          evolvedNote = `（戰火洗禮覺醒 ${pk.icon}${pk.name}！）`;
+        }
+      }
+
+      // Auto-generate WWII War Diary prose
+      const parts = [`【${stageName}】`];
+      if ((u.battleKills || 0) > 0) parts.push(`本戰親手擊倒 ${u.battleKills} 名敵軍。`);
+      else parts.push('堅守防線並配合部隊完成作戰任務。');
+      if (u.hadBreakdown) parts.push('砲火最猛烈時神經一度瀕臨崩潰，');
+      if (u.wasHealedByMedic) parts.push('幸好戰地醫護兵及時包紮拉了我一把。');
+      else if (u.reachedNearDeath) parts.push('子彈擦身而過幾乎丟命，但還是撐到了最後。');
+      else parts.push(win ? '我們拿下了這片陣地，我還活著。' : '被迫撤退重整，但我記住了這筆帳。');
+      if (evolvedNote) parts.push(evolvedNote);
+
+      if (!Array.isArray(vet.diary)) vet.diary = [];
+      vet.diary.unshift(parts.join(''));
+      if (vet.diary.length > 14) vet.diary.length = 14;
+      summary.push({ name: vet.name, kills: u.battleKills || 0, evolvedNote });
+    }
+
+    // 3. Rule I: Pick top surviving anonymous rookie for post-battle promotion!
+    let heroCandidate = null;
+    const maxRoster = window.WWIIStick.NAMED_VET_MAX_ROSTER || 12;
+    if (this.saveData.namedVeterans.length < maxRoster) {
+      const rookies = s.units
+        .filter((u) => u.faction === 'ally' && u.hp > 0 && u.type !== 'tank' && !u.namedVetId)
+        .sort((a, b) => (b.battleKills || 0) - (a.battleKills || 0));
+      const best = rookies[0];
+      if (best && ((best.battleKills || 0) >= 2 || (win && rookies.length > 0))) {
+        const idn = this.generateNamedVetIdentity();
+        heroCandidate = {
+          unitType: best.type,
+          unitName: best.name,
+          kills: best.battleKills || 0,
+          suggestedName: `${idn.firstName}·${idn.lastName}`,
+          callsign: idn.callsign,
+          stageName,
+        };
+      }
+    }
+    return { heroCandidate, summary };
+  }
+
+  treatNamedVeteran(vetId) {
+    const vet = (this.saveData.namedVeterans || []).find((v) => v.id === vetId);
+    if (!vet) return { ok: false, error: '找不到該名老兵' };
+    if ((this.saveData.medals || 0) < 1) return { ok: false, error: '需要 🎖️1 勳章才能進行 PIES 心理輔導與醫療！' };
+    this.saveData.medals -= 1;
+    vet.restBattlesLeft = 0;
+    vet.trauma = Math.max(0, (vet.trauma || 0) - 45);
+    let curedName = null;
+    if (vet.ptsd && vet.ptsd.length > 0) {
+      const curedId = vet.ptsd.shift();
+      const q = window.WWIIStick.VETERAN_PTSD_QUIRKS && window.WWIIStick.VETERAN_PTSD_QUIRKS[curedId];
+      curedName = q ? q.name : curedId;
+    }
+    if (!Array.isArray(vet.diary)) vet.diary = [];
+    vet.diary.unshift(
+      `【野戰醫院】接受 PIES 前線醫療與心理輔導，身心大幅恢復${curedName ? `，成功走出「${curedName}」陰影` : ''}，已可重返前線！`
+    );
+    this.persistSave();
+    this.sound.playFlagCapture(true);
+    return { ok: true, curedName };
+  }
+
+  renameNamedVeteran(vetId, newName) {
+    const vet = (this.saveData.namedVeterans || []).find((v) => v.id === vetId);
+    const clean = (newName || '').trim().slice(0, 18);
+    if (!vet || !clean) return false;
+    vet.name = clean;
+    this.persistSave();
+    return true;
+  }
+
+  dismissNamedVeteran(vetId) {
+    if (!Array.isArray(this.saveData.namedVeterans)) return false;
+    const idx = this.saveData.namedVeterans.findIndex((v) => v.id === vetId);
+    if (idx === -1) return false;
+    this.saveData.namedVeterans.splice(idx, 1);
+    this.persistSave();
+    return true;
   }
 
   rollRecruit(count = 1) {
@@ -807,6 +1152,17 @@ class GameEngine {
       if (fieldPsychLvl > 0) {
         amt *= Math.max(0.55, 1 - fieldPsychLvl * 0.06);
       }
+      // Named Veteran positive perk (iron_nerves) & PTSD quirk (shell_allergy) & nearby veteran_aura!
+      if (u.namedVetPerks && u.namedVetPerks.includes('iron_nerves')) amt *= 0.75;
+      if (u.namedVetPtsd && u.namedVetPtsd.includes('shell_allergy') && (source === 'damage' || source === 'explosion' || source === 'artillery')) {
+        amt *= 1.4;
+      }
+      if (this.state && this.state.units && u.faction === 'ally') {
+        const hasVetAura = this.state.units.some(
+          (v) => v.faction === 'ally' && v.hp > 0 && v.id !== u.id && v.namedVetPerks && v.namedVetPerks.includes('veteran_aura') && Math.abs(v.x - u.x) <= 125
+        );
+        if (hasVetAura) amt *= 0.8;
+      }
     } else if (amt < 0) {
       if (u.physDef && u.physDef.stressDecayMult) amt *= u.physDef.stressDecayMult;
       const restLvl = this.getTechLevel('frontline_rest');
@@ -990,6 +1346,7 @@ class GameEngine {
     const fieldPsychDurMult = Math.max(0.55, 1 - this.getTechLevel('field_psych') * 0.07);
     const durScale = (physId === 'strong_lungs' || physId === 'stamina' ? 0.78 : 1.0) * fieldPsychDurMult;
     u.breakdownState = chosen;
+    u.hadBreakdown = true;
     u.heroicTargetId = null;
 
     if (chosen === 'cold_focus') {
@@ -2353,6 +2710,13 @@ class GameEngine {
       }
     }
     const spawned = this.spawnUnit(typeId, 'ally', x);
+    // Rule A: Auto-deploy ready Named Veteran of this unit type before anonymous rookies!
+    if (spawned && typeId !== 'tank' && !s.isTutorial) {
+      const readyVet = this.findReadyNamedVeteran(typeId);
+      if (readyVet) {
+        this.applyNamedVeteranToUnit(spawned, readyVet);
+      }
+    }
     if (forwardDropped && spawned) {
       spawned.yOffset = -175;
       spawned.parachuting = true;
@@ -2590,6 +2954,15 @@ class GameEngine {
       unbrokenUsed: false,
       unbrokenTimer: 0,
       psyopStunTimer: 0,
+      battleKills: 0,
+      hadBreakdown: false,
+      wasHealedByMedic: false,
+      reachedNearDeath: false,
+      namedVetId: null,
+      namedVetName: null,
+      namedVetShort: null,
+      namedVetPerks: null,
+      namedVetPtsd: null,
       tankSmokeCd: faction === 'ally' && typeId === 'tank' ? 8 : 999,
       techDmgTakenMult: 1,
       techMeleeMult: 1,
@@ -3047,6 +3420,15 @@ class GameEngine {
       unbrokenUsed: false,
       unbrokenTimer: 0,
       psyopStunTimer: 0,
+      battleKills: 0,
+      hadBreakdown: false,
+      wasHealedByMedic: false,
+      reachedNearDeath: false,
+      namedVetId: null,
+      namedVetName: null,
+      namedVetShort: null,
+      namedVetPerks: null,
+      namedVetPtsd: null,
       tankSmokeCd: 999,
       techDmgTakenMult: 1,
       techMeleeMult: 1,
@@ -5355,6 +5737,17 @@ class GameEngine {
         if (u.id === s.controlledUnitId) {
           this.releaseControl();
         }
+        if (u.faction === 'ally') {
+          if (u.namedVetId) {
+            this.handleNamedVeteranDown(u);
+          }
+          // Survivor guilt PTSD shock on nearby Named Veterans
+          for (const ally of s.units) {
+            if (ally.faction === 'ally' && ally.id !== u.id && ally.hp > 0 && ally.namedVetPtsd && ally.namedVetPtsd.includes('survivor_guilt') && Math.abs(ally.x - u.x) <= 170) {
+              this.addUnitStress(ally, 18, 'ally_death');
+            }
+          }
+        }
         if (u.faction === 'enemy') {
           s.stats.kills++;
           if (s.isEndless) {
@@ -5418,6 +5811,7 @@ class GameEngine {
           if (u.lastAttackerId) {
             const killer = s.units.find((a) => a.id === u.lastAttackerId);
             if (killer) {
+              killer.battleKills = (killer.battleKills || 0) + 1;
               if (killer.type === 'sniper' && killer.vetSpec === 'cold_killer' && killer.magSize > 0) {
                 killer.ammo = Math.min(killer.magSize, killer.ammo + 1);
                 if (killer.reloadTimer > 0) killer.reloadTimer = 0;
@@ -5730,6 +6124,7 @@ class GameEngine {
       const beforeHp = targetUnit.hp;
       targetUnit.hp = Math.min(targetUnit.maxHp, targetUnit.hp + amount);
       const healed = Math.max(0, targetUnit.hp - beforeHp);
+      if (healed > 0) targetUnit.wasHealedByMedic = true;
       if (s.isEndless && u.faction === 'ally' && healed > 0) {
         this.addEndlessPassStat('healTotal', healed);
       }
@@ -6520,6 +6915,9 @@ class GameEngine {
     }
     const finalDmg = Math.max(1, Math.round(dmg));
     unit.hp -= finalDmg;
+    if (unit.faction === 'ally' && unit.hp > 0 && unit.hp <= unit.maxHp * 0.25) {
+      unit.reachedNearDeath = true;
+    }
     // T5-B Psych: Unbroken Miracle (once per allied infantry, lethal damage locks HP at 1 for 3s!)
     if (unit.faction === 'ally' && unit.type !== 'tank') {
       if (unit.unbrokenTimer > 0 && unit.hp < 1) {
@@ -6993,6 +7391,7 @@ class GameEngine {
         vet.xp += gained;
       }
     }
+    const namedVetResult = this.resolvePostBattleNamedVeterans(win);
     this.persistSave();
 
     this.sound.playResult(win);
@@ -7003,6 +7402,8 @@ class GameEngine {
       battleXp: s.battleXp || {},
       stars,
       state: s,
+      heroCandidate: namedVetResult.heroCandidate,
+      namedVetSummary: namedVetResult.summary,
     });
   }
 

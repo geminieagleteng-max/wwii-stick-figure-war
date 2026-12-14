@@ -472,6 +472,30 @@ class GameUI {
     const lbRefresh = document.getElementById('btn-refresh-leaderboard');
     if (lbRefresh) lbRefresh.addEventListener('click', () => this.renderLeaderboard());
     document.getElementById('btn-go-guide').addEventListener('click', () => this.showHQView('guide'));
+    const squadRosterBtn = document.getElementById('btn-go-squad-roster');
+    if (squadRosterBtn) squadRosterBtn.addEventListener('click', () => this.showHQView('squad-roster'));
+    const tabSqAct = document.getElementById('btn-squad-tab-active');
+    const tabSqMem = document.getElementById('btn-squad-tab-memorial');
+    if (tabSqAct && tabSqMem) {
+      tabSqAct.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        tabSqAct.classList.add('active');
+        tabSqMem.classList.remove('active');
+        const pAct = document.getElementById('squad-pane-active');
+        const pMem = document.getElementById('squad-pane-memorial');
+        if (pAct) pAct.classList.remove('hidden');
+        if (pMem) pMem.classList.add('hidden');
+      });
+      tabSqMem.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        tabSqMem.classList.add('active');
+        tabSqAct.classList.remove('active');
+        const pAct = document.getElementById('squad-pane-active');
+        const pMem = document.getElementById('squad-pane-memorial');
+        if (pAct) pAct.classList.add('hidden');
+        if (pMem) pMem.classList.remove('hidden');
+      });
+    }
 
     if (this.el.btnGoogleLogin) {
       this.el.btnGoogleLogin.addEventListener('click', () => {
@@ -1258,6 +1282,11 @@ class GameUI {
       this.stopLoadoutStageLoop();
       this.stopBpPreviewLoop();
       this.renderLeaderboard();
+    } else if (viewName === 'squad-roster') {
+      this.stopBarracksPreviewLoop();
+      this.stopLoadoutStageLoop();
+      this.stopBpPreviewLoop();
+      this.renderNamedSquadRoster();
     } else {
       this.stopBarracksPreviewLoop();
       this.stopLoadoutStageLoop();
@@ -2080,8 +2109,10 @@ class GameUI {
 
     this.renderActiveLoadoutDeck();
 
-    // Constellation Strategic Tech Tree (32 Nodes)
+    // Constellation Strategic Tech Tree (36 Nodes)
     this.renderTechTree();
+    const nvBadge = document.getElementById('named-vet-count-badge');
+    if (nvBadge) nvBadge.textContent = String((save.namedVeterans || []).length);
 
     this.renderBarracks();
     this.renderRecruitCenter();
@@ -4938,7 +4969,44 @@ class GameUI {
     } else if (event === 'telegram') {
       this.showTelegram(payload.sender, payload.text, payload.urgent);
     } else if (event === 'battle_end') {
-      const { win, earnedPoints, earnedMedals, battleXp, stars, state } = payload;
+      const { win, earnedPoints, earnedMedals, battleXp, stars, state, heroCandidate } = payload;
+      const promoBox = document.getElementById('result-hero-promo');
+      if (promoBox) {
+        if (heroCandidate) {
+          promoBox.classList.remove('hidden');
+          promoBox.innerHTML = `
+            <div style="font-size:13px;font-weight:800;color:#fde047;">🎖️ 戰場英雄授勳提拔（規則 I）</div>
+            <div style="font-size:12px;color:#e2e8f0;">
+              一名 <strong>${heroCandidate.unitName}</strong> 在本戰存活${heroCandidate.kills > 0 ? `並親手擊倒 <strong>${heroCandidate.kills}</strong> 名敵軍` : ''}！是否將他正式編入「具名老兵小隊」？
+            </div>
+            <div class="result-hero-promo-row">
+              <input type="text" id="input-hero-name" maxlength="18" value="${heroCandidate.suggestedName}" placeholder="輸入老兵姓名" />
+              <button type="button" id="btn-induct-hero" class="primary-btn" style="padding:7px 14px;font-size:12.5px;">🪪 授勳編入名冊</button>
+            </div>
+          `;
+          const btnInduct = promoBox.querySelector('#btn-induct-hero');
+          const inpName = promoBox.querySelector('#input-hero-name');
+          if (btnInduct) {
+            btnInduct.addEventListener('click', () => {
+              const res = this.engine.inductNamedVeteran(
+                heroCandidate.unitType,
+                heroCandidate.kills,
+                heroCandidate.stageName,
+                inpName ? inpName.value : heroCandidate.suggestedName
+              );
+              if (res.ok) {
+                promoBox.innerHTML = `<div style="font-size:13px;font-weight:800;color:#86efac;">✓ 已授勳編入：${res.vet.rankTitle} ${res.vet.name}「${res.vet.callsign}」（${heroCandidate.unitName}）！下次招募該兵種將優先出陣！</div>`;
+                this.renderCampaignAndUpgrades();
+              } else {
+                this.showToast(`⚠️ ${res.error || '無法編入'}`);
+              }
+            });
+          }
+        } else {
+          promoBox.classList.add('hidden');
+          promoBox.innerHTML = '';
+        }
+      }
       if (this.el.resultStamp) {
         this.el.resultStamp.classList.remove('hidden', 'is-win', 'is-loss');
         void this.el.resultStamp.offsetWidth; // retrigger stampSlam animation
@@ -5551,6 +5619,131 @@ class GameUI {
         : `🎲 重骰空投（★${offer.rerollCost || 60}）`;
     }
     this.el.rogueModal.classList.remove('hidden');
+  }
+
+  renderNamedSquadRoster() {
+    const save = this.engine.saveData || {};
+    const activeList = save.namedVeterans || [];
+    const memorialList = save.memorialWall || [];
+    const perksMap = window.WWIIStick.VETERAN_SCARS || {};
+    const ptsdMap = window.WWIIStick.VETERAN_PTSD_QUIRKS || {};
+    const unitTypes = window.WWIIStick.UNIT_TYPES || {};
+
+    const medEl = document.getElementById('squad-medals-badge');
+    const actCnt = document.getElementById('squad-active-cnt');
+    const memCnt = document.getElementById('squad-memorial-cnt');
+    const nvBadge = document.getElementById('named-vet-count-badge');
+    if (medEl) medEl.textContent = String(save.medals || 0);
+    if (actCnt) actCnt.textContent = String(activeList.length);
+    if (memCnt) memCnt.textContent = String(memorialList.length);
+    if (nvBadge) nvBadge.textContent = String(activeList.length);
+
+    const activePane = document.getElementById('squad-pane-active');
+    if (activePane) {
+      if (!activeList.length) {
+        activePane.innerHTML = `<div class="nv-card" style="grid-column:1 / -1;text-align:center;padding:28px;color:#94a3b8;">目前尚無具名老兵。前往戰役或無盡模式作戰，存活且表現突出的新兵可在戰後結算直接授勳編入名冊！</div>`;
+      } else {
+        activePane.innerHTML = '';
+        for (const v of activeList) {
+          const uDef = unitTypes[v.unitType] || { name: v.unitType };
+          const resting = (v.restBattlesLeft || 0) > 0;
+          const trauma = Math.max(0, Math.min(100, v.trauma || 0));
+          const traumaCol = trauma >= 65 ? '#f87171' : trauma >= 35 ? '#fbbf24' : '#4ade80';
+          const perkHtml = (v.perks || [])
+            .map((id) => {
+              const p = perksMap[id];
+              return p ? `<span class="nv-badge is-perk" title="${p.desc}">${p.icon} ${p.name}</span>` : '';
+            })
+            .join('');
+          const ptsdHtml = (v.ptsd || [])
+            .map((id) => {
+              const q = ptsdMap[id];
+              return q ? `<span class="nv-badge is-ptsd" title="${q.desc}">${q.icon} ${q.name}</span>` : '';
+            })
+            .join('');
+          const diaryHtml = (v.diary || [])
+            .slice(0, 6)
+            .map((line) => `<li>${line}</li>`)
+            .join('');
+          const expPct = Math.min(24, (v.battles || 1) * 3);
+
+          const card = document.createElement('div');
+          card.className = `nv-card${resting ? ' is-resting' : ''}`;
+          card.innerHTML = `
+            <div class="nv-card-top">
+              <div class="nv-name-block">
+                <h3>${v.rankTitle || '一等兵'} ${v.name}「${v.callsign || '老兵'}」</h3>
+                <div class="nv-sub">兵種：${uDef.name} • 服役 ${v.battles || 1} 場 • 擊殺 ${v.kills || 0} • 經驗 +${expPct}%</div>
+              </div>
+              <span class="nv-status-pill ${resting ? 'is-rest' : 'is-ready'}">${
+            resting ? `🏥 休養中 (${v.restBattlesLeft}場)` : '⚔️ 待命出陣'
+          }</span>
+            </div>
+            <div class="nv-trauma-row">
+              <span>心理創傷</span>
+              <div class="nv-trauma-bar"><div class="nv-trauma-fill" style="width:${trauma}%;background:${traumaCol};"></div></div>
+              <strong style="color:${traumaCol};font-family:var(--font-mono);">${trauma}%</strong>
+            </div>
+            <div class="nv-badges">
+              ${perkHtml || '<span class="nv-badge" style="color:#94a3b8;border:1px dashed rgba(148,163,184,0.25);">尚未覺醒老兵印記</span>'}
+              ${ptsdHtml}
+            </div>
+            <ul class="nv-diary-list">${diaryHtml || '<li>等待下一場戰役記錄...</li>'}</ul>
+            <div class="nv-actions">
+              <button type="button" class="primary-btn btn-nv-treat" ${(save.medals || 0) < 1 ? 'disabled' : ''}>🩺 PIES 輔導 (🎖️1)</button>
+              <button type="button" class="secondary-btn btn-nv-rename">✏️ 改名</button>
+              <button type="button" class="secondary-btn btn-nv-dismiss" style="flex:0.55;color:#fca5a5;">退役</button>
+            </div>
+          `;
+          card.querySelector('.btn-nv-treat').addEventListener('click', () => {
+            const res = this.engine.treatNamedVeteran(v.id);
+            if (res.ok) {
+              this.showToast(`🩺 已為「${v.name}」完成 PIES 心理輔導${res.curedName ? `（治癒 ${res.curedName}）` : ''}！`);
+              this.renderNamedSquadRoster();
+              this.renderCampaignAndUpgrades();
+            } else {
+              this.showToast(`⚠️ ${res.error}`);
+            }
+          });
+          card.querySelector('.btn-nv-rename').addEventListener('click', () => {
+            const nextName = window.prompt('請輸入新的老兵姓名（最多 18 字）：', v.name);
+            if (nextName && this.engine.renameNamedVeteran(v.id, nextName)) {
+              this.renderNamedSquadRoster();
+            }
+          });
+          card.querySelector('.btn-nv-dismiss').addEventListener('click', () => {
+            if (window.confirm(`確定要讓「${v.name}」光榮退役並移出名冊嗎？`)) {
+              this.engine.dismissNamedVeteran(v.id);
+              this.renderNamedSquadRoster();
+              this.renderCampaignAndUpgrades();
+            }
+          });
+          activePane.appendChild(card);
+        }
+      }
+    }
+
+    const memPane = document.getElementById('squad-pane-memorial');
+    if (memPane) {
+      if (!memorialList.length) {
+        memPane.innerHTML = `<div class="memorial-plaque" style="grid-column:1 / -1;text-align:center;padding:28px;color:#94a3b8;">🕯️ 陣亡將士紀念碑目前空白——願所有前線弟兄平安歸來。</div>`;
+      } else {
+        memPane.innerHTML = memorialList
+          .map((m) => {
+            const uDef = unitTypes[m.unitType] || { name: m.unitType };
+            const lastLog = (m.diary && m.diary[0]) || '';
+            return `
+              <article class="memorial-plaque">
+                <h3>🕯️ ${m.rankTitle || '老兵'} ${m.name}「${m.callsign || ''}」</h3>
+                <div class="nv-sub">${uDef.name} • 曾服役 ${m.battles || 1} 場 • 累計擊殺 ${m.kills || 0} 敵 • 陣亡於 ${m.fallenStage || '前線'}</div>
+                <p class="memorial-epitaph">${m.epitaph || '「他為戰友守住了最後一寸防線。」'}</p>
+                ${lastLog ? `<div style="font-size:11.5px;color:#94a3b8;">${lastLog}</div>` : ''}
+              </article>
+            `;
+          })
+          .join('');
+      }
+    }
   }
 
   renderRogueHudBar(relics) {

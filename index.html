@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=tech2" />
+  <link rel="stylesheet" href="styles.css?v=vet1" />
 </head>
 <body>
   <div id="game-shell">
@@ -283,6 +283,9 @@
               </button>
               <button id="btn-go-guide" class="dock-pill dock-pill-enc" title="二戰士兵心理學百科與作戰手冊">
                 📚 心理百科
+              </button>
+              <button id="btn-go-squad-roster" class="dock-pill" title="具名老兵小隊名冊、野戰醫院與陣亡將士紀念碑" style="border-color:rgba(250,204,21,0.5);color:#fef08a;">
+                🪪 老兵名冊 (<span id="named-vet-count-badge">0</span>)
               </button>
               <button id="btn-install-pwa" class="dock-pill" title="安裝到手機或電腦桌面，全螢幕離線遊玩">
                 📲 安裝 App
@@ -890,6 +893,26 @@
         </div>
       </section>
 
+      <!-- View 5B: Named Veteran Squad Roster, Field Hospital & Memorial Wall -->
+      <section id="view-squad-roster" class="hq-view">
+        <div class="hq-topbar">
+          <button class="hq-nav-btn" data-nav="title">← 返回主封面</button>
+          <div class="hq-bar-title">🪪 具名老兵小隊・野戰醫院・陣亡紀念碑</div>
+          <div class="armory-points-pill">戰功勳章：<strong id="squad-medals-badge">0</strong> 🎖️</div>
+        </div>
+        <div class="hq-content-box squad-roster-box">
+          <div class="squad-roster-tabs">
+            <button type="button" id="btn-squad-tab-active" class="squad-tab-btn active">🎖️ 現役老兵與野戰醫院 (<span id="squad-active-cnt">0</span>/12)</button>
+            <button type="button" id="btn-squad-tab-memorial" class="squad-tab-btn">🪦 陣亡將士紀念碑 (<span id="squad-memorial-cnt">0</span>)</button>
+          </div>
+          <p class="squad-roster-hint">
+            戰場表現突出的存活新兵可在戰後授勳編入名冊；招兵時優先派出待命老兵（頭頂金色名牌）。重傷時有 70%（醫護兵在場 90%）生還送醫休養，不幸陣亡則永刻紀念碑！
+          </p>
+          <div id="squad-pane-active" class="squad-cards-grid"></div>
+          <div id="squad-pane-memorial" class="squad-memorial-grid hidden"></div>
+        </div>
+      </section>
+
       <!-- View 5: Global Endless Leaderboard -->
       <section id="view-leaderboard" class="hq-view">
         <div class="hq-topbar">
@@ -1227,6 +1250,7 @@
         <h2 id="result-title">戰役勝利！</h2>
         <p id="result-desc">敵軍指揮碉堡已被摧毀。</p>
         <div id="result-stats" class="result-stats"></div>
+        <div id="result-hero-promo" class="result-hero-promo hidden"></div>
         <div class="result-actions">
           <button id="btn-result-retry" class="secondary-btn">重新挑戰</button>
           <button id="btn-result-menu" class="secondary-btn">返回司令部</button>
@@ -1239,17 +1263,17 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script defer src="src/config.js?v=mg4"></script>
-  <script defer src="src/audio.js?v=bgm5"></script>
+  <script defer src="src/config.js?v=vet1"></script>
+  <script defer src="src/audio.js?v=psych2"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=mg1"></script>
-  <script defer src="src/renderer.js?v=mg1"></script>
-  <script defer src="src/engine.js?v=form1"></script>
+  <script defer src="src/renderer.js?v=vet1"></script>
+  <script defer src="src/engine.js?v=vet1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=mg3"></script>
+  <script defer src="src/ui.js?v=vet1"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 </html>

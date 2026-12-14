@@ -15,4 +15,5 @@
 | **🧠 戰爭心理學** | [WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md](WAR_PSYCHOLOGY_BREAKDOWN_ANALYSIS.md) | 軍事心理學與戰場生理學深度解析：16 生理特質 × 12 心理特質交互決定 9 種壓力崩潰行為 |
 | **🌳 軍備科技樹** | [TECH_TREE_PLAN.md](TECH_TREE_PLAN.md) | 4 大二戰軍事學說分支 × 6 階梯共 36 個節點（雙菱形零交叉星圖、分支二選一、名言檢視面板與舊存檔相容規範） |
 | **🎓 申請入學作品報告** | [ADMISSION_PORTFOLIO_REPORT.md](ADMISSION_PORTFOLIO_REPORT.md) | 大學資工系申請入學專題報告：系統架構、五大資工核心演算法、真實除錯歷程、人機協作反思與面試 Q&A |
+| **🎖️ 具名老兵小隊** | [NAMED_VETERANS_DESIGN.md](NAMED_VETERANS_DESIGN.md) | 具名老兵名冊、跨戰役心理創傷演化（正向印記 vs PTSD）、PIES 療養與陣亡紀念碑設計書 |
 | **📝 技術參考筆記** | [code_artifact.md](code_artifact.md) | 早期開發階段之程式結構參考記錄 |

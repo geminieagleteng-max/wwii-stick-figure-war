@@ -3162,3 +3162,96 @@ window.WWIIStick.TECH_TREE_NODES = [
     effect: '【終極機制・二選一】每名我軍步兵首次承受致命傷害時不會立即陣亡，強制鎖血 1 HP 觸發 3 秒「不屈死戰」並進入最佳喚醒！',
   },
 ];
+
+
+// =========================================================================
+// NAMED VETERAN SQUAD & WAR PSYCHOLOGY MEMORY SYSTEM (A + 1 + I)
+// =========================================================================
+window.WWIIStick.NAMED_VET_MAX_ROSTER = 12;
+
+window.WWIIStick.NAMED_VET_NAMES = {
+  ranks: ['一等兵', '上等兵', '下士', '中士', '上士', '少尉'],
+  firstNames: [
+    '湯瑪斯', '亞瑟', '傑克', '威廉', '艾琳娜', '維克多', '伊凡', '克萊兒',
+    '亨利', '盧卡斯', '健一', '志明', '漢斯', '奧托', '馬可', '保羅',
+    '喬治', '法蘭克', '安東', '里昂', '大衛', '丹尼爾', '史丹利', '雷蒙',
+  ],
+  lastNames: [
+    '米勒', '史密斯', '卡特', '溫特斯', '沃爾科夫', '科瓦奇', '杜邦', '貝克',
+    '霍夫曼', '佐藤', '陳', '林', '懷特', '莫里斯', '索科洛夫', '格蘭特',
+    '羅素', '費雪', '布萊克', '帕克',
+  ],
+  callsigns: [
+    '鐵肺', '幽靈', '老煙槍', '雪狐', '鷹眼', '鋼鐵', '不死鳥', '啞巴',
+    '幸運星', '戰壕鼠', '神槍', '冷面', '公牛', '老槍', '哨兵', '孤狼',
+  ],
+  epitaphs: [
+    '「直到最後一發子彈，他都沒有離開自己的塹壕。」',
+    '「他為身後的戰友爭取了最關鍵的三分鐘。」',
+    '「家書還收在胸前口袋裡，願這場戰爭早日結束。」',
+    '「砲火吞沒了陣地，但他的名字永遠留在聯隊名冊上。」',
+    '「他常說打完這仗要回家看海，如今他長眠在前線。」',
+  ],
+};
+
+// Positive Veteran Scars / Perks earned from surviving intense battles
+window.WWIIStick.VETERAN_SCARS = {
+  iron_nerves: {
+    id: 'iron_nerves',
+    icon: '🧊',
+    name: '鋼鐵神經',
+    desc: '心理壓力累積速度 -25%',
+  },
+  tank_hunter: {
+    id: 'tank_hunter',
+    icon: '💥',
+    name: '獵坦老手',
+    desc: '對裝甲目標傷害 +22%',
+  },
+  veteran_aura: {
+    id: 'veteran_aura',
+    icon: '🛡️',
+    name: '老兵威信',
+    desc: '周圍 125px 內友軍壓力累積 -20%',
+  },
+  deadeye_vet: {
+    id: 'deadeye_vet',
+    icon: '🎯',
+    name: '百戰神槍',
+    desc: '暴擊率 +12%，基礎傷害 +10%',
+  },
+  lucky_survivor: {
+    id: 'lucky_survivor',
+    icon: '🍀',
+    name: '命大福星',
+    desc: '最大生命 +16%，倒下時重傷生還率額外 +12%',
+  },
+};
+
+// Negative PTSD Quirks earned from heavy trauma / breakdowns (curable via PIES Therapy)
+window.WWIIStick.VETERAN_PTSD_QUIRKS = {
+  shell_allergy: {
+    id: 'shell_allergy',
+    icon: '💥',
+    name: '砲聲過敏',
+    desc: '受到傷害與爆炸時壓力累積 +40%',
+  },
+  survivor_guilt: {
+    id: 'survivor_guilt',
+    icon: '🌫️',
+    name: '倖存者罪惡感',
+    desc: '附近友軍陣亡時額外承受 +18 心理壓力',
+  },
+  battle_insomnia: {
+    id: 'battle_insomnia',
+    icon: '🚬',
+    name: '戰場失眠',
+    desc: '上場開局自帶 28 點心理壓力',
+  },
+  trigger_shy: {
+    id: 'trigger_shy',
+    icon: '😰',
+    name: '扳機遲疑',
+    desc: '攻擊冷卻時間 +12%',
+  },
+};

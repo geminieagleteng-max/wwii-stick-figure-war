@@ -3471,6 +3471,22 @@ class BattlefieldRenderer {
       ctx.fillText(unit.inTrench ? '🛡️' : '🧱', 0, statusY + 1);
     }
 
+    // Named Veteran Golden Dog-Tag Nameplate (easily spot your persistent heroes in combat!)
+    if (isAlly && unit.namedVetShort) {
+      const tagY = statusY - 16;
+      const label = `★ ${unit.namedVetShort}`;
+      ctx.font = 'bold 8.5px "Noto Sans TC", sans-serif';
+      const tw = Math.min(82, ctx.measureText(label).width + 8);
+      ctx.fillStyle = 'rgba(18, 22, 16, 0.84)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+      ctx.lineWidth = 0.9;
+      ctx.fillRect(-tw / 2, tagY - 9, tw, 11);
+      ctx.strokeRect(-tw / 2, tagY - 9, tw, 11);
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, tagY - 0.5);
+    }
+
     ctx.restore();
   }
 

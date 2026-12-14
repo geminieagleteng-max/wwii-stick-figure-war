@@ -6796,6 +6796,16 @@ class GameEngine {
       u.type === 'mortar';
 
     if (isLongSupport) {
+      if (u.type === 'mg') {
+        // MG holds mid-rear fire-support line behind trench so its 520px range continuously suppresses enemies ahead!
+        const mgAnchor = trenchX - 68;
+        return Math.max(cfg.ALLY_BUNKER_X + 75, mgAnchor + jitter);
+      }
+      if (u.type === 'sniper') {
+        // Sniper holds deep overwatch behind MGs so its 680px range continuously picks off frontline & next-trench targets!
+        const sniperAnchor = trenchX - 145;
+        return Math.max(cfg.ALLY_BUNKER_X + 75, sniperAnchor + jitter);
+      }
       const uRange = u.range || rifleRefRange;
       const rawX = firelineX - uRange;
       const clampedX = Math.min(trenchX - 24, rawX);

@@ -266,6 +266,15 @@ class GameUI {
       btnCloseTutModal: document.getElementById('btn-close-tut-modal'),
       tutorialBtnSub: document.getElementById('tutorial-btn-sub'),
       btnStartTutorial: document.getElementById('btn-start-tutorial'),
+      hqTourOverlay: document.getElementById('hq-tour-overlay'),
+      hqTourBox: document.getElementById('hq-tour-box'),
+      hqTourCard: document.getElementById('hq-tour-card'),
+      hqTourStep: document.getElementById('hq-tour-step'),
+      hqTourTitle: document.getElementById('hq-tour-title'),
+      hqTourDesc: document.getElementById('hq-tour-desc'),
+      btnHqTourNext: document.getElementById('btn-hq-tour-next'),
+      btnHqTourAlt: document.getElementById('btn-hq-tour-alt'),
+      btnHqTourSkip: document.getElementById('btn-hq-tour-skip'),
       touchControls: document.getElementById('touch-controls'),
       btnTesterVerify: document.getElementById('btn-tester-verify'),
       testerPanel: document.getElementById('tester-panel'),
@@ -280,6 +289,8 @@ class GameUI {
     this.renderCampaignAndUpgrades();
     this.syncSettingsUI();
     if (this.menuBg) this.menuBg.start();
+    this.bindHqTourEvents();
+    setTimeout(() => this.checkNewPlayerOnboarding(), 480);
   }
 
   buildUnitButtons(customLoadout = null) {
@@ -634,6 +645,16 @@ class GameUI {
         return applied;
       },
       '💰 [測試] 已補充 +5000 軍費並清空所有冷卻！'
+    );
+    bindTesterBtn(
+      'btn-test-tour',
+      () => {
+        if (this.el.settingsModal) this.el.settingsModal.classList.add('hidden');
+        this.openMenu(false);
+        this.showHQView('title');
+        setTimeout(() => this.startHqFeatureTour(), 180);
+      },
+      '🧭 [測試] 已啟動司令部 Zoom-In 功能導覽！'
     );
     document.getElementById('btn-start-endless').addEventListener('click', () => {
       this.stopBarracksPreviewLoop();
@@ -1094,8 +1115,13 @@ class GameUI {
     });
 
     document.getElementById('btn-result-menu').addEventListener('click', () => {
+      const wasTutorial = !!(this.engine.state && this.engine.state.isTutorial);
       this.el.resultModal.classList.add('hidden');
       this.openMenu(false);
+      if (wasTutorial && !this.engine.saveData.hqTourDone) {
+        this.showHQView('title');
+        setTimeout(() => this.startHqFeatureTour(), 320);
+      }
     });
 
     this.el.btnResultNext.addEventListener('click', () => {
@@ -4637,6 +4663,204 @@ class GameUI {
     this.telegramTimer = setTimeout(() => {
       this.el.radioTelegram.classList.add('hidden');
     }, 5200);
+  }
+
+  isBrandNewPlayer() {
+    const s = this.engine && this.engine.saveData;
+    if (!s || s.hqTourDone || s.tutorialDone) return false;
+    const maxStage = s.unlockedStage || 1;
+    const bestWave = s.bestWave || 0;
+    const medals = s.medals || 0;
+    const units = (s.unlockedUnits || []).length;
+    return maxStage <= 1 && bestWave === 0 && medals === 0 && units <= 2;
+  }
+
+  bindHqTourEvents() {
+    this.hqTourMode = null; // 'welcome' | 'tour'
+    this.hqTourIndex = 0;
+    this.hqTourSteps = [
+      {
+        selector: '#btn-go-map',
+        title: '🗺️ 歐陸戰略地圖（1944 前線報紙）',
+        desc: '以戰時報紙版面展開 15 大歷史戰役 × 5 種不同任務（奪點、堅守、斬首、突圍、摧毀碉堡），還能在此調整出戰編隊！',
+      },
+      {
+        selector: '#btn-go-recruit',
+        title: '🎫 盟軍徵兵處（招募・軍醫・270 級通行證）',
+        desc: '消耗勳章徵召全部 19 個兵種、在軍醫診所做羅夏克墨跡心理鑑定，還能開啟「無盡通行證」試穿並解鎖二戰歷史外觀！',
+      },
+      {
+        selector: '#btn-go-barracks',
+        title: '🎖️ 老兵晉升營',
+        desc: '把主力兵種晉升至 Lv.5 王牌老兵、選擇分支專精、幫士兵裝配「身理 × 心理特質」並換上專屬典藏軍服。',
+      },
+      {
+        selector: '#btn-go-armory',
+        title: '⚙️ 軍備升級庫',
+        desc: '利用過關獲得的軍備點數，永久強化我軍碉堡血量、軍費產出效率與步兵／重裝戰力。',
+      },
+      {
+        selector: '#btn-start-endless',
+        title: '♾️ 無盡生存防線（肉鴿 × 塹壕調防）',
+        desc: '每 3 波三選一戰術空投強化、Z/X/C 切換三道塹壕縱深防守，完成任務推進 270 級通行證並衝刺全球軍銜榜！',
+      },
+      {
+        selector: '#btn-go-guide',
+        title: '📚 心理與戰術百科',
+        desc: '隨時查閱全兵種數據、倒 U 心理壓力曲線與 9 種生理 × 心理崩潰反應，掌握前線制勝關鍵！',
+      },
+    ];
+
+    if (this.el.btnHqTourSkip) {
+      this.el.btnHqTourSkip.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.endHqTour(true);
+      });
+    }
+    if (this.el.btnHqTourAlt) {
+      this.el.btnHqTourAlt.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        this.startHqFeatureTour();
+      });
+    }
+    if (this.el.btnHqTourNext) {
+      this.el.btnHqTourNext.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (this.hqTourMode === 'welcome') {
+          this.endHqTour(false);
+          this.closeMenu();
+          this.engine.startTutorial(1);
+          return;
+        }
+        if (this.hqTourMode === 'tour') {
+          this.hqTourIndex++;
+          if (this.hqTourIndex >= this.hqTourSteps.length) {
+            this.endHqTour(true);
+            this.showToast('🎖️ 司令部導覽完成！祝指揮官旗開得勝！');
+          } else {
+            this.renderHqTourStep();
+          }
+        }
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (this.hqTourMode && this.el.hqTourOverlay && !this.el.hqTourOverlay.classList.contains('hidden')) {
+        this.renderHqTourStep();
+      }
+    });
+  }
+
+  checkNewPlayerOnboarding() {
+    if (!this.el.menuModal || this.el.menuModal.classList.contains('hidden')) return;
+    if (this.isBrandNewPlayer()) {
+      this.showHQView('title');
+      this.hqTourMode = 'welcome';
+      this.renderHqTourStep();
+    } else if (this.engine.saveData && this.engine.saveData.tutorialDone && !this.engine.saveData.hqTourDone) {
+      this.showHQView('title');
+      this.startHqFeatureTour();
+    }
+  }
+
+  startHqFeatureTour() {
+    this.showHQView('title');
+    this.hqTourMode = 'tour';
+    this.hqTourIndex = 0;
+    this.renderHqTourStep();
+  }
+
+  renderHqTourStep() {
+    const overlay = this.el.hqTourOverlay;
+    const box = this.el.hqTourBox;
+    const card = this.el.hqTourCard;
+    const viewTitle = document.getElementById('view-title');
+    if (!overlay || !box || !card || !viewTitle) return;
+
+    let targetSel, stepTxt, titleTxt, descTxt, nextTxt, showAlt;
+    if (this.hqTourMode === 'welcome') {
+      targetSel = '#btn-start-tutorial';
+      stepTxt = '新兵報到 • 新手引導';
+      titleTxt = '🎖️ 歡迎來到前線司令部！';
+      descTxt =
+        '偵測到您是首次報到的新任指揮官！建議先完成「新兵實戰演練」（贈 +3 勳章），結訓後我會用放大框導覽帶您認識司令部各項核心功能！';
+      nextTxt = '🎯 立即開始新手教學';
+      showAlt = true;
+    } else {
+      const st = this.hqTourSteps[this.hqTourIndex];
+      if (!st) {
+        this.endHqTour(true);
+        return;
+      }
+      targetSel = st.selector;
+      stepTxt = `司令部功能導覽 • ${this.hqTourIndex + 1} / ${this.hqTourSteps.length}`;
+      titleTxt = st.title;
+      descTxt = st.desc;
+      nextTxt = this.hqTourIndex === this.hqTourSteps.length - 1 ? '⚔️ 完成導覽，開始出擊！' : '下一個功能 →';
+      showAlt = false;
+    }
+
+    const targetEl = document.querySelector(targetSel);
+    if (!targetEl) {
+      this.endHqTour(true);
+      return;
+    }
+
+    // Measure unzoomed target bounds cleanly, then apply smooth Zoom-In centered on target!
+    viewTitle.style.transition = 'none';
+    viewTitle.style.transform = 'none';
+    const r = targetEl.getBoundingClientRect();
+    const cx = r.left + r.width * 0.5;
+    const cy = r.top + r.height * 0.5;
+    const zoom = window.innerWidth < 680 ? 1.06 : 1.15;
+
+    // Force reflow then smoothly animate zoom-in toward the highlighted feature!
+    void viewTitle.offsetWidth;
+    viewTitle.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+    viewTitle.style.transformOrigin = `${cx}px ${cy}px`;
+    viewTitle.style.transform = `scale(${zoom})`;
+
+    const zw = r.width * zoom;
+    const zh = r.height * zoom;
+    const zx = cx - zw * 0.5;
+    const zy = cy - zh * 0.5;
+
+    overlay.classList.remove('hidden');
+    box.style.left = `${Math.max(4, zx - 6)}px`;
+    box.style.top = `${Math.max(4, zy - 6)}px`;
+    box.style.width = `${zw + 12}px`;
+    box.style.height = `${zh + 12}px`;
+
+    if (this.el.hqTourStep) this.el.hqTourStep.textContent = stepTxt;
+    if (this.el.hqTourTitle) this.el.hqTourTitle.textContent = titleTxt;
+    if (this.el.hqTourDesc) this.el.hqTourDesc.textContent = descTxt;
+    if (this.el.btnHqTourNext) this.el.btnHqTourNext.textContent = nextTxt;
+    if (this.el.btnHqTourAlt) this.el.btnHqTourAlt.classList.toggle('hidden', !showAlt);
+
+    // Position guide card neatly above or below the zoomed spotlight box
+    const cardW = Math.min(360, window.innerWidth - 24);
+    const cardH = 185;
+    let cardLeft = cx - cardW * 0.5;
+    cardLeft = Math.max(12, Math.min(window.innerWidth - cardW - 12, cardLeft));
+    let cardTop = zy + zh + 18;
+    if (cardTop + cardH > window.innerHeight - 12) {
+      cardTop = Math.max(12, zy - cardH - 18);
+    }
+    card.style.left = `${cardLeft}px`;
+    card.style.top = `${cardTop}px`;
+  }
+
+  endHqTour(markDone = true) {
+    this.hqTourMode = null;
+    if (this.el.hqTourOverlay) this.el.hqTourOverlay.classList.add('hidden');
+    const viewTitle = document.getElementById('view-title');
+    if (viewTitle) {
+      viewTitle.style.transform = '';
+      viewTitle.style.transformOrigin = '';
+    }
+    if (markDone && this.engine && this.engine.saveData) {
+      this.engine.saveData.hqTourDone = true;
+      this.engine.persistSave();
+    }
   }
 
   syncSettingsUI() {

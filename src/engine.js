@@ -107,6 +107,7 @@ class GameEngine {
       stageStars: p.stageStars || {},
       bestEndlessWave: p.bestEndlessWave || 0,
       tutorialDone: !!p.tutorialDone,
+      hqTourDone: !!p.hqTourDone,
       flagInventory:
         p.flagInventory && p.flagInventory.phys && p.flagInventory.psych
           ? { phys: Object.assign({}, p.flagInventory.phys), psych: Object.assign({}, p.flagInventory.psych) }

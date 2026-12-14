@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=pass2" />
+  <link rel="stylesheet" href="styles.css?v=tour1" />
 </head>
 <body>
   <div id="game-shell">
@@ -1006,6 +1006,7 @@
               <button id="btn-test-maxvet" class="secondary-btn">✦ 全部兵種滿階 Lv.5</button>
               <button id="btn-test-skins" class="secondary-btn">🎨 解鎖全部外觀皮膚</button>
               <button id="btn-test-battle" class="secondary-btn">💰 戰場 +5000 軍費 / 清冷卻</button>
+              <button id="btn-test-tour" class="secondary-btn">🧭 預覽新兵 Zoom-In 導覽</button>
             </div>
           </div>
         </div>
@@ -1131,6 +1132,23 @@
       </div>
     </div>
 
+    <!-- New Player & Post-Tutorial HQ Spotlight Zoom-In Tour Overlay -->
+    <div id="hq-tour-overlay" class="hq-tour-overlay hidden" role="dialog" aria-modal="true">
+      <div id="hq-tour-box" class="hq-tour-box"></div>
+      <div id="hq-tour-card" class="hq-tour-card">
+        <div class="hq-tour-top">
+          <span id="hq-tour-step" class="hq-tour-step">新兵報到 • 1 / 6</span>
+          <button id="btn-hq-tour-skip" class="hq-tour-skip">⏭️ 跳過</button>
+        </div>
+        <h3 id="hq-tour-title">歡迎來到前線司令部！</h3>
+        <p id="hq-tour-desc"></p>
+        <div class="hq-tour-actions">
+          <button id="btn-hq-tour-alt" class="secondary-btn hidden">跳過教學看導覽</button>
+          <button id="btn-hq-tour-next" class="primary-btn">下一步 →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Victory / Defeat Modal -->
     <div id="result-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card">
@@ -1156,11 +1174,11 @@
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=skin6c"></script>
   <script defer src="src/renderer.js?v=zoom1"></script>
-  <script defer src="src/engine.js?v=zoom3"></script>
+  <script defer src="src/engine.js?v=tour1"></script>
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=pass3"></script>
+  <script defer src="src/ui.js?v=tour1"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 </html>

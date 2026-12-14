@@ -2530,50 +2530,70 @@ window.WWIIStick.ENDLESS_PASS_MISSIONS = [
   { id: 'bp_waves_cleared', statKey: 'wavesCleared', icon: '🌊', title: '無盡波次歷練', desc: '無盡模式累計突破波次數', baseTarget: 5, stepTarget: 4, xp: 160 },
 ];
 
-window.WWIIStick.ENDLESS_PASS_TIERS = [
-  { level: 1, kind: 'medals', amount: 3, label: '🎖️ 戰功勳章 ×3', rarity: 'R' },
-  { level: 2, kind: 'skin', skinId: 'us_101st', label: '🦅 美軍 101 空降師', rarity: 'R' },
-  { level: 3, kind: 'trait', traitKind: 'phys', traitId: 'stamina', label: '🧬 身理：長跑選手', rarity: 'SR' },
-  { level: 4, kind: 'skin', skinId: 'fr_legion', label: '🇫🇷 自由法國外籍兵團', rarity: 'R' },
-  { level: 5, kind: 'medals', amount: 5, label: '🎖️ 戰功勳章 ×5', rarity: 'SR' },
-  { level: 6, kind: 'skin', skinId: 'usmc_trench', label: '🌴 陸戰隊清壕手', rarity: 'R' },
-  { level: 7, kind: 'points', amount: 5, label: '⚙️ 軍備點數 ×5', rarity: 'R' },
-  { level: 8, kind: 'skin', skinId: 'us_hacksaw_medic', label: '⛑️ 鋼鋸嶺醫護兵', rarity: 'R' },
-  { level: 9, kind: 'trait', traitKind: 'psych', traitId: 'unit_cohesion', label: '🧠 心理：同袍凝聚力', rarity: 'SSR' },
-  { level: 10, kind: 'skin', skinId: 'uk_bren', label: '🇬🇧 英軍布倫輕機槍手', rarity: 'SR' },
-  { level: 11, kind: 'medals', amount: 6, label: '🎖️ 戰功勳章 ×6', rarity: 'SR' },
-  { level: 12, kind: 'skin', skinId: 'ger_panzerschreck', label: '🚀 德軍鐵拳獵手', rarity: 'SR' },
-  { level: 13, kind: 'trait', traitKind: 'phys', traitId: 'eagle_eye', label: '🧬 身理：獵人出身', rarity: 'SSR' },
-  { level: 14, kind: 'skin', skinId: 'uk_desert_rat', label: '🏜️ 沙漠之鼠斥候', rarity: 'SR' },
-  { level: 15, kind: 'medals', amount: 8, label: '🎖️ 戰功勳章 ×8', rarity: 'SR' },
-  { level: 16, kind: 'skin', skinId: 'ija_knee_mortar', label: '💣 八九式擲彈筒砲手', rarity: 'SR' },
-  { level: 17, kind: 'points', amount: 8, label: '⚙️ 軍備點數 ×8', rarity: 'SR' },
-  { level: 18, kind: 'skin', skinId: 'soviet_ppsh', label: '⭐ 蘇聯波波沙近衛', rarity: 'SSR' },
-  { level: 19, kind: 'trait', traitKind: 'psych', traitId: 'desensitized', label: '🧠 心理：去敏感老兵', rarity: 'SSR' },
-  { level: 20, kind: 'skin', skinId: 'white_death', label: '❄️ 芬蘭白色死神', rarity: 'SSR' },
-  { level: 21, kind: 'medals', amount: 10, label: '🎖️ 戰功勳章 ×10', rarity: 'SSR' },
-  { level: 22, kind: 'skin', skinId: 'ger_officer', label: '🎖️ 德軍裝甲軍官', rarity: 'SSR' },
-  { level: 23, kind: 'trait', traitKind: 'phys', traitId: 'iron_body', label: '🧬 身理：鋼鐵體魄', rarity: 'SSR' },
-  { level: 24, kind: 'skin', skinId: 'obsidian_flamer', label: '🔥 黑曜石重甲噴火兵', rarity: 'SSR' },
-  { level: 25, kind: 'medals', amount: 12, label: '🎖️ 戰功勳章 ×12', rarity: 'SSR' },
-  { level: 26, kind: 'skin', skinId: 'sas_phantom', label: '🗡️ 英國 SAS 暗夜幽靈', rarity: 'SSR' },
-  { level: 27, kind: 'points', amount: 12, label: '⚙️ 軍備點數 ×12', rarity: 'SSR' },
-  { level: 28, kind: 'skin', skinId: 'scottish_piper', label: '🎺 蘇格蘭高地風笛手', rarity: 'SSR' },
-  { level: 29, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
-  { level: 30, kind: 'skin', skinId: 'ija_elite', label: '⚔️ 日軍甲種步兵（終極壓軸）', rarity: 'SSR' },
-  { level: 31, kind: 'medals', amount: 10, label: '🎖️ 戰功勳章 ×10', rarity: 'R' },
-  { level: 32, kind: 'skin', skinId: 'us_seabees', label: '🐝 美軍工兵營「海蜂隊」', rarity: 'R' },
-  { level: 33, kind: 'points', amount: 12, label: '⚙️ 軍備點數 ×12', rarity: 'SR' },
-  { level: 34, kind: 'skin', skinId: 'ger_grenadier', label: '💣 德軍突擊先鋒擲彈手', rarity: 'SR' },
-  { level: 35, kind: 'medals', amount: 15, label: '🎖️ 戰功勳章 ×15', rarity: 'SSR' },
-  { level: 36, kind: 'skin', skinId: 'soviet_ptrd', label: '💥 蘇聯紅軍「鋼鐵開罐手」PTRD', rarity: 'SSR' },
-  { level: 37, kind: 'medals', amount: 12, label: '🎖️ 戰功勳章 ×12', rarity: 'R' },
-  { level: 38, kind: 'skin', skinId: 'us_windtalker', label: '📻 太平洋「納瓦霍密碼員」', rarity: 'R' },
-  { level: 39, kind: 'points', amount: 14, label: '⚙️ 軍備點數 ×14', rarity: 'SR' },
-  { level: 40, kind: 'skin', skinId: 'us_fury_sherman', label: '🛡️ 美軍「怒火」謝爾曼戰車', rarity: 'SR' },
-  { level: 41, kind: 'medals', amount: 18, label: '🎖️ 戰功勳章 ×18', rarity: 'SSR' },
-  { level: 42, kind: 'skin', skinId: 'ger_tiger_007', label: '🐯 德軍「虎式王牌 007」重戰車', rarity: 'SSR' },
-];
+window.WWIIStick.ENDLESS_PASS_TIERS = (() => {
+  // Exact Skin Placement Schedule:
+  // 1) Common R skins: every 5 levels (Lv. 5, 10, 15, 20, 25, 30)
+  // 2) Rare SR skins:  every 10 levels (Lv. 40, 50, 60, 70, 80, 90)
+  // 3) Collector SSR:  every 20 levels (Lv. 110, 130, 150, 170, 190, 210, 230, 250, 270)
+  const skinSchedule = {
+    5: { skinId: 'us_101st', label: '🦅 美軍 101 空降師「嘯鷹」', rarity: 'R' },
+    10: { skinId: 'fr_legion', label: '🇫🇷 自由法國外籍兵團', rarity: 'R' },
+    15: { skinId: 'usmc_trench', label: '🌴 陸戰隊清壕手', rarity: 'R' },
+    20: { skinId: 'us_hacksaw_medic', label: '⛑️ 鋼鋸嶺醫護兵', rarity: 'R' },
+    25: { skinId: 'us_seabees', label: '🐝 美軍工兵營「海蜂隊」', rarity: 'R' },
+    30: { skinId: 'us_windtalker', label: '📻 太平洋「納瓦霍密碼員」', rarity: 'R' },
+    40: { skinId: 'uk_bren', label: '🇬🇧 英軍布倫輕機槍手', rarity: 'SR' },
+    50: { skinId: 'ger_panzerschreck', label: '🚀 德軍反裝甲獵手「鐵拳小組」', rarity: 'SR' },
+    60: { skinId: 'uk_desert_rat', label: '🏜️ 英軍北非「沙漠之鼠」', rarity: 'SR' },
+    70: { skinId: 'ija_knee_mortar', label: '💣 八九式擲彈筒砲手', rarity: 'SR' },
+    80: { skinId: 'ger_grenadier', label: '💣 德軍「突擊先鋒」擲彈手', rarity: 'SR' },
+    90: { skinId: 'us_fury_sherman', label: '🛡️ 美軍「怒火」謝爾曼戰車', rarity: 'SR' },
+    110: { skinId: 'soviet_ppsh', label: '⭐ 蘇聯紅軍近衛波波沙', rarity: 'SSR' },
+    130: { skinId: 'white_death', label: '❄️ 芬蘭白色死神', rarity: 'SSR' },
+    150: { skinId: 'ger_officer', label: '🎖️ 德軍裝甲榴彈兵長官', rarity: 'SSR' },
+    170: { skinId: 'obsidian_flamer', label: '🔥 黑曜石重甲噴火兵', rarity: 'SSR' },
+    190: { skinId: 'sas_phantom', label: '🗡️ 英國 SAS 暗夜幽靈', rarity: 'SSR' },
+    210: { skinId: 'scottish_piper', label: '🎶 蘇格蘭高地風笛手', rarity: 'SSR' },
+    230: { skinId: 'soviet_ptrd', label: '💥 蘇聯紅軍「鋼鐵開罐手」PTRD', rarity: 'SSR' },
+    250: { skinId: 'ija_elite', label: '⚔️ 日軍甲種步兵', rarity: 'SSR' },
+    270: { skinId: 'ger_tiger_007', label: '🐯 德軍「虎式王牌 007」（終極壓軸）', rarity: 'SSR' },
+  };
+
+  const traitPool = [
+    { traitKind: 'phys', traitId: 'stamina', label: '🧬 身理：長跑選手', rarity: 'SR' },
+    { traitKind: 'psych', traitId: 'unit_cohesion', label: '🧠 心理：同袍凝聚力', rarity: 'SSR' },
+    { traitKind: 'phys', traitId: 'eagle_eye', label: '🧬 身理：獵人出身', rarity: 'SSR' },
+    { traitKind: 'psych', traitId: 'desensitized', label: '🧠 心理：去敏感老兵', rarity: 'SSR' },
+    { traitKind: 'phys', traitId: 'iron_body', label: '🧬 身理：礦工體格', rarity: 'SSR' },
+    { traitKind: 'psych', traitId: 'altruism', label: '🧠 心理：戰地利他', rarity: 'SSR' },
+    { traitKind: 'phys', traitId: 'strong_lungs', label: '🧬 身理：強健心肺', rarity: 'SR' },
+    { traitKind: 'psych', traitId: 'berserk', label: '🧠 心理：狂暴解離', rarity: 'SSR' },
+    { traitKind: 'phys', traitId: 'pain_numb', label: '🧬 身理：痛覺遲鈍', rarity: 'SSR' },
+    { traitKind: 'phys', traitId: 'brawny', label: '🧬 身理：重工體格', rarity: 'SR' },
+  ];
+
+  const tiers = [];
+  let traitIdx = 0;
+  for (let lvl = 1; lvl <= 270; lvl++) {
+    if (skinSchedule[lvl]) {
+      const s = skinSchedule[lvl];
+      tiers.push({ level: lvl, kind: 'skin', skinId: s.skinId, label: s.label, rarity: s.rarity });
+    } else if (lvl % 15 === 0 || lvl === 3 || lvl === 12) {
+      const tr = traitPool[traitIdx % traitPool.length];
+      traitIdx++;
+      tiers.push({ level: lvl, kind: 'trait', traitKind: tr.traitKind, traitId: tr.traitId, label: tr.label, rarity: tr.rarity });
+    } else if (lvl % 2 === 1) {
+      const amt = lvl <= 30 ? 3 : lvl <= 90 ? 5 : 8;
+      const r = lvl <= 30 ? 'R' : lvl <= 90 ? 'SR' : 'SSR';
+      tiers.push({ level: lvl, kind: 'medals', amount: amt, label: `🎖️ 戰功勳章 ×${amt}`, rarity: r });
+    } else {
+      const amt = lvl <= 30 ? 4 : lvl <= 90 ? 7 : 10;
+      const r = lvl <= 30 ? 'R' : lvl <= 90 ? 'SR' : 'SSR';
+      tiers.push({ level: lvl, kind: 'points', amount: amt, label: `⚙️ 軍備點數 ×${amt}`, rarity: r });
+    }
+  }
+  return tiers;
+})();
 
 window.WWIIStick.SKIN_GACHA_CONFIG = {
   singleCost: 3,

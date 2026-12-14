@@ -4008,28 +4008,35 @@ class GameUI {
       }
     }
 
-    // 6. Sticky Right Milestone Column (Next upcoming SSR skin or Lv.30 Grand Prize)
+    // 6. Sticky Right Milestone Column (Next upcoming Skin milestone: R -> SR -> SSR!)
     if (this.el.bpMilestoneCol) {
       const tiers = window.WWIIStick.ENDLESS_PASS_TIERS || [];
       const nextMilestone =
-        tiers.find((t) => t.kind === 'skin' && t.rarity === 'SSR' && t.level > info.level) ||
+        tiers.find((t) => t.kind === 'skin' && t.level > info.level) ||
         tiers[tiers.length - 1];
       if (nextMilestone) {
         const msSkin = (window.WWIIStick.UNIT_SKINS || {})[nextMilestone.skinId];
+        const rTag = nextMilestone.rarity === 'SSR' ? '★ SSR 珍藏' : nextMilestone.rarity === 'SR' ? '★ SR 稀有' : '★ R 常規';
         this.el.bpMilestoneCol.innerHTML = `
-          <span class="bp-ms-kicker">★ 里程碑大獎</span>
+          <span class="bp-ms-kicker">${rTag}</span>
           <div class="bp-ms-card">
             <span>${msSkin ? msSkin.icon : '⚔️'}</span>
             <strong>${msSkin ? msSkin.name : nextMilestone.label}</strong>
           </div>
           <div class="bp-ms-lvl">${nextMilestone.level}</div>
-          <span style="font-size:10px;font-weight:900;color:#334155;">點擊左側試穿</span>
+          <span style="font-size:10px;font-weight:900;color:#334155;">點擊試穿＆跳轉</span>
         `;
         this.el.bpMilestoneCol.onclick = () => {
           if (nextMilestone.skinId) {
             this.bpPreviewSkinId = nextMilestone.skinId;
             this.engine.sound.playClick();
             this.renderSkinRecruitCenter();
+            if (this.el.bpTrackScroll) {
+              this.el.bpTrackScroll.scrollTo({
+                left: Math.max(0, (nextMilestone.level - 2) * 126),
+                behavior: 'smooth',
+              });
+            }
           }
         };
       }

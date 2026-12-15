@@ -2341,7 +2341,7 @@ class GameUI {
         `<rect x="18" y="${bandTop}" width="1424" height="242" rx="14" fill="${b.color}" fill-opacity="0.032" stroke="${b.color}" stroke-opacity="0.12" stroke-width="1" />`
       );
       svgParts.push(
-        `<text x="34" y="${bandTop + 22}" fill="${b.color}" fill-opacity="0.58" font-size="12" font-weight="800" letter-spacing="1.2">${b.icon} ${b.name}</text>`
+        `<text x="34" y="${bandTop + 22}" fill="${b.color}" fill-opacity="0.62" font-size="12" font-weight="800" letter-spacing="1.8">${b.name}</text>`
       );
     });
 
@@ -2413,8 +2413,10 @@ class GameUI {
       btn.style.setProperty('--node-col', bCol);
       btn.dataset.techId = n.id;
 
+      const iconColor = st.excludedBy ? '#f87171' : st.maxed ? '#facc15' : st.lvl > 0 ? bCol : '#e2e8f0';
+      const svgIcon = window.WWIIStick.techIcon ? window.WWIIStick.techIcon(n.id, n.isCapstone ? 29 : 24) : '';
       btn.innerHTML = `
-        <div class="tech-node-orb">
+        <div class="tech-node-orb" style="color:${iconColor};">
           <svg class="tech-node-ring" viewBox="0 0 ${(r + 4) * 2} ${(r + 4) * 2}">
             <circle cx="${r + 4}" cy="${r + 4}" r="${r}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3" />
             ${
@@ -2423,7 +2425,7 @@ class GameUI {
                 : ''
             }
           </svg>
-          <span class="tech-node-icon">${n.icon}</span>
+          <span class="tech-node-icon">${svgIcon}</span>
         </div>
         <span class="tech-node-name">${n.name}</span>
       `;
@@ -2464,16 +2466,22 @@ class GameUI {
     const costNoteEl = document.getElementById('tech-ins-cost-note');
     const btnResearch = document.getElementById('btn-tech-research');
 
+    const ic = (name, sz = 14) => (window.WWIIStick.icon ? window.WWIIStick.icon(name, sz) : '');
     if (branchEl && branch) {
-      branchEl.textContent = `${branch.icon} ${branch.name}`;
+      const bIco = window.WWIIStick.branchIcon ? window.WWIIStick.branchIcon(branch.id, 14) : '';
+      branchEl.innerHTML = `${bIco} ${branch.name}`;
       branchEl.style.borderColor = branch.color;
       branchEl.style.color = branch.color;
     }
     if (tierEl) tierEl.textContent = tierLabels[node.tier] || `T${node.tier}`;
     if (orbEl && branch) {
-      orbEl.style.borderColor = st.excludedBy ? '#ef4444' : st.maxed ? '#facc15' : branch.color;
+      const col = st.excludedBy ? '#ef4444' : st.maxed ? '#facc15' : branch.color;
+      orbEl.style.borderColor = col;
+      orbEl.style.color = col;
     }
-    if (iconEl) iconEl.textContent = node.icon;
+    if (iconEl) {
+      iconEl.innerHTML = window.WWIIStick.techIcon ? window.WWIIStick.techIcon(node.id, 30) : '';
+    }
     if (nameEl) nameEl.textContent = node.name;
     if (lvlEl) lvlEl.textContent = `Lv. ${st.lvl} / ${st.maxLevel}`;
     if (pipsEl) {
@@ -2489,7 +2497,7 @@ class GameUI {
     if (reqEl) {
       const pills = [];
       if ((!node.requires || node.requires.length === 0) && (!node.requiresAny || node.requiresAny.length === 0)) {
-        pills.push('<div class="tech-req-pill is-ok">✓ 初始基礎科技（無前置需求）</div>');
+        pills.push(`<div class="tech-req-pill is-ok">${ic('check', 13)} 初始基礎科技（無前置需求）</div>`);
       }
       if (node.requires && node.requires.length > 0) {
         for (const r of node.requires) {
@@ -2497,7 +2505,7 @@ class GameUI {
           const cur = this.engine.getTechLevel(r.id);
           const ok = cur >= r.level;
           pills.push(
-            `<div class="tech-req-pill ${ok ? 'is-ok' : 'is-miss'}">${ok ? '✓' : '🔒'} 需前置：${rn ? rn.name : r.id} Lv.${r.level}（目前 Lv.${cur}）</div>`
+            `<div class="tech-req-pill ${ok ? 'is-ok' : 'is-miss'}">${ic(ok ? 'check' : 'lock', 13)} 需前置：${rn ? rn.name : r.id} Lv.${r.level}（目前 Lv.${cur}）</div>`
           );
         }
       }
@@ -2510,18 +2518,18 @@ class GameUI {
           })
           .join(' 或 ');
         pills.push(
-          `<div class="tech-req-pill ${anyOk ? 'is-ok' : 'is-miss'}">${anyOk ? '✓' : '🔒'} 任一前置：${names}</div>`
+          `<div class="tech-req-pill ${anyOk ? 'is-ok' : 'is-miss'}">${ic(anyOk ? 'check' : 'lock', 13)} 任一前置：${names}</div>`
         );
       }
       if (node.exclusiveWith) {
         const exNode = this.engine.getTechNode(node.exclusiveWith);
         if (st.excludedBy) {
           pills.push(
-            `<div class="tech-req-pill is-excl">⛔ 已選擇對立學說「${exNode ? exNode.name : node.exclusiveWith}」，若要改選請先免費洗點</div>`
+            `<div class="tech-req-pill is-excl">${ic('ban', 13)} 已選擇對立學說「${exNode ? exNode.name : node.exclusiveWith}」，若要改選請先免費洗點</div>`
           );
         } else {
           pills.push(
-            `<div class="tech-req-pill is-excl">⚡ 與「${exNode ? exNode.name : node.exclusiveWith}」互斥（二選一）</div>`
+            `<div class="tech-req-pill is-excl">${ic('zap', 13)} 與「${exNode ? exNode.name : node.exclusiveWith}」互斥（二選一）</div>`
           );
         }
       }
@@ -2533,23 +2541,26 @@ class GameUI {
       const points = (this.engine.saveData && this.engine.saveData.upgradePoints) || 0;
       if (st.excludedBy) {
         costNoteEl.innerHTML = '此學說已被對立分支鎖定（可點左下角免費洗點重配）';
-        btnResearch.textContent = '⛔ 已選擇對立學說';
+        btnResearch.innerHTML = `${ic('ban', 15)} 已選擇對立學說`;
         btnResearch.disabled = true;
       } else if (st.maxed) {
         costNoteEl.innerHTML = '此科技已達最高等級，效果已全面生效！';
-        btnResearch.textContent = '✓ 已研發滿級';
+        btnResearch.innerHTML = `${ic('check', 15)} 已研發滿級`;
         btnResearch.disabled = true;
       } else if (!st.prereqMet) {
         costNoteEl.innerHTML = `下級研發消耗：<strong>${st.cost}</strong> 軍備點`;
-        btnResearch.textContent = '🔒 尚未達成前置科技';
+        btnResearch.innerHTML = `${ic('lock', 15)} 尚未達成前置科技`;
         btnResearch.disabled = true;
       } else if (points < st.cost) {
         costNoteEl.innerHTML = `需要 <strong>${st.cost}</strong> 軍備點（目前持有 ${points} 點）`;
-        btnResearch.textContent = `🔒 軍備點不足（需 ${st.cost} 點）`;
+        btnResearch.innerHTML = `${ic('lock', 15)} 軍備點不足（需 ${st.cost} 點）`;
         btnResearch.disabled = true;
       } else {
         costNoteEl.innerHTML = `研發消耗：<strong>${st.cost}</strong> 軍備點（研發後剩餘 ${points - st.cost} 點）`;
-        btnResearch.textContent = st.lvl === 0 ? `⚙️ 研發此科技（-${st.cost} 點）` : `⬆️ 升級至 Lv.${st.lvl + 1}（-${st.cost} 點）`;
+        btnResearch.innerHTML =
+          st.lvl === 0
+            ? `${ic('gear', 15)} 研發此科技（-${st.cost} 點）`
+            : `${ic('arrow_up', 15)} 升級至 Lv.${st.lvl + 1}（-${st.cost} 點）`;
         btnResearch.disabled = false;
       }
     }
@@ -4999,14 +5010,15 @@ class GameUI {
       if (promoBox) {
         if (heroCandidate) {
           promoBox.classList.remove('hidden');
+          const ic = (name, sz = 14) => (window.WWIIStick.icon ? window.WWIIStick.icon(name, sz) : '');
           promoBox.innerHTML = `
-            <div style="font-size:13px;font-weight:800;color:#fde047;">🎖️ 戰場英雄授勳提拔（規則 I）</div>
+            <div style="font-size:13px;font-weight:800;color:#fde047;">${ic('medal', 14)} 戰場英雄授勳提拔（規則 I）</div>
             <div style="font-size:12px;color:#e2e8f0;">
               一名 <strong>${heroCandidate.unitName}</strong> 在本戰存活${heroCandidate.kills > 0 ? `並親手擊倒 <strong>${heroCandidate.kills}</strong> 名敵軍` : ''}！是否將他正式編入「具名老兵小隊」？
             </div>
             <div class="result-hero-promo-row">
               <input type="text" id="input-hero-name" maxlength="18" value="${heroCandidate.suggestedName}" placeholder="輸入老兵姓名" />
-              <button type="button" id="btn-induct-hero" class="primary-btn" style="padding:7px 14px;font-size:12.5px;">🪪 授勳編入名冊</button>
+              <button type="button" id="btn-induct-hero" class="primary-btn" style="padding:7px 14px;font-size:12.5px;">${ic('id_card', 14)} 授勳編入名冊</button>
             </div>
           `;
           const btnInduct = promoBox.querySelector('#btn-induct-hero');
@@ -5677,16 +5689,19 @@ class GameUI {
           const resting = (v.restBattlesLeft || 0) > 0;
           const trauma = Math.max(0, Math.min(100, v.trauma || 0));
           const traumaCol = trauma >= 65 ? '#f87171' : trauma >= 35 ? '#fbbf24' : '#4ade80';
+          const ic = (name, sz = 13) => (window.WWIIStick.icon ? window.WWIIStick.icon(name, sz) : '');
+          const perkIcoMap = { iron_nerves: 'snowflake', tank_hunter: 'explosion', veteran_aura: 'shield', deadeye_vet: 'target', lucky_survivor: 'clover' };
+          const ptsdIcoMap = { shell_allergy: 'alert', survivor_guilt: 'wind', battle_insomnia: 'eye', trigger_shy: 'ban' };
           const perkHtml = (v.perks || [])
             .map((id) => {
               const p = perksMap[id];
-              return p ? `<span class="nv-badge is-perk" title="${p.desc}">${p.icon} ${p.name}</span>` : '';
+              return p ? `<span class="nv-badge is-perk" title="${p.desc}">${ic(perkIcoMap[id] || 'sparkles', 12)} ${p.name}</span>` : '';
             })
             .join('');
           const ptsdHtml = (v.ptsd || [])
             .map((id) => {
               const q = ptsdMap[id];
-              return q ? `<span class="nv-badge is-ptsd" title="${q.desc}">${q.icon} ${q.name}</span>` : '';
+              return q ? `<span class="nv-badge is-ptsd" title="${q.desc}">${ic(ptsdIcoMap[id] || 'alert', 12)} ${q.name}</span>` : '';
             })
             .join('');
           const diaryHtml = (v.diary || [])
@@ -5704,7 +5719,7 @@ class GameUI {
                 <div class="nv-sub">兵種：${uDef.name} • 服役 ${v.battles || 1} 場 • 擊殺 ${v.kills || 0} • 經驗 +${expPct}%</div>
               </div>
               <span class="nv-status-pill ${resting ? 'is-rest' : 'is-ready'}">${
-            resting ? `🏥 休養中 (${v.restBattlesLeft}場)` : '⚔️ 待命出陣'
+            resting ? `${ic('hospital', 12)} 休養中 (${v.restBattlesLeft}場)` : `${ic('swords', 12)} 待命出陣`
           }</span>
             </div>
             <div class="nv-trauma-row">
@@ -5718,8 +5733,8 @@ class GameUI {
             </div>
             <ul class="nv-diary-list">${diaryHtml || '<li>等待下一場戰役記錄...</li>'}</ul>
             <div class="nv-actions">
-              <button type="button" class="primary-btn btn-nv-treat" ${(save.medals || 0) < 1 ? 'disabled' : ''}>🩺 PIES 輔導 (🎖️1)</button>
-              <button type="button" class="secondary-btn btn-nv-rename">✏️ 改名</button>
+              <button type="button" class="primary-btn btn-nv-treat" ${(save.medals || 0) < 1 ? 'disabled' : ''}>${ic('stethoscope', 13)} PIES 輔導 (1 勳章)</button>
+              <button type="button" class="secondary-btn btn-nv-rename">${ic('edit', 13)} 改名</button>
               <button type="button" class="secondary-btn btn-nv-dismiss" style="flex:0.55;color:#fca5a5;">退役</button>
             </div>
           `;
@@ -5753,8 +5768,9 @@ class GameUI {
 
     const memPane = document.getElementById('squad-pane-memorial');
     if (memPane) {
+      const tombIco = window.WWIIStick.icon ? window.WWIIStick.icon('tombstone', 15) : '';
       if (!memorialList.length) {
-        memPane.innerHTML = `<div class="memorial-plaque" style="grid-column:1 / -1;text-align:center;padding:28px;color:#94a3b8;">🕯️ 陣亡將士紀念碑目前空白——願所有前線弟兄平安歸來。</div>`;
+        memPane.innerHTML = `<div class="memorial-plaque" style="grid-column:1 / -1;text-align:center;padding:28px;color:#94a3b8;">${tombIco} 陣亡將士紀念碑目前空白——願所有前線弟兄平安歸來。</div>`;
       } else {
         memPane.innerHTML = memorialList
           .map((m) => {
@@ -5762,7 +5778,7 @@ class GameUI {
             const lastLog = (m.diary && m.diary[0]) || '';
             return `
               <article class="memorial-plaque">
-                <h3>🕯️ ${m.rankTitle || '老兵'} ${m.name}「${m.callsign || ''}」</h3>
+                <h3>${tombIco} ${m.rankTitle || '老兵'} ${m.name}「${m.callsign || ''}」</h3>
                 <div class="nv-sub">${uDef.name} • 曾服役 ${m.battles || 1} 場 • 累計擊殺 ${m.kills || 0} 敵 • 陣亡於 ${m.fallenStage || '前線'}</div>
                 <p class="memorial-epitaph">${m.epitaph || '「他為戰友守住了最後一寸防線。」'}</p>
                 ${lastLog ? `<div style="font-size:11.5px;color:#94a3b8;">${lastLog}</div>` : ''}

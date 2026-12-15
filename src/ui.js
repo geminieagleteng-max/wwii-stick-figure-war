@@ -299,6 +299,7 @@ class GameUI {
       warAtmosSub: document.getElementById('war-atmos-sub'),
       warCenterSector: document.getElementById('war-center-sector'),
       warCommanderRank: document.getElementById('war-commander-rank'),
+      btnWarResetZoom: document.getElementById('btn-war-reset-zoom'),
     };
 
     this.unitBtnRefs = {};
@@ -1187,6 +1188,15 @@ class GameUI {
         this.engine.setDifficulty(e.target.value);
         this.engine.sound.playClick();
         this.renderCampaignAndUpgrades();
+      });
+    }
+    if (this.el.btnWarResetZoom) {
+      this.el.btnWarResetZoom.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (this.menuBg && typeof this.menuBg.resetZoom === 'function') {
+          this.menuBg.resetZoom();
+        }
+        this.el.btnWarResetZoom.classList.add('hidden');
       });
     }
     document.querySelectorAll('[data-nav]').forEach((btn) => {
@@ -5985,8 +5995,12 @@ class GameUI {
       `;
       card.addEventListener('click', () => {
         this.engine.sound.playClick();
+        if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+          this.menuBg.setFocusedCampaign(lvl.id, true);
+          if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+        }
         if (!unlocked) {
-          this.showToast(`第 ${lvl.id} 戰役尚未解鎖，請先完成前置戰役！`);
+          this.showToast(`偵察中：第 ${lvl.id} 戰役尚未解鎖，請先完成前置戰役！`);
           return;
         }
         this.selectedLevelId = lvl.id;
@@ -6055,8 +6069,12 @@ class GameUI {
       node.innerHTML = `<span>${lvl.id}</span>`;
       node.addEventListener('click', () => {
         this.engine.sound.playClick();
+        if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+          this.menuBg.setFocusedCampaign(lvl.id, true);
+          if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+        }
         if (!unlocked) {
-          this.showToast(`第 ${lvl.id} 戰役尚未解鎖`);
+          this.showToast(`偵察中：第 ${lvl.id} 戰役尚未解鎖`);
           return;
         }
         this.selectedLevelId = lvl.id;

@@ -17,6 +17,16 @@ class MenuBackdrop {
     this.lastTs = 0;
     this.focusedCampaignId = 1;
 
+    // Smooth War Room Camera (pan & zoom in world-screen space)
+    this.camZoom = 1.0;
+    this.targetZoom = 1.0;
+    this.camLon = 14.0;
+    this.camLat = 47.0;
+    this.targetLon = 14.0;
+    this.targetLat = 47.0;
+    this._camInited = false;
+    this._cacheScale = 2;
+
     // Offscreen static map cache (rebuilt only on resize)
     this._cacheCanvas = document.createElement('canvas');
     this._cacheCtx = this._cacheCanvas.getContext('2d');
@@ -178,8 +188,26 @@ class MenuBackdrop {
     }));
   }
 
-  setFocusedCampaign(levelId) {
+  setFocusedCampaign(levelId, zoomIn = false) {
     this.focusedCampaignId = Number(levelId) || 1;
+    const node = this.nodes.find((n) => n.id === this.focusedCampaignId);
+    if (node) {
+      this.targetLon = node.lon;
+      this.targetLat = node.lat;
+      if (zoomIn) {
+        this.targetZoom = 2.25;
+      }
+    }
+  }
+
+  resetZoom() {
+    this.targetLon = 14.0;
+    this.targetLat = 47.0;
+    this.targetZoom = 1.0;
+  }
+
+  isZoomedIn() {
+    return this.targetZoom > 1.15;
   }
 
   /**
@@ -225,8 +253,9 @@ class MenuBackdrop {
     if (!this.canvas) return;
     this.canvas.width = window.innerWidth;
     this.canvas.height = window.innerHeight;
-    this._cacheCanvas.width = this.canvas.width;
-    this._cacheCanvas.height = this.canvas.height;
+    const s = this._cacheScale || 2;
+    this._cacheCanvas.width = Math.max(1, Math.floor(this.canvas.width * s));
+    this._cacheCanvas.height = Math.max(1, Math.floor(this.canvas.height * s));
     this._cacheDirty = true;
   }
 
@@ -236,9 +265,12 @@ class MenuBackdrop {
    */
   rebuildMapCache() {
     const ctx = this._cacheCtx;
-    const w = this._cacheCanvas.width;
-    const h = this._cacheCanvas.height;
+    const s = this._cacheScale || 2;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
     if (!w || !h) return;
+    ctx.save();
+    ctx.setTransform(s, 0, 0, s, 0, 0);
 
     // 1. Deep Maritime Slate-Umber Ocean Base
     const sea = ctx.createRadialGradient(w * 0.48, h * 0.48, Math.min(w, h) * 0.08, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
@@ -399,6 +431,7 @@ class MenuBackdrop {
     // 9. Vintage Military Compass Rose (Atlantic / Bay of Biscay)
     this.drawCompassRose(ctx, ...this.project(-7.2, 46.8, w, h), 24);
 
+    ctx.restore();
     this._cacheDirty = false;
   }
 
@@ -453,8 +486,41 @@ class MenuBackdrop {
       this.rebuildMapCache();
     }
 
-    // 1. Blit pre-rendered detailed European theater chart
-    ctx.drawImage(this._cacheCanvas, 0, 0);
+    // Smooth camera pan & zoom interpolation
+    const dt = 0.016;
+    const ease = 1 - Math.exp(-5.2 * dt);
+    if (!this._camInited) {
+      this.camLon = this.targetLon;
+      this.camLat = this.targetLat;
+      this.camZoom = this.targetZoom;
+      this._camInited = true;
+    } else {
+      this.camLon += (this.targetLon - this.camLon) * ease;
+      this.camLat += (this.targetLat - this.camLat) * ease;
+      this.camZoom += (this.targetZoom - this.camZoom) * ease;
+    }
+
+    // Fill outer margin background so panning near map edges stays seamless dark ocean
+    ctx.fillStyle = '#090b0c';
+    ctx.fillRect(0, 0, w, h);
+
+    // Compute center of the open War Room viewport (between Left 280px & Right 360px panels)
+    const viewCx = w > 900 ? (280 + (w - 360)) * 0.5 : w * 0.5;
+    const viewCy = h * 0.5;
+    const [focusX, focusY] = this.project(this.camLon, this.camLat, w, h);
+    const blend = Math.max(0, Math.min(1, (this.camZoom - 1) / 0.8));
+    const pivotX = w * 0.5 * (1 - blend) + focusX * blend;
+    const pivotY = h * 0.5 * (1 - blend) + focusY * blend;
+    const destX = w * 0.5 * (1 - blend) + viewCx * blend;
+    const destY = h * 0.5 * (1 - blend) + viewCy * blend;
+
+    ctx.save();
+    ctx.translate(destX, destY);
+    ctx.scale(this.camZoom, this.camZoom);
+    ctx.translate(-pivotX, -pivotY);
+
+    // 1. Blit pre-rendered 2x sharp European theater chart
+    ctx.drawImage(this._cacheCanvas, 0, 0, w, h);
 
     // 2. Animated Offensive Arrows
     this.drawOffensiveArrows(ctx, w, h, t);
@@ -465,11 +531,13 @@ class MenuBackdrop {
     // 4. Pulsing Strategic Stronghold Nodes & Focused Target Reticle
     this.drawStrategicNodes(ctx, w, h, t);
 
-    // 5. Radar Sweep & Floating Dust
+    ctx.restore();
+
+    // 5. Screen-space Radar Sweep & Floating Dust
     this.drawRadarAndDust(ctx, w, h, t);
 
     // 6. Edge Vignette
-    const vig = ctx.createRadialGradient(w * 0.48, h * 0.48, w * 0.22, w * 0.5, h * 0.5, w * 0.78);
+    const vig = ctx.createRadialGradient(viewCx, viewCy, w * 0.18, viewCx, viewCy, w * 0.76);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, 'rgba(6, 7, 8, 0.72)');
     ctx.fillStyle = vig;
@@ -554,7 +622,8 @@ class MenuBackdrop {
 
   drawStrategicNodes(ctx, w, h, t) {
     ctx.save();
-    ctx.font = '700 9px monospace';
+    const inv = 1 / Math.max(1, Math.pow(this.camZoom, 0.72));
+    ctx.font = `700 ${(9.5 * inv).toFixed(1)}px monospace`;
     for (const n of this.nodes) {
       const [nx, ny] = this.project(n.lon, n.lat, w, h);
       const isFocused = n.id === this.focusedCampaignId;
@@ -570,24 +639,24 @@ class MenuBackdrop {
 
       // Pulsing outer ring
       ctx.strokeStyle = dotColor;
-      ctx.globalAlpha = isFocused ? 0.9 : 0.25 + pulse * 0.25;
-      ctx.lineWidth = isFocused ? 1.6 : 1;
+      ctx.globalAlpha = isFocused ? 0.92 : 0.26 + pulse * 0.25;
+      ctx.lineWidth = (isFocused ? 1.6 : 1) * inv;
       ctx.beginPath();
-      ctx.arc(nx, ny, (isFocused ? 11 : 4.5) + pulse * (isFocused ? 8 : 4.5), 0, Math.PI * 2);
+      ctx.arc(nx, ny, ((isFocused ? 12 : 4.5) + pulse * (isFocused ? 8 : 4.5)) * inv, 0, Math.PI * 2);
       ctx.stroke();
 
       // Focused target crosshair
       if (isFocused) {
-        ctx.globalAlpha = 0.95;
+        ctx.globalAlpha = 0.96;
         ctx.beginPath();
-        ctx.moveTo(nx - 18, ny);
-        ctx.lineTo(nx - 9, ny);
-        ctx.moveTo(nx + 9, ny);
-        ctx.lineTo(nx + 18, ny);
-        ctx.moveTo(nx, ny - 18);
-        ctx.lineTo(nx, ny - 9);
-        ctx.moveTo(nx, ny + 9);
-        ctx.lineTo(nx, ny + 18);
+        ctx.moveTo(nx - 19 * inv, ny);
+        ctx.lineTo(nx - 9 * inv, ny);
+        ctx.moveTo(nx + 9 * inv, ny);
+        ctx.lineTo(nx + 19 * inv, ny);
+        ctx.moveTo(nx, ny - 19 * inv);
+        ctx.lineTo(nx, ny - 9 * inv);
+        ctx.moveTo(nx, ny + 9 * inv);
+        ctx.lineTo(nx, ny + 19 * inv);
         ctx.stroke();
       }
 
@@ -595,14 +664,14 @@ class MenuBackdrop {
       ctx.globalAlpha = isFocused ? 1 : 0.82;
       ctx.fillStyle = dotColor;
       ctx.beginPath();
-      ctx.arc(nx, ny, isFocused ? 4.2 : 2.6, 0, Math.PI * 2);
+      ctx.arc(nx, ny, (isFocused ? 4.2 : 2.6) * inv, 0, Math.PI * 2);
       ctx.fill();
 
       // Readable callout label
-      if (isFocused || n.id <= 5 || n.id === 7 || n.id === 8 || n.id === 12 || n.id === 14) {
-        ctx.globalAlpha = isFocused ? 1 : 0.58;
+      if (isFocused || this.camZoom > 1.35 || n.id <= 5 || n.id === 7 || n.id === 8 || n.id === 12 || n.id === 14) {
+        ctx.globalAlpha = isFocused ? 1 : 0.65;
         ctx.fillStyle = isFocused ? '#fef08a' : '#dfd9c7';
-        ctx.fillText(n.name, nx + 8, ny + 3);
+        ctx.fillText(n.name, nx + 8 * inv, ny + 3 * inv);
       }
     }
     ctx.restore();

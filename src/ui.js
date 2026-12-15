@@ -5939,6 +5939,12 @@ class GameUI {
       'EL ALAMEIN', 'STALINGRAD', 'WARSAW', 'MARKET GARDEN', 'QUARANTINE',
       'IWO JIMA', 'LONDON BLITZ', 'KURSK', 'MONTE CASSINO', 'DUNKIRK',
     ];
+    const locations = [
+      '法國・奧馬哈灘頭', '法國・卡昂古城', '比利時・巴斯托涅雪林', '德國・雷馬根鐵橋', '德國・柏林國會大廈',
+      '埃及・阿拉曼沙丘', '蘇聯・史達林格勒', '波蘭・華沙舊城區', '荷蘭・阿納姆大橋', '中歐・隔離戰壕區',
+      '太平洋・硫磺島摺鉢山', '英國・倫敦泰晤士河', '蘇聯・庫爾斯克草原', '義大利・蒙特卡西諾', '法國・敦克爾克海灘',
+    ];
+    const getCampaignImg = (id) => `assets/campaigns/ch${String(id).padStart(2, '0')}.jpg`;
 
     const sel = levels.find((l) => l.id === this.selectedLevelId) || levels[0];
     if (!sel) return;
@@ -5965,7 +5971,7 @@ class GameUI {
       this.el.warChaptersProgress.textContent = `${String(unlockedCount).padStart(2, '0')} / ${levels.length}`;
     }
 
-    // 1. Render Left Panel Chapter List
+    // 1. Render Left Panel Chapter List (Archival Realistic Photo Banner Cards)
     this.el.warChapterList.innerHTML = '';
     levels.forEach((lvl, idx) => {
       const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
@@ -5975,22 +5981,28 @@ class GameUI {
         campStars += (save.stageStars && save.stageStars[`${lvl.id}-${sub}`]) || 0;
       }
       const cleanName = lvl.name.replace(/^第.+關：/, '');
-      const unitPreview = (lvl.allowedUnits || [])
-        .slice(0, 3)
-        .map((uid) => (window.WWIIStick.UNIT_TYPES[uid] ? window.WWIIStick.UNIT_TYPES[uid].name : uid))
-        .join('・');
+      const imgUrl = getCampaignImg(lvl.id);
+      const badgeHtml = !unlocked
+        ? `<span class="war-ch-badge">${window.WWIIStick.icon('lock', 11)}</span>`
+        : lvl.id === 1 && campStars === 0
+        ? '<span class="war-ch-badge is-rec">推薦首玩</span>'
+        : `<span class="war-ch-badge">${campStars}/15 ★</span>`;
 
       const card = document.createElement('button');
       card.className = `war-chapter-card ${isSelected ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
       card.innerHTML = `
-        <div class="war-ch-top">
-          <span class="war-ch-num">${String(lvl.id).padStart(2, '0')}</span>
-          <span class="war-ch-name">${cleanName}</span>
-          <span class="war-ch-status">${unlocked ? `${campStars}/15 ★` : window.WWIIStick.icon('lock', 11)}</span>
-        </div>
-        <div class="war-ch-meta">
-          <span class="war-ch-date">${dates[idx] || '1944.06.06'}</span>
-          <span class="war-ch-units">${unitPreview}</span>
+        <img class="war-ch-bg" src="${imgUrl}" alt="" loading="lazy" />
+        <div class="war-ch-scrim"></div>
+        <div class="war-ch-content">
+          <div class="war-ch-top">
+            <span class="war-ch-date">${dates[idx] || '1944.06.06'}</span>
+            ${badgeHtml}
+          </div>
+          <div class="war-ch-mid">
+            <span class="war-ch-num">${String(lvl.id).padStart(2, '0')}</span>
+            <span class="war-ch-name">${cleanName}</span>
+          </div>
+          <div class="war-ch-loc">${locations[idx] || '歐洲戰區'}</div>
         </div>
       `;
       card.addEventListener('click', () => {
@@ -6015,8 +6027,20 @@ class GameUI {
     const selDate = dates[selIdx] || '1944.06.06';
     const selYear = selDate.slice(0, 4);
     const selCode = codes[selIdx] || 'EUROPEAN FRONT';
+    const selImgUrl = getCampaignImg(sel.id);
+    const leftPreviewEl = document.getElementById('war-left-preview');
+    if (leftPreviewEl) {
+      let photoEl = leftPreviewEl.querySelector('.war-atmos-photo');
+      if (!photoEl) {
+        photoEl = document.createElement('img');
+        photoEl.className = 'war-atmos-photo';
+        photoEl.alt = '';
+        leftPreviewEl.insertBefore(photoEl, leftPreviewEl.firstChild);
+      }
+      if (photoEl.getAttribute('src') !== selImgUrl) photoEl.setAttribute('src', selImgUrl);
+    }
     if (this.el.warAtmosTitle) {
-      this.el.warAtmosTitle.textContent = `${cleanSelName} • 戰區偵察`;
+      this.el.warAtmosTitle.textContent = `${cleanSelName} • ${locations[selIdx] || '戰區偵察'}`;
     }
     if (this.el.warAtmosSub) {
       this.el.warAtmosSub.textContent = `SECTOR ${String(sel.id).padStart(2, '0')} // ${selCode}`;
@@ -6034,7 +6058,9 @@ class GameUI {
     if (this.el.warBriefStars) this.el.warBriefStars.textContent = `戰星 ${selStars} / ${perCamp * 3} ★`;
     if (this.el.warBriefOpId) this.el.warBriefOpId.textContent = `OPERATION ${String(sel.id).padStart(2, '0')} • ${selCode}`;
     if (this.el.warBriefTitle) this.el.warBriefTitle.textContent = sel.name;
-    if (this.el.warBriefSvgWrap) this.el.warBriefSvgWrap.innerHTML = this.buildWarBriefingSVG(sel.theme);
+    if (this.el.warBriefSvgWrap) {
+      this.el.warBriefSvgWrap.innerHTML = `<img class="war-brief-photo" src="${selImgUrl}" alt="${cleanSelName}" />`;
+    }
     if (this.el.warBriefTerrain) {
       this.el.warBriefTerrain.innerHTML = `${window.WWIIStick.icon('terrain', 12)} ${stripEmoji(sel.terrainLabel || '標準戰場')}`;
     }

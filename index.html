@@ -19,7 +19,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=ico1" />
+  <link rel="stylesheet" href="styles.css?v=warroom1" />
 </head>
 
 <body>
@@ -199,121 +199,234 @@
     <div id="menu-modal" class="hq-screen">
       <canvas id="menu-bg-canvas"></canvas>
 
-      <!-- View 1: Animated Battlefield Title Cover -->
-      <section id="view-title" class="hq-view active">
-        <!-- Top-Left Google Account & Cloud Sync Bar -->
-        <div id="google-account-bar" class="google-account-bar">
-          <button id="btn-google-login" class="google-login-btn">
-            <span class="google-g-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18">
-                <path fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                <path fill="#4285F4"
-                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.16-2 3.71-4.94 3.71-8.7z" />
-                <path fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
-                <path fill="#34A853"
-                  d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-              </svg>
-            </span>
-            <span class="google-login-copy">
-              <strong>Google 帳號連動</strong>
-              <small>雲端存檔・全球排行</small>
-            </span>
-          </button>
-          <div id="google-user-pill" class="google-user-pill hidden">
-            <img id="google-user-avatar" class="google-avatar" src="" alt="avatar" />
-            <div class="google-user-meta">
-              <strong id="google-user-name">指揮官</strong>
-              <small id="google-sync-status"><span class="ui-ico" data-ico="cloud" data-size="12"></span> 已同步</small>
+      <!-- View 1: Full-Screen WWII War Room HUD (100vw x 100vh) -->
+      <section id="view-title" class="hq-view active warroom-view">
+        <!-- 1. Top Command Information Bar -->
+        <header class="war-topbar">
+          <div class="war-brand-group">
+            <div class="war-crest-mark" aria-hidden="true">
+              <span class="ui-ico" data-ico="star" data-size="18"></span>
             </div>
-            <button id="btn-google-logout" class="google-logout-btn" title="登出 Google 帳號">登出</button>
+            <div class="war-title-stack">
+              <h1 class="war-main-title">火柴人戰爭：二戰前線</h1>
+              <div class="war-sub-eyebrow">WORLD WAR II • EUROPEAN FRONT • 1944–1945</div>
+            </div>
+
+            <!-- Commander Identity & Google Account Bar -->
+            <div id="google-account-bar" class="war-commander-bar">
+              <button id="btn-google-login" class="war-login-btn" title="綁定 Google 帳號啟用雲端存檔與全球排行">
+                <span class="google-g-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14">
+                    <path fill="#EA4335"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                    <path fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.16-2 3.71-4.94 3.71-8.7z" />
+                    <path fill="#FBBC05"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
+                    <path fill="#34A853"
+                      d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  </svg>
+                </span>
+                <span class="war-login-txt">
+                  <strong>指揮官登入</strong>
+                  <small>雲端存檔・排行</small>
+                </span>
+              </button>
+              <div id="google-user-pill" class="war-user-pill hidden">
+                <img id="google-user-avatar" class="war-avatar" src="" alt="avatar" />
+                <div class="war-user-meta">
+                  <div class="war-user-row">
+                    <strong id="google-user-name">指揮官</strong>
+                    <span id="war-commander-rank" class="war-rank-badge"><span class="ui-ico" data-ico="medal" data-size="11"></span> 盟軍少尉</span>
+                  </div>
+                  <small id="google-sync-status"><span class="ui-ico" data-ico="cloud" data-size="11"></span> 已同步</small>
+                </div>
+                <button id="btn-google-logout" class="war-logout-btn" title="登出 Google 帳號">登出</button>
+              </div>
+            </div>
           </div>
+
+          <!-- Top-Right Horizontal Command Tabs -->
+          <nav class="war-topnav" aria-label="指揮部主要功能">
+            <button id="btn-go-recruit" class="war-nav-tab" title="招募 19 種兵種、羅夏克診所與 270 級通行證">
+              <span class="ui-ico" data-ico="ticket" data-size="14"></span>
+              <span class="war-nav-label">盟軍徵兵處</span>
+              <span class="war-nav-metric"><span id="unlocked-units-badge">2</span>/<span id="total-units-badge">19</span></span>
+            </button>
+            <button id="btn-go-barracks" class="war-nav-tab" title="老兵階級晉升與身心特質裝配">
+              <span class="ui-ico" data-ico="medal" data-size="14"></span>
+              <span class="war-nav-label">老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></span>
+              <span class="war-nav-metric">勳章 <span id="medals-badge">0</span></span>
+            </button>
+            <button id="btn-go-armory" class="war-nav-tab" title="36 節點雙鑽星盤科技樹">
+              <span class="ui-ico" data-ico="gear" data-size="14"></span>
+              <span class="war-nav-label">軍備升級庫</span>
+              <span class="war-nav-metric"><span id="upgrade-points-badge">0</span> 點</span>
+            </button>
+            <button id="btn-go-squad-roster" class="war-nav-tab war-nav-tab-gold" title="具名老兵小隊名冊、野戰醫院與陣亡將士紀念碑">
+              <span class="ui-ico" data-ico="id_card" data-size="14"></span>
+              <span class="war-nav-label">老兵名冊</span>
+              <span class="war-nav-metric" id="named-vet-count-badge">0</span>
+            </button>
+            <button id="btn-open-settings" class="war-nav-tab war-nav-tab-settings" title="遊戲設定、音樂試聽與測試者權限">
+              <span class="ui-ico" data-ico="wrench" data-size="14"></span>
+              <span class="war-nav-label">系統設定</span>
+              <span id="tester-active-badge" class="tester-badge hidden">DEV</span>
+            </button>
+          </nav>
+        </header>
+
+        <!-- 2. Main 3-Column War Room Body (Left Chapters | Center Sand-Table | Right Briefing) -->
+        <div class="war-body">
+          <!-- Left Panel: 15 WWII Campaign Chapters (280px) -->
+          <aside class="war-left-panel" aria-label="戰役章節列表">
+            <div class="war-panel-hdr">
+              <span class="war-panel-title"><span class="ui-ico" data-ico="map" data-size="14"></span> 戰役章節（15 大二戰戰役）</span>
+              <span id="war-chapters-progress" class="war-panel-code">01 / 15</span>
+            </div>
+
+            <div id="war-chapter-list" class="war-chapter-list"></div>
+
+            <!-- Bottom-Left 16:9 Battlefield Atmosphere Frame -->
+            <div class="war-left-footer">
+              <div id="war-left-preview" class="war-atmos-frame">
+                <div class="war-atmos-grid"></div>
+                <div class="war-atmos-center">
+                  <span class="ui-ico" data-ico="compass" data-size="24"></span>
+                  <strong id="war-atmos-title">諾曼第灘頭 • 戰區偵察</strong>
+                  <small id="war-atmos-sub">SECTOR 01 // RECONNAISSANCE FEED</small>
+                </div>
+                <span class="war-frame-corner tl"></span>
+                <span class="war-frame-corner tr"></span>
+                <span class="war-frame-corner bl"></span>
+                <span class="war-frame-corner br"></span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Center Open Tactical Sand-Table Viewport -->
+          <div class="war-center-stage">
+            <div class="war-sector-readout">
+              <span class="war-live-dot"></span>
+              <span id="war-center-sector">THEATER MAP // EUROPEAN FRONT • LIVE TACTICAL FEED</span>
+            </div>
+            <button id="btn-resume" class="war-resume-btn hidden">
+              <span class="ui-ico" data-ico="play" data-size="16"></span>
+              <span><strong>繼續目前戰鬥</strong><small>返回進行中的前線戰場</small></span>
+            </button>
+          </div>
+
+          <!-- Right Panel: Operational Briefing Dossier (360px) -->
+          <aside class="war-right-panel" aria-label="作戰簡報面板">
+            <div class="war-panel-hdr">
+              <span id="war-brief-code" class="war-classified-tag">CLASSIFIED // 1944</span>
+              <span id="war-brief-stars" class="war-brief-stars">戰星 0 / 15 ★</span>
+            </div>
+
+            <div class="war-brief-scroll">
+              <div class="war-brief-head">
+                <div id="war-brief-op-id" class="war-brief-op-id">OPERATION 01 • NORMANDY</div>
+                <h2 id="war-brief-title" class="war-brief-title">第一關：諾曼第搶灘</h2>
+              </div>
+
+              <!-- 16:9 Tactical Battlefield Preview Box -->
+              <div id="war-brief-preview" class="war-brief-preview">
+                <div class="war-preview-scan"></div>
+                <div id="war-brief-svg-wrap" class="war-brief-svg-wrap"></div>
+                <div class="war-preview-overlay">
+                  <span id="war-brief-terrain" class="war-preview-chip"><span class="ui-ico" data-ico="terrain" data-size="12"></span> 灘頭拒馬與軟沙</span>
+                  <span id="war-brief-date" class="war-preview-date">1944.06.06</span>
+                </div>
+              </div>
+
+              <!-- Mission Objective & Tactical Brief -->
+              <div class="war-brief-block">
+                <div class="war-brief-label"><span class="ui-ico" data-ico="target" data-size="12"></span> 作戰目標簡述</div>
+                <p id="war-brief-desc" class="war-brief-desc">搶佔戰略據點、構築塹壕重機槍防線、親手接管士兵殺出重圍。</p>
+                <div class="war-brief-bullets">
+                  <span><span class="ui-ico" data-ico="flag" data-size="11"></span> 搶佔戰略據點</span>
+                  <span><span class="ui-ico" data-ico="shield" data-size="11"></span> 構築重機槍防線</span>
+                  <span><span class="ui-ico" data-ico="crosshair" data-size="11"></span> 單兵接管突擊</span>
+                </div>
+              </div>
+
+              <!-- Recommended Units & Theater Intel -->
+              <div class="war-brief-block">
+                <div class="war-brief-label"><span class="ui-ico" data-ico="users" data-size="12"></span> 戰區敵情編制</div>
+                <div id="war-brief-units" class="war-brief-units">步兵 / 工兵 / 重機槍</div>
+              </div>
+
+              <!-- Loadout Summary & Difficulty Selector -->
+              <div class="war-brief-controls">
+                <div class="war-control-row">
+                  <div class="war-loadout-box">
+                    <span class="war-ctrl-label"><span class="ui-ico" data-ico="layers" data-size="12"></span> 出擊卡組摘要</span>
+                    <strong id="war-loadout-summary">5 / 5 兵種編制 • 75 關卡出擊</strong>
+                  </div>
+                  <button class="war-mini-edit-btn" data-nav="loadout" title="前往調整出戰編隊">
+                    <span class="ui-ico" data-ico="edit" data-size="12"></span> 編隊
+                  </button>
+                </div>
+
+                <div class="war-control-row war-diff-row">
+                  <label for="war-diff-select" class="war-ctrl-label">
+                    <span class="ui-ico" data-ico="shield_check" data-size="12"></span> 戰役難度選擇
+                  </label>
+                  <select id="war-diff-select" class="war-diff-select">
+                    <option value="easy">新兵（標準火力支援）</option>
+                    <option value="normal" selected>老兵（推薦擬真平衡）</option>
+                    <option value="hard">菁英（高強度裝甲反攻）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary High-Contrast Amber-Gold CTA -->
+            <div class="war-brief-cta-wrap">
+              <button id="btn-go-map" class="war-deploy-cta">
+                <span class="war-cta-copy">
+                  <strong>出擊：歐陸戰略地圖 →</strong>
+                  <small id="war-cta-sub">展開第 01 期戰報・5 階段任務出擊</small>
+                </span>
+              </button>
+            </div>
+          </aside>
         </div>
 
-        <!-- Top-Right Settings Button (Symmetrical WWII Brass Card) -->
-        <button id="btn-open-settings" class="settings-corner-btn" title="遊戲設定與測試者權限">
-          <span class="settings-icon-box" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" class="settings-gear-svg">
-              <path fill="currentColor"
-                d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
-            </svg>
-          </span>
-          <span class="settings-btn-copy">
-            <strong>系統設定 <span id="tester-active-badge" class="tester-badge hidden">DEV</span></strong>
-            <small>音效・測試者金鑰</small>
-          </span>
-        </button>
-
-        <div class="title-center">
-          <div class="military-crest">
-            <svg viewBox="0 0 64 64" class="crest-svg">
-              <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-dasharray="4 3" />
-              <circle cx="32" cy="32" r="22" fill="rgba(20,25,20,0.75)" stroke="currentColor" stroke-width="2" />
-              <polygon points="32,12 36.8,25.5 51,25.5 39.5,33.8 43.8,47 32,38.8 20.2,47 24.5,33.8 13,25.5 27.2,25.5"
-                fill="currentColor" />
-            </svg>
-          </div>
-          <div class="eyebrow">WORLD WAR II • EUROPEAN FRONT • 1944–1945</div>
-          <h1 class="hq-title">火柴人戰爭：二戰前線</h1>
-          <p class="hq-subtitle">搶佔戰略據點、構築塹壕重機槍防線、親手接管士兵殺出重圍</p>
-
-          <div class="title-actions title-actions-clean">
-            <button id="btn-resume" class="hq-btn hq-btn-resume hidden">
-              <span class="hq-btn-icon ui-ico" data-ico="play" data-size="22"></span>
-              <span class="hq-btn-text"><strong>繼續目前戰鬥</strong><small>返回前線戰場</small></span>
-            </button>
-
-            <!-- Hero Primary CTA -->
-            <button id="btn-go-map" class="hq-btn hq-btn-primary hq-btn-hero">
-              <span class="hq-btn-icon ui-ico" data-ico="map" data-size="24"></span>
-              <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇 15 大二戰戰役・75 關卡出擊</small></span>
-            </button>
-
-            <!-- Core 3-Column HQ Cards -->
-            <div class="title-trio-row">
-              <button id="btn-go-recruit" class="hq-tile hq-tile-recruit">
-                <span class="hq-tile-icon ui-ico" data-ico="ticket" data-size="24"></span>
-                <strong>盟軍徵兵處</strong>
-                <small>已解鎖 <span id="unlocked-units-badge">2</span>/<span id="total-units-badge">19</span> • 商店</small>
-              </button>
-              <button id="btn-go-barracks" class="hq-tile">
-                <span class="hq-tile-icon ui-ico" data-ico="medal" data-size="24"></span>
-                <strong>老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></strong>
-                <small>勳章 <span id="medals-badge">0</span> • 身心裝配</small>
-              </button>
-              <button id="btn-go-armory" class="hq-tile">
-                <span class="hq-tile-icon ui-ico" data-ico="gear" data-size="24"></span>
-                <strong>軍備科技樹</strong>
-                <small>剩餘 <span id="upgrade-points-badge">0</span> 點</small>
-              </button>
+        <!-- 3. Bottom Historical Timeline & Utility Bar -->
+        <footer class="war-bottom-bar">
+          <div class="war-timeline-section">
+            <div class="war-timeline-meta">
+              <span class="war-tl-year">1944</span>
+              <span class="war-tl-label">EUROPEAN FRONT TIMELINE</span>
+              <span class="war-tl-year">1945</span>
             </div>
-
-            <!-- Compact Bottom Utility Dock -->
-            <div class="title-utility-dock">
-              <button id="btn-start-endless" class="dock-pill dock-pill-endless" title="挑戰無盡波次生存防線">
-                <span class="ui-ico" data-ico="infinity" data-size="14"></span>無盡 <small>(第 <span id="best-wave-badge">0</span> 波)</small>
-              </button>
-              <button id="btn-go-leaderboard" class="dock-pill" title="全球玩家無盡生存排行">
-                <span class="ui-ico" data-ico="trophy" data-size="14"></span>全球榜
-              </button>
-              <button id="btn-start-tutorial" class="dock-pill dock-pill-tut" title="第 0 關互動式新兵教學">
-                <span class="ui-ico" data-ico="target" data-size="14"></span>演練 <small id="tutorial-btn-sub">+3 勳章</small>
-              </button>
-              <button id="btn-go-guide" class="dock-pill dock-pill-enc" title="二戰士兵心理學百科與作戰手冊">
-                <span class="ui-ico" data-ico="book" data-size="14"></span>戰場百科
-              </button>
-              <button id="btn-go-squad-roster" class="dock-pill" title="具名老兵小隊名冊、野戰醫院與陣亡將士紀念碑"
-                style="border-color:rgba(250,204,21,0.5);color:#fef08a;">
-                <span class="ui-ico" data-ico="id_card" data-size="14"></span>老兵名冊 (<span id="named-vet-count-badge">0</span>)
-              </button>
-              <button id="btn-install-pwa" class="dock-pill" title="安裝到手機或電腦桌面，全螢幕離線遊玩">
-                <span class="ui-ico" data-ico="download" data-size="14"></span>安裝 App
-              </button>
-            </div>
+            <div id="war-timeline-track" class="war-timeline-track"></div>
           </div>
-        </div>
+
+          <div class="war-utility-bar">
+            <button id="btn-start-endless" class="war-util-btn war-util-endless" title="挑戰無盡波次生存防線">
+              <span class="ui-ico" data-ico="infinity" data-size="13"></span>
+              <span>無盡模式 <small>(第 <span id="best-wave-badge">0</span> 波)</small></span>
+            </button>
+            <button id="btn-go-leaderboard" class="war-util-btn" title="全球玩家無盡生存排行">
+              <span class="ui-ico" data-ico="trophy" data-size="13"></span>
+              <span>全球榜</span>
+            </button>
+            <button id="btn-start-tutorial" class="war-util-btn war-util-tut" title="第 0 關互動式新兵教學">
+              <span class="ui-ico" data-ico="target" data-size="13"></span>
+              <span>演練 <small id="tutorial-btn-sub">+3 勳章</small></span>
+            </button>
+            <button id="btn-go-guide" class="war-util-btn" title="二戰士兵心理學百科與作戰手冊">
+              <span class="ui-ico" data-ico="book" data-size="13"></span>
+              <span>軍理百科</span>
+            </button>
+            <button id="btn-install-pwa" class="war-util-btn" title="安裝到手機或電腦桌面，全螢幕離線遊玩">
+              <span class="ui-ico" data-ico="download" data-size="13"></span>
+              <span>一鍵安裝 App</span>
+            </button>
+          </div>
+        </footer>
       </section>
 
       <!-- View 2: Vintage Parchment European Tactical Map -->
@@ -1596,7 +1709,7 @@
   <script defer src="src/config.js?v=vet1"></script>
   <script defer src="src/icons.js?v=ico3"></script>
   <script defer src="src/audio.js?v=psych2"></script>
-  <script defer src="src/menu_bg.js?v=lvl15"></script>
+  <script defer src="src/menu_bg.js?v=warroom1"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=mg1"></script>
   <script defer src="src/renderer.js?v=vet1"></script>
@@ -1604,7 +1717,7 @@
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=ico3"></script>
+  <script defer src="src/ui.js?v=warroom1"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 

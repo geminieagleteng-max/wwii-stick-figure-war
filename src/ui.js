@@ -279,6 +279,26 @@ class GameUI {
       btnTesterVerify: document.getElementById('btn-tester-verify'),
       testerPanel: document.getElementById('tester-panel'),
       btnTesterDisable: document.getElementById('btn-tester-disable'),
+      // War Room Full-Screen HUD Elements
+      warChapterList: document.getElementById('war-chapter-list'),
+      warChaptersProgress: document.getElementById('war-chapters-progress'),
+      warBriefCode: document.getElementById('war-brief-code'),
+      warBriefStars: document.getElementById('war-brief-stars'),
+      warBriefOpId: document.getElementById('war-brief-op-id'),
+      warBriefTitle: document.getElementById('war-brief-title'),
+      warBriefSvgWrap: document.getElementById('war-brief-svg-wrap'),
+      warBriefTerrain: document.getElementById('war-brief-terrain'),
+      warBriefDate: document.getElementById('war-brief-date'),
+      warBriefDesc: document.getElementById('war-brief-desc'),
+      warBriefUnits: document.getElementById('war-brief-units'),
+      warLoadoutSummary: document.getElementById('war-loadout-summary'),
+      warDiffSelect: document.getElementById('war-diff-select'),
+      warCtaSub: document.getElementById('war-cta-sub'),
+      warTimelineTrack: document.getElementById('war-timeline-track'),
+      warAtmosTitle: document.getElementById('war-atmos-title'),
+      warAtmosSub: document.getElementById('war-atmos-sub'),
+      warCenterSector: document.getElementById('war-center-sector'),
+      warCommanderRank: document.getElementById('war-commander-rank'),
     };
 
     this.unitBtnRefs = {};
@@ -1162,6 +1182,13 @@ class GameUI {
         this.renderCampaignAndUpgrades();
       });
     });
+    if (this.el.warDiffSelect) {
+      this.el.warDiffSelect.addEventListener('change', (e) => {
+        this.engine.setDifficulty(e.target.value);
+        this.engine.sound.playClick();
+        this.renderCampaignAndUpgrades();
+      });
+    }
     document.querySelectorAll('[data-nav]').forEach((btn) => {
       btn.addEventListener('click', () => this.showHQView(btn.dataset.nav));
     });
@@ -1789,16 +1816,20 @@ class GameUI {
     if (this.el.bestWaveBadge) {
       const bw = save.bestEndlessWave || 0;
       const rk = typeof window.WWIIStick.getEndlessRank === 'function' ? window.WWIIStick.getEndlessRank(bw) : null;
-      this.el.bestWaveBadge.textContent = rk ? `${bw} 波・${rk.icon}${rk.title}` : `${bw}`;
+      this.el.bestWaveBadge.textContent = rk ? `${bw} 波・${rk.title}` : `${bw}`;
     }
     if (this.el.tutorialBtnSub) {
-      this.el.tutorialBtnSub.textContent = save.tutorialDone ? '已完成 ✓（可重溫）' : '首通贈 +3 勳章';
+      this.el.tutorialBtnSub.textContent = save.tutorialDone ? '已完成 ✓' : '+3 勳章';
     }
     if (this.el.mapPointsBadge) this.el.mapPointsBadge.textContent = save.upgradePoints;
     if (this.el.armoryPointsBadge) this.el.armoryPointsBadge.textContent = save.upgradePoints;
     document.querySelectorAll('.diff-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.diff === (save.difficulty || 'normal'));
     });
+    if (this.el.warDiffSelect) {
+      this.el.warDiffSelect.value = save.difficulty || 'normal';
+    }
+    this.renderWarRoomHub();
 
     // 1944 Frontline Newspaper Campaign Selector (1 Issue = 1 Campaign = 5 Sub-Stages)
     const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
@@ -5830,6 +5861,210 @@ class GameUI {
       });
       bar.appendChild(chip);
     }
+  }
+
+  buildWarBriefingSVG(theme) {
+    const palettes = {
+      beach: ['#1d2629', '#3a3425', '#524936', '#60a5fa'],
+      ruins: ['#1c1e22', '#2f2d2a', '#443f39', '#d4af37'],
+      snow: ['#18222a', '#2b3842', '#475569', '#93c5fd'],
+      rhine: ['#162028', '#25333d', '#3a4648', '#60a5fa'],
+      berlin: ['#221414', '#3b1e1b', '#522821', '#f87171'],
+      desert: ['#282114', '#4d3b21', '#6e522b', '#fbbf24'],
+      stalingrad: ['#1b1c1f', '#312b29', '#493c37', '#f97316'],
+      warsaw: ['#201b19', '#3b2e26', '#543f31', '#facc15'],
+      airraid: ['#121a24', '#1f2d3e', '#2d3f54', '#60a5fa'],
+      plague: ['#142019', '#1f3426', '#2b4a33', '#4ade80'],
+      volcano: ['#241512', '#3d2118', '#5c2d1f', '#fb923c'],
+      blitz: ['#0f141e', '#1c2436', '#29344a', '#93c5fd'],
+      kursk: ['#232117', '#3f3823', '#5a4f31', '#facc15'],
+      cassino: ['#1e1f1c', '#353730', '#4c4f44', '#d4af37'],
+      dunkirk: ['#192228', '#2f3d44', '#49524c', '#93c5fd'],
+    };
+    const [sky, mid, gnd, accent] = palettes[theme] || palettes.beach;
+    return `
+      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="warPrevSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${sky}"/>
+            <stop offset="70%" stop-color="${mid}"/>
+            <stop offset="100%" stop-color="${gnd}"/>
+          </linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#warPrevSky)"/>
+        <path d="M0 132 L45 112 L96 124 L154 98 L212 118 L266 102 L320 120 L320 180 L0 180 Z" fill="rgba(12,14,15,0.65)"/>
+        <path d="M0 144 L320 144 L320 180 L0 180 Z" fill="rgba(10,12,13,0.9)"/>
+        <!-- Tactical trench & bunker silhouette -->
+        <path d="M22 144 L22 126 L58 126 L64 144 Z" fill="#181b1c" stroke="${accent}" stroke-width="1" stroke-opacity="0.55"/>
+        <line x1="58" y1="132" x2="74" y2="132" stroke="${accent}" stroke-width="1.6"/>
+        <path d="M250 144 L256 122 L294 122 L300 144 Z" fill="#181b1c" stroke="#f87171" stroke-width="1" stroke-opacity="0.55"/>
+        <!-- Tactical trajectory & radar arc -->
+        <path d="M68 130 Q160 66 254 124" fill="none" stroke="${accent}" stroke-width="1.4" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+        <circle cx="160" cy="94" r="22" fill="none" stroke="${accent}" stroke-width="0.9" stroke-opacity="0.35"/>
+        <circle cx="160" cy="94" r="3" fill="${accent}"/>
+        <line x1="146" y1="94" x2="174" y2="94" stroke="${accent}" stroke-width="0.8" stroke-opacity="0.45"/>
+        <line x1="160" y1="80" x2="160" y2="108" stroke="${accent}" stroke-width="0.8" stroke-opacity="0.45"/>
+      </svg>
+    `;
+  }
+
+  renderWarRoomHub() {
+    if (!this.el.warChapterList || !this.el.warTimelineTrack) return;
+    const levels = window.WWIIStick.CAMPAIGN_LEVELS || [];
+    const save = this.engine.saveData;
+    const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;
+    const stripEmoji = (s) =>
+      String(s || '')
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+    const dates = [
+      '1944.06.06', '1944.07.09', '1944.12.18', '1945.03.07', '1945.04.22',
+      '1942.10.23', '1942.11.19', '1944.08.01', '1944.09.17', '1944.10.12',
+      '1945.02.19', '1940.09.15', '1943.07.12', '1944.05.18', '1940.05.29',
+    ];
+    const codes = [
+      'NORMANDY', 'CAEN', 'ARDENNES', 'RHINE', 'BERLIN',
+      'EL ALAMEIN', 'STALINGRAD', 'WARSAW', 'MARKET GARDEN', 'QUARANTINE',
+      'IWO JIMA', 'LONDON BLITZ', 'KURSK', 'MONTE CASSINO', 'DUNKIRK',
+    ];
+
+    const sel = levels.find((l) => l.id === this.selectedLevelId) || levels[0];
+    if (!sel) return;
+    const selIdx = Math.max(0, levels.findIndex((l) => l.id === sel.id));
+
+    // Sync background tactical map focused node
+    if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+      this.menuBg.setFocusedCampaign(sel.id);
+    }
+
+    // Commander rank badge in topbar
+    if (this.el.warCommanderRank) {
+      const bw = save.bestEndlessWave || 0;
+      const rk = typeof window.WWIIStick.getEndlessRank === 'function' ? window.WWIIStick.getEndlessRank(bw) : null;
+      this.el.warCommanderRank.innerHTML = `${window.WWIIStick.icon('medal', 11)} ${rk ? rk.title : '盟軍少尉'}`;
+    }
+
+    // Count unlocked campaigns
+    let unlockedCount = 0;
+    for (const lvl of levels) {
+      if (this.engine.isStageUnlocked(lvl.id, 1)) unlockedCount++;
+    }
+    if (this.el.warChaptersProgress) {
+      this.el.warChaptersProgress.textContent = `${String(unlockedCount).padStart(2, '0')} / ${levels.length}`;
+    }
+
+    // 1. Render Left Panel Chapter List
+    this.el.warChapterList.innerHTML = '';
+    levels.forEach((lvl, idx) => {
+      const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
+      const isSelected = lvl.id === sel.id;
+      let campStars = 0;
+      for (let sub = 1; sub <= perCamp; sub++) {
+        campStars += (save.stageStars && save.stageStars[`${lvl.id}-${sub}`]) || 0;
+      }
+      const cleanName = lvl.name.replace(/^第.+關：/, '');
+      const unitPreview = (lvl.allowedUnits || [])
+        .slice(0, 3)
+        .map((uid) => (window.WWIIStick.UNIT_TYPES[uid] ? window.WWIIStick.UNIT_TYPES[uid].name : uid))
+        .join('・');
+
+      const card = document.createElement('button');
+      card.className = `war-chapter-card ${isSelected ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+      card.innerHTML = `
+        <div class="war-ch-top">
+          <span class="war-ch-num">${String(lvl.id).padStart(2, '0')}</span>
+          <span class="war-ch-name">${cleanName}</span>
+          <span class="war-ch-status">${unlocked ? `${campStars}/15 ★` : window.WWIIStick.icon('lock', 11)}</span>
+        </div>
+        <div class="war-ch-meta">
+          <span class="war-ch-date">${dates[idx] || '1944.06.06'}</span>
+          <span class="war-ch-units">${unitPreview}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (!unlocked) {
+          this.showToast(`第 ${lvl.id} 戰役尚未解鎖，請先完成前置戰役！`);
+          return;
+        }
+        this.selectedLevelId = lvl.id;
+        this.selectedSubStage = 1;
+        this.renderCampaignAndUpgrades();
+      });
+      this.el.warChapterList.appendChild(card);
+    });
+
+    // 2. Update Bottom-Left 16:9 Atmosphere Frame & Center Sector Readout
+    const cleanSelName = sel.name.replace(/^第.+關：/, '');
+    const selDate = dates[selIdx] || '1944.06.06';
+    const selYear = selDate.slice(0, 4);
+    const selCode = codes[selIdx] || 'EUROPEAN FRONT';
+    if (this.el.warAtmosTitle) {
+      this.el.warAtmosTitle.textContent = `${cleanSelName} • 戰區偵察`;
+    }
+    if (this.el.warAtmosSub) {
+      this.el.warAtmosSub.textContent = `SECTOR ${String(sel.id).padStart(2, '0')} // ${selCode}`;
+    }
+    if (this.el.warCenterSector) {
+      this.el.warCenterSector.textContent = `SECTOR ${String(sel.id).padStart(2, '0')} // ${selCode} (${selDate}) • LIVE TACTICAL FEED`;
+    }
+
+    // 3. Update Right Operational Briefing Dossier
+    let selStars = 0;
+    for (let sub = 1; sub <= perCamp; sub++) {
+      selStars += (save.stageStars && save.stageStars[`${sel.id}-${sub}`]) || 0;
+    }
+    if (this.el.warBriefCode) this.el.warBriefCode.textContent = `CLASSIFIED // ${selYear}`;
+    if (this.el.warBriefStars) this.el.warBriefStars.textContent = `戰星 ${selStars} / ${perCamp * 3} ★`;
+    if (this.el.warBriefOpId) this.el.warBriefOpId.textContent = `OPERATION ${String(sel.id).padStart(2, '0')} • ${selCode}`;
+    if (this.el.warBriefTitle) this.el.warBriefTitle.textContent = sel.name;
+    if (this.el.warBriefSvgWrap) this.el.warBriefSvgWrap.innerHTML = this.buildWarBriefingSVG(sel.theme);
+    if (this.el.warBriefTerrain) {
+      this.el.warBriefTerrain.innerHTML = `${window.WWIIStick.icon('terrain', 12)} ${stripEmoji(sel.terrainLabel || '標準戰場')}`;
+    }
+    if (this.el.warBriefDate) this.el.warBriefDate.textContent = selDate;
+    if (this.el.warBriefDesc) this.el.warBriefDesc.textContent = sel.desc || '';
+    if (this.el.warBriefUnits) {
+      this.el.warBriefUnits.textContent = (sel.allowedUnits || [])
+        .map((uid) => (window.WWIIStick.UNIT_TYPES[uid] ? window.WWIIStick.UNIT_TYPES[uid].name : uid))
+        .join(' / ');
+    }
+    if (this.el.warLoadoutSummary) {
+      const loadout = save.loadout || [];
+      const names = loadout
+        .slice(0, 3)
+        .map((uid) => (window.WWIIStick.UNIT_TYPES[uid] ? window.WWIIStick.UNIT_TYPES[uid].name : uid))
+        .join('・');
+      this.el.warLoadoutSummary.textContent = `${loadout.length}/5 兵種 (${names}${loadout.length > 3 ? '…' : ''}) • 75 關卡`;
+    }
+    if (this.el.warCtaSub) {
+      this.el.warCtaSub.textContent = `展開第 ${String(sel.id).padStart(2, '0')} 期「${cleanSelName}」戰報・5 階段出擊`;
+    }
+
+    // 4. Render Bottom 1944–1945 Historical Timeline Track
+    this.el.warTimelineTrack.innerHTML = '';
+    levels.forEach((lvl, idx) => {
+      const unlocked = this.engine.isStageUnlocked(lvl.id, 1);
+      const cleared = (save.stageStars && save.stageStars[`${lvl.id}-${perCamp}`] > 0) || this.engine.isStageUnlocked(lvl.id + 1, 1);
+      const isSelected = lvl.id === sel.id;
+      const node = document.createElement('button');
+      node.className = `war-tl-node ${isSelected ? 'active' : ''} ${cleared ? 'cleared' : ''} ${unlocked ? '' : 'locked'}`;
+      node.title = `${String(lvl.id).padStart(2, '0')} ${lvl.name.replace(/^第.+關：/, '')} (${dates[idx] || ''})`;
+      node.innerHTML = `<span>${lvl.id}</span>`;
+      node.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (!unlocked) {
+          this.showToast(`第 ${lvl.id} 戰役尚未解鎖`);
+          return;
+        }
+        this.selectedLevelId = lvl.id;
+        this.selectedSubStage = 1;
+        this.renderCampaignAndUpgrades();
+      });
+      this.el.warTimelineTrack.appendChild(node);
+    });
   }
 
   showToast(msg) {

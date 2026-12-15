@@ -164,24 +164,54 @@ class MenuBackdrop {
       { id: 15, name: 'DUNKIRK', lon: 2.38, lat: 51.04, side: 'ally' },
     ];
 
-    // Geographic offensive thrust arrows [fromLonLat, cpLonLat, toLonLat]
+    // Authentic 1944 Fortified Frontlines (FEBA with defensive fortification teeth)
+    this.frontlines = [
+      // Siegfried Line (Westwall) along the Rhine
+      {
+        name: 'WESTWALL',
+        side: 'axis',
+        teethDir: -1, // facing West toward Allies
+        pts: [[6.2, 51.8], [6.1, 50.8], [6.4, 49.8], [7.5, 49.0], [7.8, 47.6]],
+      },
+      // Gustav Line across Italy (Monte Cassino)
+      {
+        name: 'GUSTAV LINE',
+        side: 'axis',
+        teethDir: 1, // facing South
+        pts: [[13.2, 41.2], [13.9, 41.55], [14.7, 42.1]],
+      },
+      // Eastern Front Vistula Line
+      {
+        name: 'VISTULA LINE',
+        side: 'axis',
+        teethDir: 1, // facing East
+        pts: [[19.5, 54.4], [21.2, 52.8], [21.5, 51.3], [22.2, 49.8]],
+      },
+    ];
+
+    // Geographic WWII General Staff Offensive Axes
+    // type: 'main' (hollow tapered grease-pencil ribbon) | 'airborne' (dashed double-feather) | 'amphib' (amphibious assault)
     this.arrows = [
-      // Operation Overlord: Southern England -> Normandy
-      { from: [-0.8, 50.9], cp: [-1.1, 50.1], to: [-0.8, 49.45], color: 'rgba(96, 165, 250, 0.72)', side: 'ally' },
-      // Breakout from Normandy -> Ardennes
-      { from: [-0.2, 49.2], cp: [2.8, 49.1], to: [5.4, 49.95], color: 'rgba(96, 165, 250, 0.68)', side: 'ally' },
-      // Market Garden: Belgium -> Arnhem
-      { from: [3.2, 51.0], cp: [4.6, 51.6], to: [5.75, 51.95], color: 'rgba(96, 165, 250, 0.52)', side: 'ally' },
-      // Rhine Crossing -> Berlin
-      { from: [7.4, 50.6], cp: [10.4, 51.8], to: [13.0, 52.45], color: 'rgba(96, 165, 250, 0.64)', side: 'ally' },
-      // North Africa -> Italy (Sicily / Monte Cassino)
-      { from: [11.0, 36.8], cp: [13.8, 38.6], to: [13.8, 41.2], color: 'rgba(96, 165, 250, 0.52)', side: 'ally' },
-      // Axis Ardennes Counterattack
-      { from: [7.2, 50.5], cp: [6.4, 50.3], to: [5.9, 50.1], color: 'rgba(248, 113, 113, 0.65)', side: 'axis' },
-      // Eastern Front Thrust: Stalingrad -> Kursk -> Warsaw -> Berlin
-      { from: [44.2, 48.7], cp: [40.2, 50.6], to: [36.5, 51.7], color: 'rgba(248, 113, 113, 0.55)', side: 'axis' },
-      { from: [35.8, 51.7], cp: [28.5, 52.8], to: [21.4, 52.25], color: 'rgba(248, 113, 113, 0.58)', side: 'axis' },
-      { from: [20.6, 52.2], cp: [17.0, 52.6], to: [13.8, 52.52], color: 'rgba(248, 113, 113, 0.62)', side: 'axis' },
+      { from: [-1.2, 50.8], cp: [-1.4, 50.1], to: [-0.8, 49.42], side: 'ally', type: 'amphib', op: 'OP. OVERLORD' },
+      { from: [-0.1, 49.15], cp: [2.7, 49.05], to: [5.35, 49.92], side: 'ally', type: 'main', op: 'BREAKOUT' },
+      { from: [3.2, 51.05], cp: [4.6, 51.65], to: [5.78, 51.96], side: 'ally', type: 'airborne', op: 'MARKET GARDEN' },
+      { from: [7.5, 50.65], cp: [10.4, 51.8], to: [12.95, 52.45], side: 'ally', type: 'main', op: 'OP. PLUNDER' },
+      { from: [11.2, 36.9], cp: [13.7, 38.8], to: [13.8, 41.15], side: 'ally', type: 'amphib', op: 'OP. AVALANCHE' },
+      { from: [7.3, 50.45], cp: [6.5, 50.25], to: [5.95, 50.08], side: 'axis', type: 'main', op: '' },
+      { from: [43.8, 48.8], cp: [39.8, 50.6], to: [36.5, 51.7], side: 'axis', type: 'main', op: '' },
+      { from: [35.4, 51.75], cp: [28.4, 52.85], to: [21.5, 52.28], side: 'axis', type: 'main', op: 'OP. BAGRATION' },
+      { from: [20.4, 52.22], cp: [17.0, 52.6], to: [13.9, 52.52], side: 'axis', type: 'main', op: 'BERLIN OFF.' },
+    ];
+
+    // Vintage WWII NATO Tactical Unit Counters placed along strategic flanks
+    this.unitCounters = [
+      { lon: 1.8, lat: 48.4, kind: 'arm', side: 'ally', echelon: 'XXX', label: '3RD ARMY' },
+      { lon: 3.1, lat: 50.3, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '21ST AG' },
+      { lon: 4.5, lat: 52.4, kind: 'abn', side: 'ally', echelon: 'XX', label: '101ST ABN' },
+      { lon: 9.8, lat: 50.1, kind: 'arm', side: 'axis', echelon: 'XXX', label: '6. PZ' },
+      { lon: 17.6, lat: 53.3, kind: 'inf', side: 'axis', echelon: 'XXXX', label: 'HG WEICHSEL' },
+      { lon: 29.8, lat: 51.4, kind: 'arm', side: 'axis', echelon: 'XXXX', label: '1ST BEL. FRONT' },
+      { lon: 12.2, lat: 40.3, kind: 'inf', side: 'ally', echelon: 'XXX', label: '5TH ARMY' },
     ];
 
     // Subtle floating war-room dust motes
@@ -475,13 +505,16 @@ class MenuBackdrop {
     // 1. Blit pre-rendered 2x sharp European theater chart
     ctx.drawImage(this._cacheCanvas, 0, 0, w, h);
 
-    // 2. Animated Offensive Arrows
+    // 2. Fortified Defensive Frontlines (FEBA with trench teeth)
+    this.drawFortifiedFrontlines(ctx, w, h);
+
+    // 3. Authentic WWII General Staff Tapered Ribbon & Airborne Offensive Arrows + Op Stamps
     this.drawOffensiveArrows(ctx, w, h, t);
 
-    // 3. Subtle Stick-Figure Squad Icons Advancing Along Corridors
-    this.drawMiniStickSquads(ctx, w, h, t);
+    // 4. Vintage WWII NATO Tactical Unit Counters
+    this.drawNatoCounters(ctx, w, h);
 
-    // 4. Pulsing Strategic Stronghold Nodes & Focused Target Reticle
+    // 5. Pulsing Strategic Stronghold Nodes & Focused Target Reticle
     this.drawStrategicNodes(ctx, w, h, t);
 
     ctx.restore();
@@ -497,52 +530,264 @@ class MenuBackdrop {
     ctx.fillRect(0, 0, w, h);
   }
 
+  drawFortifiedFrontlines(ctx, w, h) {
+    ctx.save();
+    const inv = 1 / Math.max(1, Math.pow(this.camZoom, 0.72));
+    for (const fl of this.frontlines) {
+      const pts = fl.pts.map(([lon, lat]) => this.project(lon, lat, w, h));
+      if (pts.length < 2) continue;
+
+      // Soft grease-pencil under-smudge
+      ctx.strokeStyle = 'rgba(185, 56, 48, 0.16)';
+      ctx.lineWidth = 6 * inv;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+
+      // Main fortified line trace
+      ctx.strokeStyle = 'rgba(205, 86, 72, 0.62)';
+      ctx.lineWidth = 1.45 * inv;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+
+      // Defensive fortification teeth (perpendicular semicircular/square bastions facing enemy)
+      const stepPx = 11 * inv;
+      const toothLen = 3.8 * inv;
+      ctx.fillStyle = 'rgba(205, 86, 72, 0.55)';
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 1) continue;
+        const ux = dx / segLen;
+        const uy = dy / segLen;
+        const nx = -uy * fl.teethDir;
+        const ny = ux * fl.teethDir;
+
+        for (let d = stepPx * 0.5; d < segLen - stepPx * 0.3; d += stepPx) {
+          const mx = x0 + ux * d;
+          const my = y0 + uy * d;
+          ctx.beginPath();
+          ctx.moveTo(mx - ux * 2.2 * inv, my - uy * 2.2 * inv);
+          ctx.lineTo(mx + nx * toothLen, my + ny * toothLen);
+          ctx.lineTo(mx + ux * 2.2 * inv, my + uy * 2.2 * inv);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   drawOffensiveArrows(ctx, w, h, t) {
     ctx.save();
+    const inv = 1 / Math.max(1, Math.pow(this.camZoom, 0.72));
+
+    const quadPt = (fx, fy, cx, cy, tx, ty, u) => {
+      const m = 1 - u;
+      return [m * m * fx + 2 * m * u * cx + u * u * tx, m * m * fy + 2 * m * u * cy + u * u * ty];
+    };
+    const quadTan = (fx, fy, cx, cy, tx, ty, u) => {
+      const m = 1 - u;
+      const dx = 2 * m * (cx - fx) + 2 * u * (tx - cx);
+      const dy = 2 * m * (cy - fy) + 2 * u * (ty - cy);
+      const len = Math.hypot(dx, dy) || 1;
+      return [dx / len, dy / len];
+    };
+
     for (let i = 0; i < this.arrows.length; i++) {
       const a = this.arrows[i];
       const [fx, fy] = this.project(a.from[0], a.from[1], w, h);
       const [cx, cy] = this.project(a.cp[0], a.cp[1], w, h);
       const [tx, ty] = this.project(a.to[0], a.to[1], w, h);
 
-      ctx.setLineDash([9, 6]);
-      ctx.lineDashOffset = -t * (a.side === 'ally' ? 20 : 16) - i * 7;
-      ctx.strokeStyle = a.color;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.quadraticCurveTo(cx, cy, tx, ty);
-      ctx.stroke();
+      const isAlly = a.side === 'ally';
+      const inkStroke = isAlly ? 'rgba(92, 162, 232, 0.78)' : 'rgba(218, 86, 78, 0.76)';
+      const inkFill = isAlly ? 'rgba(72, 142, 214, 0.17)' : 'rgba(205, 68, 60, 0.16)';
+      const inkSmudge = isAlly ? 'rgba(72, 142, 214, 0.11)' : 'rgba(205, 68, 60, 0.11)';
+      const inkPulse = isAlly ? 'rgba(147, 206, 255, 0.65)' : 'rgba(252, 146, 138, 0.6)';
 
-      const ang = Math.atan2(ty - cy, tx - cx);
-      ctx.setLineDash([]);
-      ctx.fillStyle = a.color;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx - Math.cos(ang - 0.44) * 9, ty - Math.sin(ang - 0.44) * 9);
-      ctx.lineTo(tx - Math.cos(ang + 0.44) * 9, ty - Math.sin(ang + 0.44) * 9);
-      ctx.closePath();
-      ctx.fill();
+      if (a.type === 'main') {
+        // 1. Hollow Tapered WWII General Staff Ribbon Arrow (wide tail -> tapered neck -> flared arrowhead)
+        const steps = 20;
+        const neckU = 0.84;
+        const leftPts = [];
+        const rightPts = [];
+        for (let s = 0; s <= steps; s++) {
+          const u = (s / steps) * neckU;
+          const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, u);
+          const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, u);
+          const nx = -uy;
+          const ny = ux;
+          const halfW = (6.6 - 3.0 * (s / steps)) * inv;
+          leftPts.push([px + nx * halfW, py + ny * halfW]);
+          rightPts.push([px - nx * halfW, py - ny * halfW]);
+        }
+
+        // Arrowhead wings at neckU
+        const [nx0, ny0] = quadPt(fx, fy, cx, cy, tx, ty, neckU);
+        const [uxTip, uyTip] = quadTan(fx, fy, cx, cy, tx, ty, 0.94);
+        const pnx = -uyTip;
+        const pny = uxTip;
+        const wingW = 8.4 * inv;
+        const leftWing = [nx0 + pnx * wingW, ny0 + pny * wingW];
+        const rightWing = [nx0 - pnx * wingW, ny0 - pny * wingW];
+
+        const traceRibbon = () => {
+          ctx.beginPath();
+          ctx.moveTo(leftPts[0][0], leftPts[0][1]);
+          for (let s = 1; s < leftPts.length; s++) ctx.lineTo(leftPts[s][0], leftPts[s][1]);
+          ctx.lineTo(leftWing[0], leftWing[1]);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(rightWing[0], rightWing[1]);
+          for (let s = rightPts.length - 1; s >= 0; s--) ctx.lineTo(rightPts[s][0], rightPts[s][1]);
+          ctx.closePath();
+        };
+
+        // Grease-pencil outer halo smudge
+        traceRibbon();
+        ctx.strokeStyle = inkSmudge;
+        ctx.lineWidth = 4.5 * inv;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Translucent vintage ink interior + crisp double-edge contour
+        traceRibbon();
+        ctx.fillStyle = inkFill;
+        ctx.fill();
+        ctx.strokeStyle = inkStroke;
+        ctx.lineWidth = 1.25 * inv;
+        ctx.stroke();
+
+        // Subtle flowing tactical chevron pulse inside ribbon
+        const pulseU = ((t * 0.22 + i * 0.31) % 1) * (neckU - 0.08) + 0.06;
+        const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, pulseU);
+        const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, pulseU);
+        const cnx = -uy;
+        const cny = ux;
+        const cw = 3.2 * inv;
+        ctx.strokeStyle = inkPulse;
+        ctx.lineWidth = 1.3 * inv;
+        ctx.beginPath();
+        ctx.moveTo(px - ux * cw + cnx * cw, py - uy * cw + cny * cw);
+        ctx.lineTo(px + ux * cw * 0.8, py + uy * cw * 0.8);
+        ctx.lineTo(px - ux * cw - cnx * cw, py - uy * cw - cny * cw);
+        ctx.stroke();
+      } else {
+        // 2. Airborne / Amphibious Secondary Effort: Short military dash + double-feathered arrowhead
+        ctx.strokeStyle = inkSmudge;
+        ctx.lineWidth = 5 * inv;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.quadraticCurveTo(cx, cy, tx, ty);
+        ctx.stroke();
+
+        ctx.setLineDash([5.5 * inv, 4.5 * inv]);
+        ctx.lineDashOffset = -t * 14 * inv;
+        ctx.strokeStyle = inkStroke;
+        ctx.lineWidth = 1.75 * inv;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.quadraticCurveTo(cx, cy, tx, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Double-feathered open V arrowhead (authentic airborne/assault symbol)
+        const ang = Math.atan2(ty - cy, tx - cx);
+        for (let k = 0; k < 2; k++) {
+          const back = k * 5.2 * inv;
+          const bx = tx - Math.cos(ang) * back;
+          const by = ty - Math.sin(ang) * back;
+          const len = (8.2 - k * 1.4) * inv;
+          ctx.beginPath();
+          ctx.moveTo(bx - Math.cos(ang - 0.5) * len, by - Math.sin(ang - 0.5) * len);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx - Math.cos(ang + 0.5) * len, by - Math.sin(ang + 0.5) * len);
+          ctx.stroke();
+        }
+      }
+
+      // 3. Angled Stencil Operation Code Label printed beside curve midpoint
+      if (a.op) {
+        const [mx, my] = quadPt(fx, fy, cx, cy, tx, ty, 0.5);
+        const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, 0.5);
+        let rot = Math.atan2(uy, ux);
+        if (rot > Math.PI / 2 || rot < -Math.PI / 2) rot += Math.PI;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(rot);
+        ctx.font = `700 ${(7.5 * inv).toFixed(1)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isAlly ? 'rgba(182, 214, 245, 0.62)' : 'rgba(238, 178, 168, 0.62)';
+        ctx.fillText(a.op, 0, -9.5 * inv);
+        ctx.restore();
+      }
     }
     ctx.restore();
   }
 
-  drawMiniStickSquads(ctx, w, h, t) {
+  drawNatoCounters(ctx, w, h) {
     ctx.save();
-    const routes = [
-      { a: [-0.8, 49.35], b: [5.7, 50.05], color: 'rgba(147, 197, 253, 0.48)', phase: 0 },
-      { a: [7.25, 50.58], b: [13.4, 52.52], color: 'rgba(147, 197, 253, 0.44)', phase: 0.45 },
-      { a: [21.0, 52.23], b: [13.4, 52.52], color: 'rgba(248, 113, 113, 0.42)', phase: 0.2 },
-    ];
-    for (const r of routes) {
-      const prog = (t * 0.045 + r.phase) % 1;
-      const lon = r.a[0] + (r.b[0] - r.a[0]) * prog;
-      const lat = r.a[1] + (r.b[1] - r.a[1]) * prog;
-      const [x, y] = this.project(lon, lat, w, h);
-      const dir = r.b[0] >= r.a[0] ? 1 : -1;
-      for (let s = 0; s < 2; s++) {
-        this.drawMiniStickman(ctx, x - s * 11 * dir, y + (s % 2) * 4, dir, t * 7 + s * 1.5, r.color);
+    const inv = 1 / Math.max(1, Math.pow(this.camZoom, 0.72));
+    const bw = 18 * inv;
+    const bh = 11.5 * inv;
+
+    for (const c of this.unitCounters) {
+      const [x, y] = this.project(c.lon, c.lat, w, h);
+      const isAlly = c.side === 'ally';
+      const stroke = isAlly ? 'rgba(116, 180, 242, 0.82)' : 'rgba(226, 98, 88, 0.82)';
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Echelon pips above NATO box (XXX = Corps, XXXX = Army, XX = Division)
+      ctx.fillStyle = stroke;
+      ctx.font = `800 ${(6.2 * inv).toFixed(1)}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(c.echelon, 0, -bh * 0.5 - 2.2 * inv);
+
+      // Vintage dark parchment unit counter rectangle
+      ctx.fillStyle = 'rgba(16, 15, 13, 0.82)';
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.1 * inv;
+      ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+
+      // Internal NATO tactical symbol
+      ctx.beginPath();
+      if (c.kind === 'inf') {
+        // Infantry crossed straps X
+        ctx.moveTo(-bw / 2, -bh / 2);
+        ctx.lineTo(bw / 2, bh / 2);
+        ctx.moveTo(bw / 2, -bh / 2);
+        ctx.lineTo(-bw / 2, bh / 2);
+      } else if (c.kind === 'arm') {
+        // Armor tank-track oval
+        ctx.ellipse(0, 0, bw * 0.3, bh * 0.28, 0, 0, Math.PI * 2);
+      } else if (c.kind === 'abn') {
+        // Airborne X + seagull wings at bottom
+        ctx.moveTo(-bw / 2, -bh / 2);
+        ctx.lineTo(bw / 2, bh / 2);
+        ctx.moveTo(bw / 2, -bh / 2);
+        ctx.lineTo(-bw / 2, bh / 2);
+        ctx.moveTo(-bw * 0.28, bh * 0.22);
+        ctx.quadraticCurveTo(-bw * 0.14, 0, 0, bh * 0.22);
+        ctx.quadraticCurveTo(bw * 0.14, 0, bw * 0.28, bh * 0.22);
       }
+      ctx.stroke();
+
+      // Unit designation label beneath counter
+      ctx.fillStyle = 'rgba(232, 224, 202, 0.72)';
+      ctx.font = `700 ${(6.8 * inv).toFixed(1)}px monospace`;
+      ctx.fillText(c.label, 0, bh * 0.5 + 8.5 * inv);
+
+      ctx.restore();
     }
     ctx.restore();
   }

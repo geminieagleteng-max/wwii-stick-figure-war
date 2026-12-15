@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wwii-stick-war-v62';
+const CACHE_NAME = 'wwii-stick-war-v63';
 const CORE_ASSETS = [
   './',
   './index.html',

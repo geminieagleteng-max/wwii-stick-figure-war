@@ -1041,18 +1041,25 @@ class GameUI {
       });
     }
 
-    // Guide / Psychology Encyclopedia tabs & dimension filter
+    // Visual Military Field Encyclopedia 4-Tab Switcher
+    const guideTabs = [
+      { key: 'enc', btn: this.el.btnGuideTabEnc, pane: this.el.guidePaneEnc },
+      { key: 'manual', btn: this.el.btnGuideTabManual, pane: this.el.guidePaneManual },
+      { key: 'modes', btn: document.getElementById('btn-guide-tab-modes'), pane: document.getElementById('guide-pane-modes') },
+      { key: 'vets', btn: document.getElementById('btn-guide-tab-vets'), pane: document.getElementById('guide-pane-vets') },
+    ];
     if (this.el.btnGuideTabEnc && this.el.btnGuideTabManual) {
-      const switchGuideTab = (tab) => {
-        const isEnc = tab === 'enc';
-        this.el.btnGuideTabEnc.classList.toggle('active', isEnc);
-        this.el.btnGuideTabManual.classList.toggle('active', !isEnc);
-        if (this.el.guidePaneEnc) this.el.guidePaneEnc.classList.toggle('hidden', !isEnc);
-        if (this.el.guidePaneManual) this.el.guidePaneManual.classList.toggle('hidden', isEnc);
+      const switchGuideTab = (tabKey) => {
+        for (const t of guideTabs) {
+          const active = t.key === tabKey;
+          if (t.btn) t.btn.classList.toggle('active', active);
+          if (t.pane) t.pane.classList.toggle('hidden', !active);
+        }
         this.engine.sound.playClick();
       };
-      this.el.btnGuideTabEnc.addEventListener('click', () => switchGuideTab('enc'));
-      this.el.btnGuideTabManual.addEventListener('click', () => switchGuideTab('manual'));
+      for (const t of guideTabs) {
+        if (t.btn) t.btn.addEventListener('click', () => switchGuideTab(t.key));
+      }
     }
 
     this.activeEncCat = 'all';

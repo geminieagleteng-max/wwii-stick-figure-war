@@ -8583,3 +8583,38 @@ button,
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+   UNIFIED MONOCHROME STROKE-BASED SVG ICON SYSTEM (Lucide-Style)
+   ============================================================================ */
+.ui-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+  color: inherit;
+  line-height: 1;
+}
+.ui-svg {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+  color: inherit;
+}
+.hud-btn .ui-ico,
+.hud-btn .ui-svg {
+  vertical-align: middle;
+}
+.hq-btn-icon .ui-svg,
+.hq-tile-icon .ui-svg {
+  vertical-align: middle;
+}
+.dock-pill .ui-ico,
+.stance-btn .ui-ico,
+.tester-actions-grid .ui-ico,
+.settings-row .ui-ico,
+.settings-hdr .ui-ico {
+  margin-right: 4px;
+}

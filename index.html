@@ -19,7 +19,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=enc1" />
+  <link rel="stylesheet" href="styles.css?v=ico1" />
 </head>
 
 <body>
@@ -28,23 +28,23 @@
     <header id="top-hud">
       <div class="hud-left">
         <div class="stat-pill gold-pill" title="軍費物資">
-          <span class="pill-icon">★</span>
+          <span class="pill-icon ui-ico" data-ico="coin" data-size="15"></span>
           <span id="hud-gold">150</span>
           <span id="hud-income" class="sub-rate">+6/s</span>
         </div>
         <div class="stat-pill flag-pill" title="前線據點控制數">
-          <span class="pill-label">據點</span>
+          <span class="pill-label"><span class="ui-ico" data-ico="flag" data-size="13"></span> 據點</span>
           <span id="hud-flags">0 / 3</span>
         </div>
         <div id="hud-pop-pill" class="stat-pill" title="我軍人口上限（戰車佔 3 人口）">
-          <span class="pill-label">👥</span>
+          <span class="pill-label ui-ico" data-ico="users" data-size="14"></span>
           <span id="hud-pop">0 / 24</span>
         </div>
         <div class="stat-pill level-pill">
           <span id="hud-level-name">第一關：諾曼第搶灘</span>
         </div>
         <div id="hud-terrain-pill" class="stat-pill" title="當前地形影響">
-          <span id="hud-terrain-label">🏖️ 軟沙灘頭</span>
+          <span class="ui-ico" data-ico="terrain" data-size="13" style="margin-right:3px;"></span><span id="hud-terrain-label">軟沙灘頭</span>
         </div>
       </div>
 
@@ -65,13 +65,13 @@
       </div>
 
       <div class="hud-right">
-        <button id="btn-cam-home" class="hud-btn" title="鏡頭回到我軍基地 (H)">🏠</button>
-        <button id="btn-cam-front" class="hud-btn" title="鏡頭跳至我軍最前線 (F)">⚔️</button>
+        <button id="btn-cam-home" class="hud-btn" title="鏡頭回到我軍基地 (H)"><span class="ui-ico" data-ico="home" data-size="16"></span></button>
+        <button id="btn-cam-front" class="hud-btn" title="鏡頭跳至我軍最前線 (F)"><span class="ui-ico" data-ico="swords" data-size="16"></span></button>
         <button id="btn-speed" class="hud-btn" title="切換遊戲速度">1x</button>
-        <button id="btn-bgm" class="hud-btn" title="背景戰鼓音樂開關">🎵</button>
-        <button id="btn-mute" class="hud-btn" title="全部音效開關">🔊</button>
-        <button id="btn-hud-settings" class="hud-btn" title="設定 / 測試者控制台">⚙️</button>
-        <button id="btn-pause" class="hud-btn" title="暫停 / 選單">⏸</button>
+        <button id="btn-bgm" class="hud-btn" title="背景戰鼓音樂開關"><span class="ui-ico" data-ico="music" data-size="16"></span></button>
+        <button id="btn-mute" class="hud-btn" title="全部音效開關"><span class="ui-ico" data-ico="volume" data-size="16"></span></button>
+        <button id="btn-hud-settings" class="hud-btn" title="設定 / 測試者控制台"><span class="ui-ico" data-ico="gear" data-size="16"></span></button>
+        <button id="btn-pause" class="hud-btn" title="暫停 / 選單"><span class="ui-ico" data-ico="pause" data-size="16"></span></button>
       </div>
     </header>
 
@@ -81,7 +81,7 @@
 
       <!-- Manual Control Banner -->
       <div id="control-banner" class="hidden">
-        <span>🎯 手控：<strong id="controlled-unit-name">步兵</strong></span>
+        <span><span class="ui-ico" data-ico="crosshair" data-size="15"></span> 手控：<strong id="controlled-unit-name">步兵</strong></span>
         <span id="controlled-ammo" class="ammo-badge">彈匣 8/8</span>
         <span class="control-hints">W/A/S/D 移動 • 按住左鍵/空白鍵連發 • 右鍵/ESC 解除</span>
         <button id="btn-release-control" class="mini-btn">解除</button>
@@ -90,7 +90,7 @@
       <!-- Boss Health Bar Banner -->
       <div id="boss-banner" class="hidden">
         <div class="boss-banner-hdr">
-          <span id="boss-name-text">☠️ 敵軍王牌頭目</span>
+          <span id="boss-name-text"><span class="ui-ico" data-ico="skull" data-size="15"></span> 敵軍王牌頭目</span>
           <span id="boss-hp-text">1500 / 1500</span>
         </div>
         <div class="boss-hp-track">
@@ -99,13 +99,13 @@
       </div>
 
       <!-- Tactical Spacebar Pause Banner -->
-      <div id="tactical-pause-banner" class="hidden">⏸ 戰術暫停中 • 按 Space 繼續戰鬥</div>
+      <div id="tactical-pause-banner" class="hidden"><span class="ui-ico" data-ico="pause" data-size="15"></span> 戰術暫停中 • 按 Space 繼續戰鬥</div>
 
       <!-- Interactive Bootcamp Tutorial Guide HUD -->
       <div id="tutorial-hud" class="tutorial-hud hidden">
-        <span id="tutorial-step-badge" class="tutorial-step-badge">👁️ AI 模擬演示</span>
+        <span id="tutorial-step-badge" class="tutorial-step-badge"><span class="ui-ico" data-ico="eye" data-size="14"></span> AI 模擬演示</span>
         <span id="tutorial-step-text" class="tutorial-step-text">觀察 AI 教官示範基本操作...</span>
-        <button id="btn-skip-tut-demo" class="mini-btn hidden">⏭️ 跳過演示，換我操作</button>
+        <button id="btn-skip-tut-demo" class="mini-btn hidden"><span class="ui-ico" data-ico="skip" data-size="13"></span> 跳過演示，換我操作</button>
       </div>
 
       <!-- Mobile / Touch 4-Way Virtual Control Pad (shown when controlling a unit on touch devices) -->
@@ -117,14 +117,14 @@
           <button id="btn-touch-down" class="touch-pad-btn dpad-down" aria-label="向下移動">▼</button>
         </div>
         <div class="touch-action-group">
-          <button id="btn-touch-fire" class="touch-pad-btn touch-fire-btn">🔥 開火</button>
-          <button id="btn-touch-release" class="touch-pad-btn touch-release-btn">✕ 解除</button>
+          <button id="btn-touch-fire" class="touch-pad-btn touch-fire-btn"><span class="ui-ico" data-ico="crosshair" data-size="15"></span> 開火</button>
+          <button id="btn-touch-release" class="touch-pad-btn touch-release-btn"><span class="ui-ico" data-ico="close" data-size="14"></span> 解除</button>
         </div>
       </div>
 
       <!-- Dynamic Stage Victory Objective Pill (Top-Center in Battle) -->
       <div id="hud-objective-pill" class="hud-objective-pill hidden">
-        <span id="hud-objective-text">💥 總攻目標：摧毀敵軍核心碉堡</span>
+        <span id="hud-objective-text">總攻目標：摧毀敵軍核心碉堡</span>
         <div class="hud-obj-track">
           <div id="hud-objective-fill" class="hud-obj-fill"></div>
         </div>
@@ -147,7 +147,7 @@
         <div class="radio-body">
           <div class="radio-hdr">
             <span class="radio-led"></span>
-            <strong id="radio-sender">📡 盟軍前線指揮部</strong>
+            <strong id="radio-sender"><span class="ui-ico" data-ico="radio" data-size="14"></span> 盟軍前線指揮部</strong>
             <span class="radio-freq">FREQ 19.44 MHz</span>
           </div>
           <p id="radio-text"></p>
@@ -181,15 +181,15 @@
         <div class="stance-grid">
           <button class="stance-btn" data-stance="defend">
             <span class="hotkey">Z</span>
-            <span>🛡️ 防守</span>
+            <span><span class="ui-ico" data-ico="shield" data-size="14"></span> 防守</span>
           </button>
           <button class="stance-btn active" data-stance="attack">
             <span class="hotkey">X</span>
-            <span>⚔️ 進攻</span>
+            <span><span class="ui-ico" data-ico="swords" data-size="14"></span> 進攻</span>
           </button>
           <button class="stance-btn" data-stance="retreat">
             <span class="hotkey">C</span>
-            <span>🏃 撤退</span>
+            <span><span class="ui-ico" data-ico="retreat" data-size="14"></span> 撤退</span>
           </button>
         </div>
       </div>
@@ -225,7 +225,7 @@
             <img id="google-user-avatar" class="google-avatar" src="" alt="avatar" />
             <div class="google-user-meta">
               <strong id="google-user-name">指揮官</strong>
-              <small id="google-sync-status">☁️ 已同步</small>
+              <small id="google-sync-status"><span class="ui-ico" data-ico="cloud" data-size="12"></span> 已同步</small>
             </div>
             <button id="btn-google-logout" class="google-logout-btn" title="登出 Google 帳號">登出</button>
           </div>
@@ -261,55 +261,55 @@
 
           <div class="title-actions title-actions-clean">
             <button id="btn-resume" class="hq-btn hq-btn-resume hidden">
-              <span class="hq-btn-icon">▶</span>
+              <span class="hq-btn-icon ui-ico" data-ico="play" data-size="22"></span>
               <span class="hq-btn-text"><strong>繼續目前戰鬥</strong><small>返回前線戰場</small></span>
             </button>
 
             <!-- Hero Primary CTA -->
             <button id="btn-go-map" class="hq-btn hq-btn-primary hq-btn-hero">
-              <span class="hq-btn-icon">🗺️</span>
+              <span class="hq-btn-icon ui-ico" data-ico="map" data-size="24"></span>
               <span class="hq-btn-text"><strong>歐陸戰略地圖</strong><small>選擇 15 大二戰戰役・75 關卡出擊</small></span>
             </button>
 
             <!-- Core 3-Column HQ Cards -->
             <div class="title-trio-row">
               <button id="btn-go-recruit" class="hq-tile hq-tile-recruit">
-                <span class="hq-tile-icon">🎫</span>
+                <span class="hq-tile-icon ui-ico" data-ico="ticket" data-size="24"></span>
                 <strong>盟軍徵兵處</strong>
                 <small>已解鎖 <span id="unlocked-units-badge">2</span>/<span id="total-units-badge">19</span> • 商店</small>
               </button>
               <button id="btn-go-barracks" class="hq-tile">
-                <span class="hq-tile-icon">🎖️</span>
+                <span class="hq-tile-icon ui-ico" data-ico="medal" data-size="24"></span>
                 <strong>老兵晉升營 <span id="barracks-alert-dot" class="alert-dot hidden">●</span></strong>
                 <small>勳章 <span id="medals-badge">0</span> • 身心裝配</small>
               </button>
               <button id="btn-go-armory" class="hq-tile">
-                <span class="hq-tile-icon">⚙️</span>
-                <strong>軍備升級庫</strong>
+                <span class="hq-tile-icon ui-ico" data-ico="gear" data-size="24"></span>
+                <strong>軍備科技樹</strong>
                 <small>剩餘 <span id="upgrade-points-badge">0</span> 點</small>
               </button>
             </div>
 
-            <!-- Compact 4-Pill Bottom Utility Dock -->
+            <!-- Compact Bottom Utility Dock -->
             <div class="title-utility-dock">
               <button id="btn-start-endless" class="dock-pill dock-pill-endless" title="挑戰無盡波次生存防線">
-                ♾️ 無盡 <small>(第 <span id="best-wave-badge">0</span> 波)</small>
+                <span class="ui-ico" data-ico="infinity" data-size="14"></span>無盡 <small>(第 <span id="best-wave-badge">0</span> 波)</small>
               </button>
               <button id="btn-go-leaderboard" class="dock-pill" title="全球玩家無盡生存排行">
-                🏆 全球榜
+                <span class="ui-ico" data-ico="trophy" data-size="14"></span>全球榜
               </button>
               <button id="btn-start-tutorial" class="dock-pill dock-pill-tut" title="第 0 關互動式新兵教學">
-                🎯 演練 <small id="tutorial-btn-sub">+3 勳章</small>
+                <span class="ui-ico" data-ico="target" data-size="14"></span>演練 <small id="tutorial-btn-sub">+3 勳章</small>
               </button>
               <button id="btn-go-guide" class="dock-pill dock-pill-enc" title="二戰士兵心理學百科與作戰手冊">
-                📚 心理百科
+                <span class="ui-ico" data-ico="book" data-size="14"></span>戰場百科
               </button>
               <button id="btn-go-squad-roster" class="dock-pill" title="具名老兵小隊名冊、野戰醫院與陣亡將士紀念碑"
                 style="border-color:rgba(250,204,21,0.5);color:#fef08a;">
-                🪪 老兵名冊 (<span id="named-vet-count-badge">0</span>)
+                <span class="ui-ico" data-ico="id_card" data-size="14"></span>老兵名冊 (<span id="named-vet-count-badge">0</span>)
               </button>
               <button id="btn-install-pwa" class="dock-pill" title="安裝到手機或電腦桌面，全螢幕離線遊玩">
-                📲 安裝 App
+                <span class="ui-ico" data-ico="download" data-size="14"></span>安裝 App
               </button>
             </div>
           </div>
@@ -1376,32 +1376,32 @@
     <div id="settings-modal" class="modal-backdrop hidden">
       <div class="modal-card settings-card">
         <div class="settings-hdr">
-          <h2>⚙️ 系統設定 • SETTINGS</h2>
-          <button id="btn-close-settings" class="secondary-btn" style="padding:5px 12px;">✕ 關閉</button>
+          <h2><span class="ui-ico" data-ico="gear" data-size="18"></span>系統設定 • SETTINGS</h2>
+          <button id="btn-close-settings" class="secondary-btn" style="padding:5px 12px;"><span class="ui-ico" data-ico="close" data-size="14"></span> 關閉</button>
         </div>
 
         <div class="settings-section">
-          <h4>🔊 視聽設定</h4>
+          <h4><span class="ui-ico" data-ico="volume" data-size="15"></span> 視聽設定</h4>
           <div class="settings-row">
             <span>真實武器與戰場音效</span>
-            <button id="btn-set-sfx" class="secondary-btn">🔊 開啟中</button>
+            <button id="btn-set-sfx" class="secondary-btn"><span class="ui-ico" data-ico="volume" data-size="14"></span>開啟中</button>
           </div>
           <div class="settings-row">
             <span>背景二戰軍樂（開關）</span>
-            <button id="btn-set-bgm" class="secondary-btn">🎵 開啟中</button>
+            <button id="btn-set-bgm" class="secondary-btn"><span class="ui-ico" data-ico="music" data-size="14"></span>開啟中</button>
           </div>
           <div class="settings-row">
             <span>軍樂曲目試聽／切換</span>
-            <button id="btn-set-bgm-track" class="secondary-btn">🎺 曲目 1：普魯士銅管進行曲</button>
+            <button id="btn-set-bgm-track" class="secondary-btn"><span class="ui-ico" data-ico="music" data-size="14"></span>曲目 1：普魯士銅管進行曲</button>
           </div>
           <div class="settings-row">
             <span>戰爭心理感官特效（隧道視野／心跳耳鳴）</span>
-            <button id="btn-set-sensory" class="secondary-btn">👁️ 開啟中</button>
+            <button id="btn-set-sensory" class="secondary-btn"><span class="ui-ico" data-ico="eye" data-size="14"></span>開啟中</button>
           </div>
         </div>
 
         <div class="settings-section tester-section">
-          <h4>🔑 測試者權限（Tester Mode）</h4>
+          <h4><span class="ui-ico" data-ico="key" data-size="15"></span> 測試者權限（Tester Mode）</h4>
           <div id="tester-lock-box">
             <p class="settings-hint">輸入開發／測試者專屬金鑰以啟用測試工具面板。</p>
             <div class="tester-key-row">
@@ -1413,21 +1413,21 @@
 
           <div id="tester-panel" class="tester-panel hidden">
             <div class="tester-status-bar">
-              <span>🛠️ 測試者權限已啟用</span>
+              <span><span class="ui-ico" data-ico="wrench" data-size="14"></span> 測試者權限已啟用</span>
               <button id="btn-tester-disable" class="danger-link">關閉權限</button>
             </div>
             <div class="tester-actions-grid">
-              <button id="btn-test-units" class="secondary-btn">🔓 解鎖全部 19 兵種</button>
-              <button id="btn-test-stages" class="secondary-btn">🗺️ 解鎖全部 75 關卡</button>
-              <button id="btn-test-res" class="secondary-btn">🎖️ +50 勳章 & +30 軍備點</button>
-              <button id="btn-test-maxvet" class="secondary-btn">✦ 全部兵種滿階 Lv.5</button>
-              <button id="btn-test-skins" class="secondary-btn">🎨 解鎖全部外觀皮膚</button>
-              <button id="btn-test-battle" class="secondary-btn">💰 戰場 +5000 軍費 / 清冷卻</button>
-              <button id="btn-test-tour" class="secondary-btn">🧭 預覽新兵 Zoom-In 導覽</button>
+              <button id="btn-test-units" class="secondary-btn"><span class="ui-ico" data-ico="unlock" data-size="14"></span>解鎖全部 19 兵種</button>
+              <button id="btn-test-stages" class="secondary-btn"><span class="ui-ico" data-ico="map" data-size="14"></span>解鎖全部 75 關卡</button>
+              <button id="btn-test-res" class="secondary-btn"><span class="ui-ico" data-ico="medal" data-size="14"></span>+50 勳章 & +30 軍備點</button>
+              <button id="btn-test-maxvet" class="secondary-btn"><span class="ui-ico" data-ico="star" data-size="14"></span>全部兵種滿階 Lv.5</button>
+              <button id="btn-test-skins" class="secondary-btn"><span class="ui-ico" data-ico="palette" data-size="14"></span>解鎖全部外觀皮膚</button>
+              <button id="btn-test-battle" class="secondary-btn"><span class="ui-ico" data-ico="coin" data-size="14"></span>戰場 +5000 軍費 / 清冷卻</button>
+              <button id="btn-test-tour" class="secondary-btn"><span class="ui-ico" data-ico="compass" data-size="14"></span>預覽新兵 Zoom-In 導覽</button>
               <div style="display:flex;gap:6px;align-items:center;grid-column:1 / -1;">
                 <input type="number" id="input-test-wave" min="1" max="100" value="15"
                   style="width:74px;padding:6px 8px;border-radius:6px;border:1px solid #594b30;background:#141714;color:#fde047;font-weight:800;text-align:center;" />
-                <button id="btn-test-jump-wave" class="secondary-btn" style="flex:1;">🌊 無盡跳至指定波數 (1~100)</button>
+                <button id="btn-test-jump-wave" class="secondary-btn" style="flex:1;"><span class="ui-ico" data-ico="waves" data-size="14"></span>無盡跳至指定波數 (1~100)</button>
               </div>
             </div>
           </div>
@@ -1438,11 +1438,11 @@
     <!-- Cloud Save Conflict Resolution Modal -->
     <div id="sync-modal" class="modal-backdrop hidden">
       <div class="modal-card result-card" style="max-width:540px;">
-        <h2>☁️ 偵測到雲端與本地存檔差異</h2>
+        <h2><span class="ui-ico" data-ico="cloud" data-size="18"></span> 偵測到雲端與本地存檔差異</h2>
         <p>請選擇要保留哪一份指揮官戰役進度：</p>
         <div class="sync-compare-grid">
           <div class="sync-save-box">
-            <h4>💻 目前這台裝置（本地）</h4>
+            <h4><span class="ui-ico" data-ico="laptop" data-size="15"></span> 目前這台裝置（本地）</h4>
             <div id="sync-local-summary" class="sync-summary-text"></div>
             <button id="btn-sync-use-local" class="secondary-btn" style="width:100%;margin-top:10px;">用本地覆蓋雲端</button>
           </div>
@@ -1594,6 +1594,7 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script defer src="src/config.js?v=vet1"></script>
+  <script defer src="src/icons.js?v=ico1"></script>
   <script defer src="src/audio.js?v=psych2"></script>
   <script defer src="src/menu_bg.js?v=lvl15"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
@@ -1603,7 +1604,7 @@
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=enc1"></script>
+  <script defer src="src/ui.js?v=ico1"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 

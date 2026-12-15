@@ -350,11 +350,20 @@ class GameUI {
       btn.className = 'support-btn';
       btn.dataset.skill = sk.id;
       btn.title = sk.desc;
+      const skIcoMap = {
+        artillery: 'bomb',
+        paratroopers: 'parachute',
+        smoke_screen: 'wind',
+        airstrike: 'plane',
+        flare: 'sun',
+        medical_drop: 'heart_pulse',
+      };
+      const skSvg = window.WWIIStick.icon ? window.WWIIStick.icon(skIcoMap[sk.id] || 'target', 20) : '';
       btn.innerHTML = `
         <span class="hotkey">${hotkeys[idx] || ''}</span>
-        <span class="btn-icon">${sk.icon}</span>
+        <span class="btn-icon">${skSvg}</span>
         <span class="btn-name">${sk.name}</span>
-        <span class="btn-cost">★${sk.cost}</span>
+        <span class="btn-cost">${window.WWIIStick.icon ? window.WWIIStick.icon('coin', 11) : ''}${sk.cost}</span>
         <div class="cd-overlay"></div>
       `;
       btn.addEventListener('click', () => this.engine.useSupportSkill(sk.id));
@@ -434,7 +443,7 @@ class GameUI {
     if (this.el.btnBgm) {
       this.el.btnBgm.addEventListener('click', () => {
         const bgmOff = this.engine.sound.toggleBGM();
-        this.el.btnBgm.textContent = bgmOff ? '🔕' : '🎵';
+        this.el.btnBgm.innerHTML = window.WWIIStick.icon(bgmOff ? 'music_off' : 'music', 16);
         if (!bgmOff && this.engine.state.running && !this.engine.state.paused && !this.engine.state.result) {
           this.engine.sound.startBGM();
         }
@@ -443,7 +452,7 @@ class GameUI {
 
     this.el.btnMute.addEventListener('click', () => {
       const muted = this.engine.sound.toggleMute();
-      this.el.btnMute.textContent = muted ? '🔇' : '🔊';
+      this.el.btnMute.innerHTML = window.WWIIStick.icon(muted ? 'volume_off' : 'volume', 16);
       if (!muted && this.engine.state.running && !this.engine.state.paused && !this.engine.state.result) {
         this.engine.sound.startBGM();
       }
@@ -564,14 +573,14 @@ class GameUI {
     if (this.el.btnSetSfx) {
       this.el.btnSetSfx.addEventListener('click', () => {
         const muted = this.engine.sound.toggleMute();
-        this.el.btnMute.textContent = muted ? '🔇' : '🔊';
+        this.el.btnMute.innerHTML = window.WWIIStick.icon(muted ? 'volume_off' : 'volume', 16);
         this.syncSettingsUI();
       });
     }
     if (this.el.btnSetBgm) {
       this.el.btnSetBgm.addEventListener('click', () => {
         const bgmOff = this.engine.sound.toggleBGM();
-        if (this.el.btnBgm) this.el.btnBgm.textContent = bgmOff ? '🔕' : '🎵';
+        if (this.el.btnBgm) this.el.btnBgm.innerHTML = window.WWIIStick.icon(bgmOff ? 'music_off' : 'music', 16);
         this.syncSettingsUI();
       });
     }
@@ -1330,11 +1339,20 @@ class GameUI {
   }
 
   updateStanceButtonLabels(isEndless) {
+    const ic = (name) => (window.WWIIStick.icon ? window.WWIIStick.icon(name, 14) : '');
     const labels = isEndless
-      ? { defend: '🛡️ 駐防 1 壕', attack: '🛡️ 駐防 2 壕', retreat: '🛡️ 駐防 3 壕' }
-      : { defend: '🛡️ 防守', attack: '⚔️ 進攻', retreat: '🏃 撤退' };
+      ? {
+          defend: `${ic('shield')} 駐防 1 壕`,
+          attack: `${ic('shield')} 駐防 2 壕`,
+          retreat: `${ic('shield')} 駐防 3 壕`,
+        }
+      : {
+          defend: `${ic('shield')} 防守`,
+          attack: `${ic('swords')} 進攻`,
+          retreat: `${ic('retreat')} 撤退`,
+        };
     this.el.stanceBtns.forEach((b) => {
-      const keyEl = b.querySelector('.key-badge');
+      const keyEl = b.querySelector('.key-badge, .hotkey');
       const keyHtml = keyEl ? keyEl.outerHTML : '';
       const txt = labels[b.dataset.stance] || b.textContent;
       b.innerHTML = `${keyHtml}<span>${txt}</span>`;
@@ -5486,17 +5504,20 @@ class GameUI {
   }
 
   syncSettingsUI() {
+    const ic = (name) => (window.WWIIStick.icon ? window.WWIIStick.icon(name, 14) : '');
     if (this.el.btnSetSfx) {
-      this.el.btnSetSfx.textContent = this.engine.sound.muted ? '🔇 已靜音' : '🔊 開啟中';
+      this.el.btnSetSfx.innerHTML = this.engine.sound.muted ? `${ic('volume_off')} 已靜音` : `${ic('volume')} 開啟中`;
     }
     if (this.el.btnSetBgm) {
-      this.el.btnSetBgm.textContent = this.engine.sound.bgmMuted ? '🔕 已關閉' : '🎵 開啟中';
+      this.el.btnSetBgm.innerHTML = this.engine.sound.bgmMuted ? `${ic('music_off')} 已關閉` : `${ic('music')} 開啟中`;
     }
     if (this.el.btnSetBgmTrack && typeof this.engine.sound.getBGMTrackName === 'function') {
-      this.el.btnSetBgmTrack.textContent = this.engine.sound.getBGMTrackName();
+      const cleanTrack = this.engine.sound.getBGMTrackName().replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '').trim();
+      this.el.btnSetBgmTrack.innerHTML = `${ic('music')} ${cleanTrack}`;
     }
     if (this.el.btnSetSensory) {
-      this.el.btnSetSensory.textContent = this.engine.sound.sensoryFxEnabled !== false ? '👁️ 開啟中' : '🙈 已關閉';
+      this.el.btnSetSensory.innerHTML =
+        this.engine.sound.sensoryFxEnabled !== false ? `${ic('eye')} 開啟中` : `${ic('eye_off')} 已關閉`;
     }
     if (this.el.testerActiveBadge) {
       this.el.testerActiveBadge.classList.toggle('hidden', !this.testerMode);

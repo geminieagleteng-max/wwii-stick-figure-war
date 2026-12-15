@@ -587,9 +587,9 @@ class GameUI {
     if (this.el.btnSetBgmTrack) {
       this.el.btnSetBgmTrack.addEventListener('click', () => {
         const name = this.engine.sound.cycleBGMTrack();
-        if (this.el.btnBgm) this.el.btnBgm.textContent = '🎵';
+        if (this.el.btnBgm) this.el.btnBgm.innerHTML = window.WWIIStick.icon('music', 15);
         this.syncSettingsUI();
-        this.showToast(`🎵 正在試聽：${name}`);
+        this.showToast(`正在試聽：${name}`);
       });
     }
     if (this.el.btnSetSensory) {
@@ -991,9 +991,9 @@ class GameUI {
         if (this.el.clinicChoicesPsych) this.el.clinicChoicesPsych.classList.toggle('hidden', !isPsych);
         if (this.el.clinicChoicesPhys) this.el.clinicChoicesPhys.classList.toggle('hidden', isPsych);
         if (this.el.clinicPromptLabel) {
-          this.el.clinicPromptLabel.textContent = isPsych
-            ? '軍醫：「注視墨跡，憑第一直覺回答你看見了什麼？」（每次鑑定 🎖️2 勳章）'
-            : '軍醫：「選擇新兵體檢重點項目，檢定其生理體格特徵！」（每次體檢 🎖️2 勳章）';
+          this.el.clinicPromptLabel.innerHTML = isPsych
+            ? `軍醫：「注視墨跡，憑第一直覺回答你看見了什麼？」（每次鑑定 ${window.WWIIStick.icon('medal', 13)} 2 勳章）`
+            : `軍醫：「選擇新兵體檢重點項目，檢定其生理體格特徵！」（每次體檢 ${window.WWIIStick.icon('medal', 13)} 2 勳章）`;
         }
         if (this.el.btnClinicNewPlate) this.el.btnClinicNewPlate.classList.toggle('hidden', !isPsych);
         if (this.rorschachClinic) this.rorschachClinic.setMode(mode);
@@ -1253,7 +1253,9 @@ class GameUI {
       this.el.btnTogglePaperDrawer.addEventListener('click', () => {
         this.engine.sound.playClick();
         const isOpen = this.el.newspaperDrawer.classList.toggle('is-open');
-        this.el.btnTogglePaperDrawer.textContent = isOpen ? '📰 期號速選 01–15 ▼' : '📰 期號速選 01–15 ▲';
+        this.el.btnTogglePaperDrawer.innerHTML = isOpen
+          ? `${window.WWIIStick.icon('newspaper', 13)} 期號速選 01–15 ▼`
+          : `${window.WWIIStick.icon('newspaper', 13)} 期號速選 01–15 ▲`;
       });
     }
     // Bind click on each of the 5 asymmetric newspaper articles
@@ -1917,7 +1919,7 @@ class GameUI {
         chip.className = `issue-chip ${lvl.id === sel.id ? 'active' : ''} ${done ? 'is-done' : ''}`;
         chip.disabled = !unlocked;
         chip.title = `${lvl.name}`;
-        chip.textContent = `${String(lvl.id).padStart(2, '0')} ${shortNames[i] || ''}${done ? ' ✓' : unlocked ? '' : ' 🔒'}`;
+        chip.innerHTML = `${String(lvl.id).padStart(2, '0')} ${shortNames[i] || ''}${done ? ' ✓' : unlocked ? '' : ` ${window.WWIIStick.icon('lock', 11)}`}`;
         if (unlocked) {
           chip.addEventListener('click', () => {
             this.switchNewspaperIssue(lvl.id, lvl.id > this.selectedLevelId ? 1 : -1);
@@ -1960,7 +1962,7 @@ class GameUI {
           ? `<span class="bs-win-tag">${vCfg.badge}</span> ${vCfg.desc}`
           : tpl.brief;
       }
-      if (starsEl) starsEl.textContent = subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : '🔒';
+      if (starsEl) starsEl.innerHTML = subUnlocked ? '★'.repeat(stCount) + '☆'.repeat(3 - stCount) : window.WWIIStick.icon('lock', 12);
       if (stampEl) stampEl.classList.toggle('hidden', stCount <= 0);
       if (censorEl) censorEl.classList.toggle('hidden', subUnlocked);
     }
@@ -1970,7 +1972,7 @@ class GameUI {
     }
     const scaledBunkerHp = Math.round(sel.enemyBunkerHp * subTpl.bunkerMult);
     const scaledPts = Math.max(1, Math.round(subTpl.rewardPoints + (sel.id >= 5 && subTpl.sub === perCamp ? 2 : 0)));
-    this.el.dossierBunker.textContent = `${scaledBunkerHp} HP${subTpl.allowBoss && sel.boss ? ' + ☠️頭目' : ''}`;
+    this.el.dossierBunker.innerHTML = `${scaledBunkerHp} HP${subTpl.allowBoss && sel.boss ? ` + ${window.WWIIStick.icon('skull', 12)} 頭目` : ''}`;
     this.el.dossierReward.textContent = `+${scaledPts} 軍備點 / +${subTpl.rewardMedals} 勳章`;
     this.el.dossierUnits.textContent = sel.allowedUnits
       .map((id) => (window.WWIIStick.UNIT_TYPES[id] ? window.WWIIStick.UNIT_TYPES[id].name : id))
@@ -2703,27 +2705,27 @@ class GameUI {
     if (this.el.encModalBody) {
       this.el.encModalBody.innerHTML = `
         <div class="enc-modal-block">
-          <h4>🔬 心理學與神經科學原理</h4>
+          <h4>${window.WWIIStick.icon('brain', 14)} 心理學與神經科學原理</h4>
           <p>${meta.science}</p>
         </div>
         <div class="enc-modal-block enc-quote-block">
-          <h4>📜 二戰歷史脈絡與前線寫照</h4>
+          <h4>${window.WWIIStick.icon('book', 14)} 二戰歷史脈絡與前線寫照</h4>
           <p>${meta.history}</p>
         </div>
         <div class="enc-modal-block">
-          <h4>🎮 本遊戲 AI 狀態機與數值轉譯</h4>
+          <h4>${window.WWIIStick.icon('gear', 14)} 本遊戲 AI 狀態機與數值轉譯</h4>
           <p>
             <span style="color:#86efac;font-weight:700;">＋ 正面效應：</span>${def.pros}<br/>
             <span style="color:#fca5a5;font-weight:700;">－ 負面代價：</span>${def.cons}<br/>
-            <span style="color:#fde047;font-weight:700;">💬 戰場觸發氣泡：</span>「${def.bubble}」
+            <span style="color:#fde047;font-weight:700;">戰場觸發氣泡：</span>「${def.bubble}」
           </p>
         </div>
         <div class="enc-modal-block">
-          <h4>💡 戰術搭配建議（身心組合）</h4>
+          <h4>${window.WWIIStick.icon('sparkles', 14)} 戰術搭配建議（身心組合）</h4>
           <p>${meta.synergy}</p>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-dim);">
-          <span>特質商店售價：🎖️${def.price} 勳章</span>
+          <span>特質商店售價：${window.WWIIStick.icon('medal', 13)} ${def.price} 勳章</span>
           <span style="color:${owned > 0 ? '#86efac' : '#9ca3af'};font-weight:700;">
             ${owned > 0 ? `✓ 目前庫存擁有 ${owned} 個（可至老兵營裝配）` : '尚未購買（可至「盟軍徵兵處 → 身心特質商店」刷新取得）'}
           </span>
@@ -2766,7 +2768,7 @@ class GameUI {
       chip.innerHTML = `
         <div>${u.icon}</div>
         <div style="min-width:0;">
-          <div style="font-size:12px;font-weight:700;">${unlocked ? u.name : '🔒 未招募'}</div>
+          <div style="font-size:12px;font-weight:700;">${unlocked ? u.name : `${window.WWIIStick.icon('lock', 11)} 未招募`}</div>
           <div style="font-size:10px;color:${rInfo.col};font-weight:800;">${rInfo.lbl} • ${unlocked ? '已入列' : u.name}</div>
         </div>
       `;
@@ -2785,31 +2787,31 @@ class GameUI {
     if (!def) return '';
     const pills = [];
     const push = (txt, isPos) => pills.push(`<span class="stat-micro-pill ${isPos ? 'pos' : 'neg'}">${txt}</span>`);
-    if (def.hpMult && def.hpMult !== 1) push(`❤️${def.hpMult > 1 ? '+' : ''}${Math.round((def.hpMult - 1) * 100)}%`, def.hpMult > 1);
-    if (def.speedMult && def.speedMult !== 1) push(`🏃${def.speedMult > 1 ? '+' : ''}${Math.round((def.speedMult - 1) * 100)}%`, def.speedMult > 1);
-    if (def.dmgMult && def.dmgMult !== 1) push(`⚔️${def.dmgMult > 1 ? '+' : ''}${Math.round((def.dmgMult - 1) * 100)}%`, def.dmgMult > 1);
-    if (def.fireRateMult && def.fireRateMult !== 1) push(`⚡${def.fireRateMult > 1 ? '+' : ''}${Math.round((def.fireRateMult - 1) * 100)}%`, def.fireRateMult > 1);
-    if (def.rangeAdd) push(`🎯+${def.rangeAdd}`, true);
-    if (def.rangeMult && def.rangeMult !== 1) push(`🎯${Math.round((def.rangeMult - 1) * 100)}%`, def.rangeMult > 1);
-    if (def.critBonus) push(`💥+${Math.round(def.critBonus * 100)}%`, true);
-    if (def.armorAdd) push(`🛡️+${Math.round(def.armorAdd * 100)}%`, true);
-    if (def.coverBonus) push(`🧱${def.coverBonus > 0 ? '+' : ''}${Math.round(def.coverBonus * 100)}%`, def.coverBonus > 0);
-    if (def.captureMult && def.captureMult !== 1) push(`🚩+${Math.round((def.captureMult - 1) * 100)}%`, true);
-    if (def.spreadMult && def.spreadMult !== 1) push(`📐${def.spreadMult < 1 ? '準度+' : '散布+'}${Math.abs(Math.round((def.spreadMult - 1) * 100))}%`, def.spreadMult < 1);
-    if (def.reloadMult && def.reloadMult !== 1) push(`🔄${def.reloadMult < 1 ? '' : '+'}${Math.round((def.reloadMult - 1) * 100)}%`, def.reloadMult < 1);
-    if (def.dmgTakenMult && def.dmgTakenMult !== 1) push(def.dmgTakenMult < 1 ? `🛡️承傷${Math.round((def.dmgTakenMult - 1) * 100)}%` : `💔承傷+${Math.round((def.dmgTakenMult - 1) * 100)}%`, def.dmgTakenMult < 1);
-    if (def.stressGainMult && def.stressGainMult !== 1) push(`🧠增壓${def.stressGainMult > 1 ? '+' : ''}${Math.round((def.stressGainMult - 1) * 100)}%`, def.stressGainMult < 1);
-    if (def.stressDecayMult && def.stressDecayMult > 1) push(`🫁降壓+${Math.round((def.stressDecayMult - 1) * 100)}%`, true);
-    if (def.optimalBonusMult && def.optimalBonusMult > 1) push(`🚬甜區+${Math.round((def.optimalBonusMult - 1) * 100)}%`, true);
-    if (def.lowStressFireMult && def.lowStressFireMult < 1) push(`🚬低壓射速${Math.round((def.lowStressFireMult - 1) * 100)}%`, false);
-    if (def.noDamageStress) push('🧊受傷不增壓', true);
-    if (def.suppressMult && def.suppressMult < 1) push('🔇抗壓制+50%', true);
-    if (def.immuneSuppress) push('🚫免壓制', true);
-    if (def.immuneKnockback) push('🚫免擊退', true);
-    if (def.aiMode === 'timid') push('💦殘血逃跑', false);
-    if (def.aiMode === 'berserk') push('⚡殘血狂速', true);
-    if (def.aiMode === 'unit_cohesion') push('🤝同袍增傷', true);
-    if (def.aiMode === 'skirmisher') push('💨拉打', true);
+    if (def.hpMult && def.hpMult !== 1) push(`HP ${def.hpMult > 1 ? '+' : ''}${Math.round((def.hpMult - 1) * 100)}%`, def.hpMult > 1);
+    if (def.speedMult && def.speedMult !== 1) push(`移速 ${def.speedMult > 1 ? '+' : ''}${Math.round((def.speedMult - 1) * 100)}%`, def.speedMult > 1);
+    if (def.dmgMult && def.dmgMult !== 1) push(`火力 ${def.dmgMult > 1 ? '+' : ''}${Math.round((def.dmgMult - 1) * 100)}%`, def.dmgMult > 1);
+    if (def.fireRateMult && def.fireRateMult !== 1) push(`射速 ${def.fireRateMult > 1 ? '+' : ''}${Math.round((def.fireRateMult - 1) * 100)}%`, def.fireRateMult > 1);
+    if (def.rangeAdd) push(`射程 +${def.rangeAdd}`, true);
+    if (def.rangeMult && def.rangeMult !== 1) push(`射程 ${Math.round((def.rangeMult - 1) * 100)}%`, def.rangeMult > 1);
+    if (def.critBonus) push(`爆擊 +${Math.round(def.critBonus * 100)}%`, true);
+    if (def.armorAdd) push(`護甲 +${Math.round(def.armorAdd * 100)}%`, true);
+    if (def.coverBonus) push(`掩體 ${def.coverBonus > 0 ? '+' : ''}${Math.round(def.coverBonus * 100)}%`, def.coverBonus > 0);
+    if (def.captureMult && def.captureMult !== 1) push(`佔旗 +${Math.round((def.captureMult - 1) * 100)}%`, true);
+    if (def.spreadMult && def.spreadMult !== 1) push(`${def.spreadMult < 1 ? '準度+' : '散布+'}${Math.abs(Math.round((def.spreadMult - 1) * 100))}%`, def.spreadMult < 1);
+    if (def.reloadMult && def.reloadMult !== 1) push(`換彈 ${def.reloadMult < 1 ? '' : '+'}${Math.round((def.reloadMult - 1) * 100)}%`, def.reloadMult < 1);
+    if (def.dmgTakenMult && def.dmgTakenMult !== 1) push(def.dmgTakenMult < 1 ? `承傷 ${Math.round((def.dmgTakenMult - 1) * 100)}%` : `承傷 +${Math.round((def.dmgTakenMult - 1) * 100)}%`, def.dmgTakenMult < 1);
+    if (def.stressGainMult && def.stressGainMult !== 1) push(`增壓 ${def.stressGainMult > 1 ? '+' : ''}${Math.round((def.stressGainMult - 1) * 100)}%`, def.stressGainMult < 1);
+    if (def.stressDecayMult && def.stressDecayMult > 1) push(`降壓 +${Math.round((def.stressDecayMult - 1) * 100)}%`, true);
+    if (def.optimalBonusMult && def.optimalBonusMult > 1) push(`甜區 +${Math.round((def.optimalBonusMult - 1) * 100)}%`, true);
+    if (def.lowStressFireMult && def.lowStressFireMult < 1) push(`低壓射速 ${Math.round((def.lowStressFireMult - 1) * 100)}%`, false);
+    if (def.noDamageStress) push('受傷不增壓', true);
+    if (def.suppressMult && def.suppressMult < 1) push('抗壓制+50%', true);
+    if (def.immuneSuppress) push('免壓制', true);
+    if (def.immuneKnockback) push('免擊退', true);
+    if (def.aiMode === 'timid') push('殘血逃跑', false);
+    if (def.aiMode === 'berserk') push('殘血狂速', true);
+    if (def.aiMode === 'unit_cohesion') push('同袍增傷', true);
+    if (def.aiMode === 'skirmisher') push('拉打', true);
     return `<div class="stat-pill-row">${pills.slice(0, 4).join('')}</div>`;
   }
 
@@ -2829,11 +2831,11 @@ class GameUI {
       card.innerHTML = `
         <div class="shop-flag-top">
           <strong style="font-size:13.5px;">${def.icon} ${def.name} <small style="color:${def.color};">[${this.getFlagRarityLabel(def.rarity)}]</small></strong>
-          <span class="shop-flag-kind">${slot.kind === 'phys' ? '🧬 身理' : '🧠 心理'} • 庫${owned}</span>
+          <span class="shop-flag-kind">${slot.kind === 'phys' ? `${window.WWIIStick.icon('heart_pulse', 11)} 身理` : `${window.WWIIStick.icon('brain', 11)} 心理`} • 庫${owned}</span>
         </div>
         ${this.formatFlagPills(def)}
         <button class="primary-btn shop-buy-btn" ${slot.bought ? 'disabled' : ''}>
-          ${slot.bought ? '✓ 已購' : `購買 🎖️${def.price}`}
+          ${slot.bought ? '✓ 已購' : `購買 ${window.WWIIStick.icon('medal', 12)} ${def.price}`}
         </button>
       `;
       if (!slot.bought) {
@@ -3837,7 +3839,7 @@ class GameUI {
       tile.innerHTML = `
         ${canPromote ? '<span class="roster-promote-tag">可晉升</span>' : ''}
         <canvas class="roster-tile-canvas" width="90" height="68"></canvas>
-        <span class="roster-tile-name">${unlocked ? u.name : `🔒 ${u.name}`}</span>
+        <span class="roster-tile-name">${unlocked ? u.name : `${window.WWIIStick.icon('lock', 11)} ${u.name}`}</span>
         <span class="roster-tile-rank">${unlocked ? `Lv.${vet.rank} ${curRank.badge || curRank.name}` : '未招募'}</span>
         <div class="roster-tile-xp"><div style="width:${unlocked ? xpPct : 0}%"></div></div>
       `;
@@ -3886,18 +3888,18 @@ class GameUI {
     }
     if (this.el.barracksVisualCaption) {
       const leftTxt = previewSpecObj
-        ? `🎨 專精外觀：${previewSpecObj.visual}${this.barracksHoverSpec && !specUnlocked ? '（預覽）' : ''}`
-        : '🎨 標準制式二戰裝備外觀';
+        ? `${window.WWIIStick.icon('palette', 13)} 專精外觀：${previewSpecObj.visual}${this.barracksHoverSpec && !specUnlocked ? '（預覽）' : ''}`
+        : `${window.WWIIStick.icon('palette', 13)} 標準制式二戰裝備外觀`;
       this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
     }
 
     if (this.el.btnBarracksPromote) {
       this.el.btnBarracksPromote.disabled = !canPromote;
-      this.el.btnBarracksPromote.textContent = nextRank
+      this.el.btnBarracksPromote.innerHTML = nextRank
         ? canPromote
-          ? `🎖️ 晉升 Lv.${nextRank.rank} (${nextRank.medalCost}枚)`
+          ? `${window.WWIIStick.icon('medal', 14)} 晉升 Lv.${nextRank.rank} (${nextRank.medalCost}枚)`
           : vet.xp >= nextRank.xpReq
-          ? `勳章不足 (需 🎖️${nextRank.medalCost})`
+          ? `勳章不足 (需 ${window.WWIIStick.icon('medal', 13)} ${nextRank.medalCost})`
           : `XP 未滿 (${vet.xp}/${nextRank.xpReq})`
         : '✦ 已達最高王牌軍階';
     }
@@ -3915,7 +3917,7 @@ class GameUI {
       this.el.barracksXpLabel.textContent = nextRank ? `實戰經驗 ${vet.xp} / ${nextRank.xpReq} XP` : '已達最高王牌軍階 ✦';
     }
     if (this.el.barracksMedalCost) {
-      this.el.barracksMedalCost.textContent = nextRank ? `晉升需 🎖️${nextRank.medalCost} 勳章` : 'MAX';
+      this.el.barracksMedalCost.innerHTML = nextRank ? `晉升需 ${window.WWIIStick.icon('medal', 12)} ${nextRank.medalCost} 勳章` : 'MAX';
     }
     if (this.el.barracksXpFill) {
       this.el.barracksXpFill.style.width = `${xpPct}%`;
@@ -3947,9 +3949,9 @@ class GameUI {
 
     // 2-Choice Specialization Visual Comparison Cards
     if (this.el.barracksSpecLabel) {
-      this.el.barracksSpecLabel.textContent = specUnlocked
-        ? '⚔️ 2 選 1 專精路線（點擊免費切換，懸停上方即時檢閱外觀）'
-        : '🔒 晉升至 Lv.3 下士解鎖（滑鼠移至卡片可先預覽外觀變化！）';
+      this.el.barracksSpecLabel.innerHTML = specUnlocked
+        ? `${window.WWIIStick.icon('swords', 13)} 2 選 1 專精路線（點擊免費切換，懸停上方即時檢閱外觀）`
+        : `${window.WWIIStick.icon('lock', 13)} 晉升至 Lv.3 下士解鎖（滑鼠移至卡片可先預覽外觀變化！）`;
     }
     if (this.el.barracksSpecGrid) {
       this.el.barracksSpecGrid.innerHTML = '';
@@ -3962,20 +3964,20 @@ class GameUI {
           <div class="spec-card-info">
             <strong>${sp.name} ${isActive ? '✓' : ''}</strong>
             <small>${sp.desc}</small>
-            <span class="vet-spec-visual">🎨 ${sp.visual}</span>
+            <span class="vet-spec-visual">${window.WWIIStick.icon('palette', 12)} ${sp.visual}</span>
           </div>
         `;
         card.addEventListener('mouseenter', () => {
           this.barracksHoverSpec = sp.id;
           if (this.el.barracksVisualCaption) {
-            this.el.barracksVisualCaption.innerHTML = `<span>🎨 專精外觀：${sp.visual}${specUnlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
+            this.el.barracksVisualCaption.innerHTML = `<span>${window.WWIIStick.icon('palette', 13)} 專精外觀：${sp.visual}${specUnlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
           }
         });
         card.addEventListener('mouseleave', () => {
           this.barracksHoverSpec = null;
           const curSpecObj = specs.find((s) => s.id === (specUnlocked ? vet.spec : null));
           if (this.el.barracksVisualCaption) {
-            const leftTxt = curSpecObj ? `🎨 專精外觀：${curSpecObj.visual}` : '🎨 標準制式二戰裝備外觀';
+            const leftTxt = curSpecObj ? `${window.WWIIStick.icon('palette', 13)} 專精外觀：${curSpecObj.visual}` : `${window.WWIIStick.icon('palette', 13)} 標準制式二戰裝備外觀`;
             this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
           }
         });
@@ -4001,9 +4003,9 @@ class GameUI {
     const specs2 = (window.WWIIStick.UNIT_SPECS_T2 && window.WWIIStick.UNIT_SPECS_T2[uid]) || [];
     const spec2Unlocked = vet.rank >= 5;
     if (this.el.barracksSpec2Label) {
-      this.el.barracksSpec2Label.textContent = spec2Unlocked
+      this.el.barracksSpec2Label.innerHTML = spec2Unlocked
         ? '✦ Lv.5 王牌二階專精（與 Lv.3 專精疊加生效，點擊免費切換！）'
-        : '🔒 晉升至 Lv.5 王牌老兵解鎖二階專精（滑鼠移至卡片可先預覽王牌外觀！）';
+        : `${window.WWIIStick.icon('lock', 13)} 晉升至 Lv.5 王牌老兵解鎖二階專精（滑鼠移至卡片可先預覽王牌外觀！）`;
     }
     if (this.el.barracksSpec2Grid) {
       this.el.barracksSpec2Grid.innerHTML = '';
@@ -4016,20 +4018,20 @@ class GameUI {
           <div class="spec-card-info">
             <strong>✦ ${sp2.name} ${isActive ? '✓' : ''}</strong>
             <small>${sp2.desc}</small>
-            <span class="vet-spec-visual">🎨 ${sp2.visual}</span>
+            <span class="vet-spec-visual">${window.WWIIStick.icon('palette', 12)} ${sp2.visual}</span>
           </div>
         `;
         card.addEventListener('mouseenter', () => {
           this.barracksHoverSpec2 = sp2.id;
           if (this.el.barracksVisualCaption) {
-            this.el.barracksVisualCaption.innerHTML = `<span>🎨 王牌外觀：${sp2.visual}${spec2Unlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
+            this.el.barracksVisualCaption.innerHTML = `<span>${window.WWIIStick.icon('palette', 13)} 王牌外觀：${sp2.visual}${spec2Unlocked ? '' : '（預覽）'}</span><span>徵召費用 ★${uDef.cost}</span>`;
           }
         });
         card.addEventListener('mouseleave', () => {
           this.barracksHoverSpec2 = null;
           const curSpecObj = specs.find((s) => s.id === (specUnlocked ? vet.spec : null));
           if (this.el.barracksVisualCaption) {
-            const leftTxt = curSpecObj ? `🎨 專精外觀：${curSpecObj.visual}` : '🎨 標準制式二戰裝備外觀';
+            const leftTxt = curSpecObj ? `${window.WWIIStick.icon('palette', 13)} 專精外觀：${curSpecObj.visual}` : `${window.WWIIStick.icon('palette', 13)} 標準制式二戰裝備外觀`;
             this.el.barracksVisualCaption.innerHTML = `<span>${leftTxt}</span><span>徵召費用 ★${uDef.cost}</span>`;
           }
         });
@@ -4062,7 +4064,7 @@ class GameUI {
           const rec = this.engine.getRecommendedFlags(uid);
           if (rec) {
             this.el.barracksRecHint.classList.remove('hidden');
-            this.el.barracksRecHint.textContent = `💡 推薦流派：${rec.reason}（點擊任意槽位或「更換特質」自訂）`;
+            this.el.barracksRecHint.innerHTML = `${window.WWIIStick.icon('sparkles', 13)} 推薦流派：${rec.reason}（點擊任意槽位或「更換特質」自訂）`;
           } else {
             this.el.barracksRecHint.classList.add('hidden');
           }
@@ -4071,7 +4073,7 @@ class GameUI {
       this.el.barracksFlagDesk.innerHTML = '';
       if (isTank) {
         this.el.barracksFlagDesk.innerHTML =
-          '<div class="barracks-trait-current">🛡️ 戰車為重型裝甲載具，無法裝配步兵身心特質。</div>';
+          `<div class="barracks-trait-current">${window.WWIIStick.icon('shield', 14)} 戰車為重型裝甲載具，無法裝配步兵身心特質。</div>`;
       } else {
         const unitFlags = this.engine.getUnitFlags(uid);
         const strip = document.createElement('div');
@@ -4155,13 +4157,13 @@ class GameUI {
     }
 
     strip.classList.remove('hidden');
-    strip.innerHTML = `<span class="barracks-skin-label">🎨 典藏軍服：</span>`;
+    strip.innerHTML = `<span class="barracks-skin-label">${window.WWIIStick.icon('palette', 13)} 典藏軍服：</span>`;
 
     const addChip = (skinId, label, isOwned, isEq) => {
       const btn = document.createElement('button');
       const isShowing = this.barracksPreviewSkinId === skinId;
       btn.className = `skin-chip-btn ${isShowing ? 'active' : ''} ${!isOwned ? 'is-locked' : ''}`;
-      btn.innerHTML = `${label}${isEq ? ' <small style="color:#86efac;">✓裝備中</small>' : !isOwned ? ' <small>🔒試穿</small>' : ''}`;
+      btn.innerHTML = `${label}${isEq ? ' <small style="color:#86efac;">✓裝備中</small>' : !isOwned ? ` <small>${window.WWIIStick.icon('lock', 11)}試穿</small>` : ''}`;
       btn.addEventListener('click', () => {
         this.engine.sound.playClick();
         this.barracksPreviewUnitId = unitId;
@@ -4323,13 +4325,13 @@ class GameUI {
     const isUnlocked = unlocked.includes(sid);
     const isEquipped = this.engine.getEquippedSkin(skin.unitId) === sid;
     const tier = (window.WWIIStick.ENDLESS_PASS_TIERS || []).find((t) => t.kind === 'skin' && t.skinId === sid);
-    const rLabels = { R: '常規 R', SR: '稀有 SR', SSR: '珍藏 SSR', SP: '✨ 特典 SP' };
+    const rLabels = { R: '常規 R', SR: '稀有 SR', SSR: '珍藏 SSR', SP: '特典 SP' };
 
     if (this.el.bpPreviewBadge) {
       this.el.bpPreviewBadge.className = `skin-sc-badge rarity-${skin.rarity || 'R'} bp-stage-badge`;
       this.el.bpPreviewBadge.textContent = `${rLabels[skin.rarity] || skin.rarity} • ${unitDef.name || skin.unitId}`;
     }
-    if (this.el.bpPreviewTitle) this.el.bpPreviewTitle.textContent = `${skin.icon || '🎖️'} ${skin.name}`;
+    if (this.el.bpPreviewTitle) this.el.bpPreviewTitle.innerHTML = `${window.WWIIStick.icon('medal', 16)} ${skin.name}`;
     if (this.el.bpPreviewUnitTag) this.el.bpPreviewUnitTag.textContent = unitDef.name || skin.unitId;
     if (this.el.bpPreviewSub) {
       if (sid === 'roc_german_div') {
@@ -4346,17 +4348,19 @@ class GameUI {
       const btn = this.el.bpPreviewActionBtn;
       btn.disabled = false;
       if (isEquipped) {
-        btn.textContent = `✦ 已裝備中（${unitDef.name || ''}）`;
+        btn.innerHTML = `${window.WWIIStick.icon('check', 14)} 已裝備中（${unitDef.name || ''}）`;
         btn.disabled = true;
       } else if (isUnlocked) {
-        btn.textContent = `👕 立即裝備此造型`;
+        btn.innerHTML = `${window.WWIIStick.icon('palette', 14)} 立即裝備此造型`;
       } else if (sid === 'roc_german_div') {
         const loggedIn = !!(this.cloud && this.cloud.user);
-        btn.textContent = loggedIn ? '🎁 免費領取並裝備國軍德械師' : '🔗 綁定 Google 帳號免費領取';
+        btn.innerHTML = loggedIn
+          ? `${window.WWIIStick.icon('gift', 14)} 免費領取並裝備國軍德械師`
+          : `${window.WWIIStick.icon('link', 14)} 綁定 Google 帳號免費領取`;
       } else if (tier && info.level >= tier.level && !info.bp.claimedTiers.includes(tier.level)) {
-        btn.textContent = `🎁 立即領取 Lv.${tier.level} 造型`;
+        btn.innerHTML = `${window.WWIIStick.icon('gift', 14)} 立即領取 Lv.${tier.level} 造型`;
       } else if (tier) {
-        btn.textContent = `🔒 需達通行證 Lv.${tier.level} 解鎖`;
+        btn.innerHTML = `${window.WWIIStick.icon('lock', 14)} 需達通行證 Lv.${tier.level} 解鎖`;
         btn.disabled = true;
       }
     }
@@ -4391,7 +4395,9 @@ class GameUI {
     }
     if (this.el.btnBpToggleMissions) {
       this.el.btnBpToggleMissions.classList.toggle('is-active', !!this.bpShowingMissions);
-      const label = this.bpShowingMissions ? '🎁 返回獎勵軌道' : '📋 通行任務';
+      const label = this.bpShowingMissions
+        ? `${window.WWIIStick.icon('gift', 14)} 返回獎勵軌道`
+        : `${window.WWIIStick.icon('clipboard', 14)} 通行任務`;
       this.el.btnBpToggleMissions.innerHTML = `${label}<span id="bp-mission-dot" class="bp-alert-dot ${readyMissionCount > 0 ? '' : 'hidden'}"></span>`;
       this.el.bpMissionDot = document.getElementById('bp-mission-dot');
     }
@@ -4605,16 +4611,16 @@ class GameUI {
     const dict = this.engine.getFlagDict(kind);
 
     if (this.el.traitPickerTitle) {
-      this.el.traitPickerTitle.textContent = `📂 ${uDef.name} • 軍醫特質選配夾`;
+      this.el.traitPickerTitle.innerHTML = `${window.WWIIStick.icon('clipboard', 16)} ${uDef.name} • 軍醫特質選配夾`;
     }
     if (this.el.traitPickerRec) {
       const rec = this.engine.getRecommendedFlags(uid);
       if (rec) {
         const pDict = this.engine.getFlagDict('phys');
         const psyDict = this.engine.getFlagDict('psych');
-        const pNames = rec.phys.slice(0, 2).map((id) => (pDict[id] ? `${pDict[id].icon}${pDict[id].name}` : id)).join(' + ');
-        const psyNames = rec.psych.slice(0, 3).map((id) => (psyDict[id] ? `${psyDict[id].icon}${psyDict[id].name}` : id)).join(' + ');
-        this.el.traitPickerRec.innerHTML = `💡 推薦（${rec.reason}）：🧬 ${pNames} ｜ 🧠 ${psyNames}`;
+        const pNames = rec.phys.slice(0, 2).map((id) => (pDict[id] ? pDict[id].name : id)).join(' + ');
+        const psyNames = rec.psych.slice(0, 3).map((id) => (psyDict[id] ? psyDict[id].name : id)).join(' + ');
+        this.el.traitPickerRec.innerHTML = `${window.WWIIStick.icon('sparkles', 13)} 推薦（${rec.reason}）：${window.WWIIStick.icon('heart_pulse', 13)} ${pNames} ｜ ${window.WWIIStick.icon('brain', 13)} ${psyNames}`;
       } else {
         this.el.traitPickerRec.textContent = '點擊下方庫存特質裝配，或點擊已裝備槽位卸下。';
       }
@@ -4683,7 +4689,7 @@ class GameUI {
     }
     if (!anyOwned) {
       this.el.traitPickerGrid.innerHTML =
-        '<div style="grid-column:1/-1;font-size:12px;color:var(--text-dim);padding:14px;">尚未擁有此類特質，可至「🎫 盟軍徵兵處 → 🦋 軍醫精神鑑定所」進行鑑定取得！</div>';
+        `<div style="grid-column:1/-1;font-size:12px;color:var(--text-dim);padding:14px;">尚未擁有此類特質，可至「${window.WWIIStick.icon('ticket', 12)} 盟軍徵兵處 → ${window.WWIIStick.icon('brain', 12)} 軍醫精神鑑定所」進行鑑定取得！</div>`;
     }
   }
 
@@ -4709,7 +4715,7 @@ class GameUI {
         this.el.hudObjectivePill.classList.remove('hidden');
         const mode = s.victoryMode || 'destroy_bunker';
         const vCfg = s.victoryCfg || {};
-        let txt = '💥 總攻目標：摧毀敵軍核心碉堡';
+        let txt = `${window.WWIIStick.icon('explosion', 13)} 總攻目標：摧毀敵軍核心碉堡`;
         let pct = Math.max(0, Math.min(100, (1 - s.enemyBunker.hp / Math.max(1, s.enemyBunker.maxHp)) * 100));
 
         if (mode === 'capture_hold') {
@@ -4717,27 +4723,27 @@ class GameUI {
           const cur = Math.min(tgt, s.objectiveHoldSec || 0);
           const need = Math.max(2, Math.ceil(s.flags.length * 0.67));
           const holding = allyFlags >= need;
-          txt = `🚩 奪點固守：${cur.toFixed(1)}s / ${tgt}s ${holding ? '（計時中！）' : `（需佔 ${need} 據點）`}`;
+          txt = `${window.WWIIStick.icon('flag', 13)} 奪點固守：${cur.toFixed(1)}s / ${tgt}s ${holding ? '（計時中！）' : `（需佔 ${need} 據點）`}`;
           pct = (cur / tgt) * 100;
         } else if (mode === 'survive_timer') {
           const tgt = vCfg.targetSec || 75;
           const left = Math.max(0, s.objectiveSurviveLeft || 0);
           const mm = String(Math.floor(left / 60)).padStart(2, '0');
           const ss = String(Math.ceil(left % 60)).padStart(2, '0');
-          txt = `🛡️ 死守防線倒數：${mm}:${ss}`;
+          txt = `${window.WWIIStick.icon('shield', 13)} 死守防線倒數：${mm}:${ss}`;
           pct = ((tgt - left) / tgt) * 100;
         } else if (mode === 'assassinate') {
           const tgt = vCfg.hvtTarget || 2;
           const cur = s.objectiveHvtKilled || 0;
-          txt = `🎯 斬首敵軍王牌目標：${cur} / ${tgt}`;
+          txt = `${window.WWIIStick.icon('target', 13)} 斬首敵軍王牌目標：${cur} / ${tgt}`;
           pct = (cur / tgt) * 100;
         } else if (mode === 'breakthrough') {
           const tgt = vCfg.breakthroughTarget || 3;
           const cur = s.objectiveBreakthrough || 0;
-          txt = `🏃 地面部隊突圍：${cur} / ${tgt} 人衝過接應線`;
+          txt = `${window.WWIIStick.icon('swords', 13)} 地面部隊突圍：${cur} / ${tgt} 人衝過接應線`;
           pct = (cur / tgt) * 100;
         }
-        this.el.hudObjectiveText.textContent = txt;
+        this.el.hudObjectiveText.innerHTML = txt;
         this.el.hudObjectiveFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       }
     }
@@ -4751,10 +4757,10 @@ class GameUI {
       }
     }
     if (this.el.terrainLabel) {
-      this.el.terrainLabel.textContent = s.blizzardActive
-        ? '❄️ 暴風雪來襲！'
+      this.el.terrainLabel.innerHTML = s.blizzardActive
+        ? `${window.WWIIStick.icon('snowflake', 13)} 暴風雪來襲！`
         : s.sandstormActive
-        ? '🏜️ 沙塵暴來襲！'
+        ? `${window.WWIIStick.icon('wind', 13)} 沙塵暴來襲！`
         : s.level.terrainLabel || '標準戰場';
       this.el.terrainPill.title = s.level.terrainDesc || '';
     }
@@ -4764,7 +4770,7 @@ class GameUI {
       const boss = s.activeBossId ? s.units.find((u) => u.id === s.activeBossId) : s.units.find((u) => u.isBoss);
       if (boss && boss.hp > 0) {
         this.el.bossBanner.classList.remove('hidden');
-        this.el.bossNameText.textContent = `☠️ ${boss.name}`;
+        this.el.bossNameText.innerHTML = `${window.WWIIStick.icon('skull', 14)} ${boss.name}`;
         this.el.bossHpText.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
         this.el.bossHpFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       } else {
@@ -4782,7 +4788,7 @@ class GameUI {
       const nextAirdropIn = 3 - (s.endlessWave % 3);
       const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
       if (labelEl && labelEl.firstChild) {
-        labelEl.firstChild.textContent = `🌊 第 ${s.endlessWave} 波 • 下波 `;
+        labelEl.firstChild.textContent = `第 ${s.endlessWave} 波 • 下波 `;
       }
       this.el.enemyHpText.textContent = `${waveSec}s (空投:${nextAirdropIn}波)`;
       const wavePct = Math.max(0, Math.min(100, ((32 - (s.waveTimer || 0)) / 32) * 100));
@@ -4792,7 +4798,7 @@ class GameUI {
       const vCfg = s.victoryCfg || {};
       const labelEl = this.el.enemyHpText && this.el.enemyHpText.parentElement;
       if (labelEl && labelEl.firstChild) {
-        labelEl.firstChild.textContent = `${vCfg.icon || '🎯'} 任務目標 `;
+        labelEl.firstChild.textContent = '任務目標 ';
       }
       this.el.enemyHpText.textContent = vCfg.badge || '進行中';
       this.el.enemyHpFill.style.width = this.el.hudObjectiveFill ? this.el.hudObjectiveFill.style.width : '0%';
@@ -4845,7 +4851,7 @@ class GameUI {
 
     const isAlly = u.faction === 'ally';
     const def = window.WWIIStick.UNIT_TYPES[u.type];
-    const unitName = u.isBoss ? `☠️ ${u.name}` : def ? def.name : u.type;
+    const unitName = u.isBoss ? `${window.WWIIStick.icon('skull', 13)} ${u.name}` : def ? def.name : u.type;
     const rankObj = window.WWIIStick.VETERAN_RANKS[(u.vetRank || 1) - 1];
     const rankStr = isAlly && rankObj ? `Lv.${u.vetRank} ${rankObj.name}` : u.isBoss ? 'BOSS' : '敵軍';
     const hpPct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
@@ -4856,12 +4862,12 @@ class GameUI {
       const lines = [];
       if (u.physDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">🧬 身理：${u.physDef.icon} ${u.physDef.name} [${this.getFlagRarityLabel(u.physDef.rarity)}]</strong>${u.physIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.physDef.color};">${window.WWIIStick.icon('heart_pulse', 12)} 身理：${u.physDef.name} [${this.getFlagRarityLabel(u.physDef.rarity)}]</strong>${u.physIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       if (u.psychDef) {
         lines.push(
-          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">🧠 心理：${u.psychDef.icon} ${u.psychDef.name} [${this.getFlagRarityLabel(u.psychDef.rarity)}]</strong>${u.psychIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
+          `<div class="uhc-flag-line"><strong style="color:${u.psychDef.color};">${window.WWIIStick.icon('brain', 12)} 心理：${u.psychDef.name} [${this.getFlagRarityLabel(u.psychDef.rarity)}]</strong>${u.psychIsNative ? ' <small style="color:#9ca3af;">(原生)</small>' : ''}</div>`
         );
       }
       flagsHtml = `<div class="uhc-flags">${lines.join('')}</div>`;
@@ -4871,12 +4877,12 @@ class GameUI {
 
     // Status & Spec tags
     const tags = [];
-    if (u.inTrench) tags.push('🛡️ 塹壕掩體');
-    else if (u.inLowWall) tags.push('🧱 矮牆掩體');
-    if (u.inSmoke) tags.push('💨 煙霧隱蔽');
-    if (u.moraleBuff) tags.push('🎺 士氣鼓舞');
-    if (u.suppressedTimer > 0) tags.push('⚠️ 遭壓制');
-    if (u.burnTimer > 0) tags.push('🔥 燃燒中');
+    if (u.inTrench) tags.push(`${window.WWIIStick.icon('shield', 11)} 塹壕掩體`);
+    else if (u.inLowWall) tags.push(`${window.WWIIStick.icon('armor', 11)} 矮牆掩體`);
+    if (u.inSmoke) tags.push(`${window.WWIIStick.icon('wind', 11)} 煙霧隱蔽`);
+    if (u.moraleBuff) tags.push(`${window.WWIIStick.icon('bugle', 11)} 士氣鼓舞`);
+    if (u.suppressedTimer > 0) tags.push(`${window.WWIIStick.icon('alert', 11)} 遭壓制`);
+    if (u.burnTimer > 0) tags.push(`${window.WWIIStick.icon('flame', 11)} 燃燒中`);
     if (u.vetSpec) {
       const sp = (window.WWIIStick.UNIT_SPECS[u.type] || []).find((x) => x.id === u.vetSpec);
       if (sp) tags.push(`★ ${sp.name}`);
@@ -4907,7 +4913,7 @@ class GameUI {
       isAlly && u.type !== 'tank' && stressPerf
         ? `<div class="uhc-hp-wrap">
             <div class="uhc-hp-meta">
-              <span>🧠 壓力 ${stressVal} / 100</span>
+              <span>${window.WWIIStick.icon('brain', 12)} 壓力 ${stressVal} / 100</span>
               <span style="color:${stressCol};font-weight:800;">${stressPerf.label}</span>
             </div>
             <div class="uhc-hp-track"><div class="uhc-hp-fill" style="width:${stressVal}%;background:${stressCol};"></div></div>
@@ -4922,7 +4928,7 @@ class GameUI {
       </div>
       <div class="uhc-hp-wrap">
         <div class="uhc-hp-meta">
-          <span>❤️ 生命 ${Math.ceil(u.hp)} / ${u.maxHp}</span>
+          <span>${window.WWIIStick.icon('heart_pulse', 12)} 生命 ${Math.ceil(u.hp)} / ${u.maxHp}</span>
           <span>彈藥：${ammoText}</span>
         </div>
         <div class="uhc-hp-track"><div class="uhc-hp-fill ${isAlly ? '' : 'enemy'}" style="width:${hpPct}%"></div></div>
@@ -4938,7 +4944,7 @@ class GameUI {
         <div class="uhc-stat-cell"><small>攻速</small><strong>${(1 / Math.max(0.1, u.attackCooldown)).toFixed(1)}/s</strong></div>
       </div>
       ${tags.length > 0 ? `<div class="uhc-tags">${tags.map((t) => `<span class="uhc-tag">${t}</span>`).join('')}</div>` : ''}
-      ${isAlly ? '<div class="uhc-footer-hint">💡 點擊此士兵可進入單兵手控模式</div>' : ''}
+      ${isAlly ? `<div class="uhc-footer-hint">${window.WWIIStick.icon('crosshair', 11)} 點擊此士兵可進入單兵手控模式</div>` : ''}
     `;
 
     // Position smartly near mouse without clipping viewport edges
@@ -5056,14 +5062,16 @@ class GameUI {
         }
       }
       if (state.isEndless) {
-        this.el.resultTitle.textContent = `♾️ 堅守至第 ${state.endlessWave} 波`;
-        this.el.resultDesc.textContent = `最高紀錄：第 ${this.engine.saveData.bestEndlessWave} 波！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} 🎖️ 勳章。`;
+        this.el.resultTitle.innerHTML = `${window.WWIIStick.icon('infinity', 22)} 堅守至第 ${state.endlessWave} 波`;
+        this.el.resultDesc.innerHTML = `最高紀錄：第 ${this.engine.saveData.bestEndlessWave} 波！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} ${window.WWIIStick.icon('medal', 13)} 勳章。`;
       } else {
         const starStr = win ? ' ' + '★'.repeat(stars || 1) + '☆'.repeat(3 - (stars || 1)) : '';
-        this.el.resultTitle.textContent = win ? `🏆 戰役勝利！${starStr}` : '💥 陣地失守';
-        this.el.resultDesc.textContent = win
-          ? `成功摧毀敵軍司令部碉堡！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} 🎖️ 勳章。`
-          : `我軍指揮碉堡已被摧毀${earnedMedals > 0 ? `（仍憑戰績獲得 +${earnedMedals} 🎖️ 勳章）` : ''}，請重整部隊或晉升老兵後再戰。`;
+        this.el.resultTitle.innerHTML = win
+          ? `${window.WWIIStick.icon('trophy', 22)} 戰役勝利！${starStr}`
+          : `${window.WWIIStick.icon('explosion', 22)} 陣地失守`;
+        this.el.resultDesc.innerHTML = win
+          ? `成功摧毀敵軍司令部碉堡！獲得 +${earnedPoints} 軍備點數、+${earnedMedals || 0} ${window.WWIIStick.icon('medal', 13)} 勳章。`
+          : `我軍指揮碉堡已被摧毀${earnedMedals > 0 ? `（仍憑戰績獲得 +${earnedMedals} ${window.WWIIStick.icon('medal', 13)} 勳章）` : ''}，請重整部隊或晉升老兵後再戰。`;
       }
 
       const killEntries = Object.entries((state.stats && state.stats.killsByType) || {})
@@ -5071,7 +5079,7 @@ class GameUI {
         .sort((a, b) => b[1] - a[1]);
       const mvpEntry = killEntries[0];
       const mvpHtml = mvpEntry
-        ? `<div class="mvp-badge-box">🏅 本場 MVP：<strong>${
+        ? `<div class="mvp-badge-box">${window.WWIIStick.icon('medal', 14)} 本場 MVP：<strong>${
             window.WWIIStick.UNIT_TYPES[mvpEntry[0]] ? window.WWIIStick.UNIT_TYPES[mvpEntry[0]].name : mvpEntry[0]
           }</strong>（殲滅 ${mvpEntry[1]} 名敵軍）${
             killEntries.length > 1
@@ -5088,7 +5096,7 @@ class GameUI {
         .sort((a, b) => b[1] - a[1]);
       const xpHtml =
         xpEntries.length > 0
-          ? `<div class="result-xp-list"><strong>🎖️ 兵種實戰經驗結算：</strong><br/>${xpEntries
+          ? `<div class="result-xp-list"><strong>${window.WWIIStick.icon('star', 13)} 兵種實戰經驗結算：</strong><br/>${xpEntries
               .map(([uid, val]) => {
                 const uDef = window.WWIIStick.UNIT_TYPES[uid];
                 const ready = this.engine.canPromoteUnit(uid);
@@ -5132,7 +5140,7 @@ class GameUI {
       const el = document.getElementById(`tut-ch${ch}-status`);
       if (el) {
         const isDone = done.includes(ch);
-        el.textContent = isDone ? '✓ 已結業' : `🎁 ${rewards[ch]}`;
+        el.innerHTML = isDone ? '✓ 已結業' : `${window.WWIIStick.icon('gift', 12)} ${rewards[ch]}`;
         el.classList.toggle('is-done', isDone);
       }
     });
@@ -5165,7 +5173,7 @@ class GameUI {
 
   showTelegram(sender, text, urgent = false) {
     if (!this.el.radioTelegram || !this.el.radioText) return;
-    this.el.radioSender.textContent = `📡 ${sender || '盟軍前線指揮部'}`;
+    this.el.radioSender.innerHTML = `${window.WWIIStick.icon('radio', 13)} ${sender || '盟軍前線指揮部'}`;
     this.el.radioTelegram.classList.toggle('urgent', !!urgent);
     this.el.radioTelegram.classList.remove('hidden');
 
@@ -5208,20 +5216,20 @@ class GameUI {
       {
         view: 'title',
         selector: '#btn-go-map',
-        title: '🗺️ 主畫面入口：歐陸戰略地圖',
+        title: '主畫面入口：歐陸戰略地圖',
         desc: '這是 15 大二戰歷史戰役的出擊入口，我們先點進去參觀前線報紙關卡！',
         nextLabel: '點入戰略地圖 →',
       },
       {
         view: 'map',
         selector: '#news-article-1',
-        title: '📰 1944 前線報紙關卡版面',
+        title: '1944 前線報紙關卡版面',
         desc: '每份報紙對應 1 場戰役的 5 種勝利任務（奪點、堅守、斬首、突圍、決戰碉堡），點擊文章即可選關，左右可翻閱 15 期戰報！',
       },
       {
         view: 'map',
         selector: '#btn-deploy-selected',
-        title: '⚔️ 最高司令部動員令',
+        title: '最高司令部動員令',
         desc: '選好關卡、難度與編隊後，點擊這顆印章就能投入前線作戰！看完我們先退回主畫面。',
         nextLabel: '返回主畫面 →',
       },
@@ -5230,7 +5238,7 @@ class GameUI {
       {
         view: 'title',
         selector: '#btn-go-recruit',
-        title: '🎫 主畫面入口：盟軍徵兵處',
+        title: '主畫面入口：盟軍徵兵處',
         desc: '回到主畫面！接著我們點進「盟軍徵兵處」，裡面集合了兵種招募、軍醫心理診所與 270 級外觀通行證！',
         nextLabel: '點入徵兵處 →',
       },
@@ -5238,21 +5246,21 @@ class GameUI {
         view: 'recruit',
         subTab: 'units',
         selector: '#btn-recruit-1',
-        title: '🎫 盟軍徵兵處：兵種招募',
+        title: '盟軍徵兵處：兵種招募',
         desc: '消耗戰功勳章可招募全部 19 個二戰特色兵種（狙擊、噴火、反坦、戰車、突擊隊等），附保底機制！',
       },
       {
         view: 'recruit',
         subTab: 'traits',
         selector: '#rorschach-canvas',
-        title: '🦋 軍醫羅夏克墨跡診所',
+        title: '軍醫羅夏克墨跡診所',
         desc: '透過真實羅夏克墨跡聯想與新兵體檢，為部隊發掘 16 種身理特質與 12 種心理特質！',
       },
       {
         view: 'recruit',
         subTab: 'skins',
         selector: '#bp-track-scroll',
-        title: '🏆 270 級無盡通行證與試穿台',
+        title: '270 級無盡通行證與試穿台',
         desc: '打無盡模式解任務拿經驗，按住可左右拖曳軌道；點擊右側任意造型卡片就能在左側即時試穿並聽實戰音效！',
         nextLabel: '返回主畫面 →',
       },
@@ -5261,20 +5269,20 @@ class GameUI {
       {
         view: 'title',
         selector: '#btn-go-barracks',
-        title: '🎖️ 主畫面入口：老兵晉升營',
+        title: '主畫面入口：老兵晉升營',
         desc: '回到主畫面！接下來點進「老兵晉升營」看看如何強化老兵階級與裝配心理特質。',
         nextLabel: '點入老兵營 →',
       },
       {
         view: 'barracks',
         selector: '#barracks-preview-canvas',
-        title: '🎖️ 老兵晉升營：實兵檢閱台',
+        title: '老兵晉升營：實兵檢閱台',
         desc: '點選左側兵種可在此預覽動作與換裝典藏軍服，消耗勳章把兵種升至 Lv.5 王牌並解鎖分支專精！',
       },
       {
         view: 'barracks',
         selector: '#barracks-trait-section',
-        title: '🧠 身理 × 心理特質裝配區',
+        title: '身理 × 心理特質裝配區',
         desc: '替每個兵種裝配 1 身理＋1 心理特質（支援一鍵推薦），會直接左右倒 U 壓力曲線與 9 種真實崩潰反應！',
         nextLabel: '返回主畫面 →',
       },
@@ -5283,14 +5291,14 @@ class GameUI {
       {
         view: 'title',
         selector: '#btn-go-armory',
-        title: '⚙️ 主畫面入口：軍備升級庫',
+        title: '主畫面入口：軍備升級庫',
         desc: '回到主畫面！接著點進「軍備升級庫」，這裡是全軍永久科技強化的地方。',
         nextLabel: '點入軍備庫 →',
       },
       {
         view: 'armory',
         selector: '#upgrade-list',
-        title: '⚙️ 軍備升級庫：永久科技',
+        title: '軍備升級庫：永久科技',
         desc: '使用過關獲得的軍備點數，永久提升我軍碉堡血量、軍費產速與步兵／重裝基礎戰力！',
         nextLabel: '返回主畫面 →',
       },
@@ -5299,23 +5307,23 @@ class GameUI {
       {
         view: 'title',
         selector: '#btn-start-endless',
-        title: '♾️ 主畫面入口：無盡生存防線',
+        title: '主畫面入口：無盡生存防線',
         desc: '回到主畫面！每 3 波三選一肉鴿空投強化、Z/X/C 切換三道塹壕縱深調防，也是賺取 270 級通行證經驗與軍銜排行的主戰場！',
         nextLabel: '查看下一個功能 →',
       },
       {
         view: 'title',
         selector: '#btn-go-guide',
-        title: '📚 主畫面入口：心理百科',
+        title: '主畫面入口：心理百科',
         desc: '最後我們點進「心理百科」，看看隨時可查閱的兵種圖鑑與戰爭心理學手冊！',
         nextLabel: '點入心理百科 →',
       },
       {
         view: 'guide',
         selector: '#btn-guide-tab-enc',
-        title: '📚 心理與戰術百科全書',
+        title: '心理與戰術百科全書',
         desc: '隨時回來查閱全部心理特質解析、兵種剋制與操作手冊。恭喜完成完整司令部導覽，準備出擊吧！',
-        nextLabel: '⚔️ 返回主畫面出擊！',
+        nextLabel: '返回主畫面出擊！',
       },
     ];
 
@@ -5402,10 +5410,10 @@ class GameUI {
       targetView = 'title';
       targetSel = '#btn-start-tutorial';
       stepTxt = '新兵報到 • 新手引導';
-      titleTxt = '🎖️ 歡迎來到前線司令部！';
+      titleTxt = '歡迎來到前線司令部！';
       descTxt =
         '偵測到您是首次報到的新任指揮官！建議先完成「新兵實戰演練」（贈 +3 勳章），結訓後我會親自帶您進入各個司令部介面逐一導覽！';
-      nextTxt = '🎯 立即開始新手教學';
+      nextTxt = '立即開始新手教學';
       showAlt = true;
     } else {
       const st = this.hqTourSteps[this.hqTourIndex];
@@ -5419,7 +5427,7 @@ class GameUI {
       stepTxt = `司令部深度導覽 • ${this.hqTourIndex + 1} / ${this.hqTourSteps.length}`;
       titleTxt = st.title;
       descTxt = st.desc;
-      nextTxt = st.nextLabel || (this.hqTourIndex === this.hqTourSteps.length - 1 ? '⚔️ 完成導覽，開始出擊！' : '下一步 →');
+      nextTxt = st.nextLabel || (this.hqTourIndex === this.hqTourSteps.length - 1 ? '完成導覽，開始出擊！' : '下一步 →');
       showAlt = false;
     }
 
@@ -5566,9 +5574,13 @@ class GameUI {
       this.el.googleUserAvatar.src =
         user.photoURL ||
         'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%232b362b"/><text x="16" y="21" text-anchor="middle" fill="%23d4a64a" font-size="16">★</text></svg>';
-      const statusText =
-        status === 'syncing' ? '🔄 雲端同步中...' : status === 'error' ? '⚠️ 同步失敗' : '☁️ 雲端已同步';
-      this.el.googleSyncStatus.textContent = statusText;
+      const statusHtml =
+        status === 'syncing'
+          ? `${window.WWIIStick.icon('refresh', 12)} 雲端同步中...`
+          : status === 'error'
+          ? `${window.WWIIStick.icon('alert', 12)} 同步失敗`
+          : `${window.WWIIStick.icon('cloud', 12)} 雲端已同步`;
+      this.el.googleSyncStatus.innerHTML = statusHtml;
     } else {
       this.el.btnGoogleLogin.classList.remove('hidden');
       this.el.googleUserPill.classList.add('hidden');
@@ -5581,7 +5593,7 @@ class GameUI {
     const loc = this.cloud.summarizeSave(conflict.localSave);
     const cld = this.cloud.summarizeSave(conflict.cloudSave);
     const fmt = (s) =>
-      `解鎖關卡：第 ${s.stage} / ${(window.WWIIStick.CAMPAIGN_LEVELS || []).length * (window.WWIIStick.STAGES_PER_CAMPAIGN || 5) || 75} 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：🎖️${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
+      `解鎖關卡：第 ${s.stage} / ${(window.WWIIStick.CAMPAIGN_LEVELS || []).length * (window.WWIIStick.STAGES_PER_CAMPAIGN || 5) || 75} 關<br/>戰役總星數：★ ${s.stars}<br/>軍備點數：${s.points} • 勳章：${window.WWIIStick.icon('medal', 12)} ${s.medals}<br/>無盡最高：第 ${s.bestWave} 波`;
     this.el.syncLocalSummary.innerHTML = fmt(loc);
     this.el.syncCloudSummary.innerHTML = fmt(cld);
     this.el.syncModal.classList.remove('hidden');
@@ -5590,10 +5602,10 @@ class GameUI {
   async renderLeaderboard() {
     if (!this.el.leaderboardList) return;
     if (!this.cloud || !this.cloud.ready) {
-      this.el.leaderboardList.innerHTML = '<div class="lb-row">⚠️ 目前無法連線至雲端排行榜。</div>';
+      this.el.leaderboardList.innerHTML = `<div class="lb-row">${window.WWIIStick.icon('alert', 14)} 目前無法連線至雲端排行榜。</div>`;
       return;
     }
-    this.el.leaderboardList.innerHTML = '<div class="lb-row">🔄 正在載入全球指揮官戰績...</div>';
+    this.el.leaderboardList.innerHTML = `<div class="lb-row">${window.WWIIStick.icon('refresh', 14)} 正在載入全球指揮官戰績...</div>`;
     const rows = await this.cloud.fetchLeaderboard(15);
     if (!rows || rows.length === 0) {
       this.el.leaderboardList.innerHTML =
@@ -5603,7 +5615,14 @@ class GameUI {
     const myUid = this.cloud.user ? this.cloud.user.uid : null;
     this.el.leaderboardList.innerHTML = rows
       .map((r, idx) => {
-        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+        const medal =
+          idx === 0
+            ? `<span style="color:#facc15;">${window.WWIIStick.icon('trophy', 15)}</span>`
+            : idx === 1
+            ? `<span style="color:#cbd5e1;">${window.WWIIStick.icon('medal', 15)}</span>`
+            : idx === 2
+            ? `<span style="color:#d97706;">${window.WWIIStick.icon('medal', 15)}</span>`
+            : `${idx + 1}`;
         const avatar =
           r.photoURL ||
           'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%232b362b"/><text x="16" y="21" text-anchor="middle" fill="%23d4a64a" font-size="16">★</text></svg>';
@@ -5611,14 +5630,14 @@ class GameUI {
         const rk =
           typeof window.WWIIStick.getEndlessRank === 'function'
             ? window.WWIIStick.getEndlessRank(r.bestWave || 0)
-            : { icon: '🪖', title: '列兵', color: '#94a3b8' };
+            : { title: '列兵', color: '#94a3b8' };
         return `
           <div class="lb-row ${myUid && r.uid === myUid ? 'me' : ''}">
             <span class="lb-rank">${medal}</span>
             <img class="lb-avatar" src="${avatar}" alt="" />
-            <span class="lb-name">${safeName} <small style="color:${rk.color};font-weight:900;margin-left:4px;">[${rk.icon} ${rk.title}]</small></span>
+            <span class="lb-name">${safeName} <small style="color:${rk.color};font-weight:900;margin-left:4px;">[${rk.title}]</small></span>
             <div class="lb-stats">
-              <span class="lb-wave">♾️ 第 ${r.bestWave || 0} 波</span>
+              <span class="lb-wave">${window.WWIIStick.icon('infinity', 13)} 第 ${r.bestWave || 0} 波</span>
               <span>★ ${r.totalStars || 0} 星</span>
             </div>
           </div>
@@ -5641,7 +5660,7 @@ class GameUI {
           <span class="rogue-arch-tag">${relic.archetype || '戰術補給'}</span>
           <span class="rogue-rarity-pill">${relic.rarity || 'R'}</span>
         </div>
-        <div class="rogue-card-icon">${relic.icon || '📦'}</div>
+        <div class="rogue-card-icon">${window.WWIIStick.icon('package', 26)}</div>
         <h3>${relic.name}</h3>
         <p>${relic.desc}</p>
         <div class="rogue-card-cta">點擊領取此補給 ▸</div>
@@ -5654,9 +5673,9 @@ class GameUI {
     }
     if (this.el.btnRogueReroll) {
       this.el.btnRogueReroll.disabled = !!offer.rerolled || this.engine.state.gold < (offer.rerollCost || 60);
-      this.el.btnRogueReroll.textContent = offer.rerolled
-        ? '🎲 本次已重骰'
-        : `🎲 重骰空投（★${offer.rerollCost || 60}）`;
+      this.el.btnRogueReroll.innerHTML = offer.rerolled
+        ? `${window.WWIIStick.icon('dice', 14)} 本次已重骰`
+        : `${window.WWIIStick.icon('dice', 14)} 重骰空投（★${offer.rerollCost || 60}）`;
     }
     this.el.rogueModal.classList.remove('hidden');
   }
@@ -5814,7 +5833,12 @@ class GameUI {
   }
 
   showToast(msg) {
-    this.el.toast.textContent = msg;
+    // Enforce zero Unicode Emoji in HTML UI toast dispatches
+    const cleanMsg = String(msg || '')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    this.el.toast.textContent = cleanMsg;
     this.el.toast.classList.remove('hidden');
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {

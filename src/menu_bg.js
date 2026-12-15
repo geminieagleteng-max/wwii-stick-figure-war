@@ -27,10 +27,17 @@ class MenuBackdrop {
     this._camInited = false;
     this._cacheScale = 2;
 
-    // Offscreen static map cache (rebuilt only on resize)
+    // Offscreen static map cache (rebuilt only on resize or when relief raster finishes loading)
     this._cacheCanvas = document.createElement('canvas');
     this._cacheCtx = this._cacheCanvas.getContext('2d');
     this._cacheDirty = true;
+
+    // 2K Real Natural Earth 1:50m Shaded Relief Dark Vintage WWII Parchment Map
+    this.mapImg = new Image();
+    this.mapImg.onload = () => {
+      this._cacheDirty = true;
+    };
+    this.mapImg.src = 'assets/maps/europe_parchment.jpg';
 
     // Geographic bounding box: Western Europe + Mediterranean + Eastern Front
     // Center viewport sits nicely between Left (280px) and Right (360px) panels
@@ -222,10 +229,7 @@ class MenuBackdrop {
 
     const nx = (lon - lonMin) / (lonMax - lonMin);
     const ny = 1 - (mercY(lat) - yMin) / (yMax - yMin);
-
-    // Slight horizontal offset so Europe sits right in the open center viewport
-    const offsetX = w > 1000 ? -w * 0.025 : 0;
-    return [nx * w + offsetX, ny * h];
+    return [nx * w, ny * h];
   }
 
   start() {
@@ -272,19 +276,30 @@ class MenuBackdrop {
     ctx.save();
     ctx.setTransform(s, 0, 0, s, 0, 0);
 
-    // 1. Deep Maritime Slate-Umber Ocean Base
-    const sea = ctx.createRadialGradient(w * 0.48, h * 0.48, Math.min(w, h) * 0.08, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-    sea.addColorStop(0, '#182022');
-    sea.addColorStop(0.55, '#111618');
-    sea.addColorStop(1, '#090b0c');
-    ctx.fillStyle = sea;
+    // 1. Real 2K Natural Earth Shaded Relief Dark Vintage WWII Parchment Base
+    if (this.mapImg && this.mapImg.complete && this.mapImg.naturalWidth > 0) {
+      ctx.drawImage(this.mapImg, 0, 0, w, h);
+    } else {
+      const sea = ctx.createRadialGradient(w * 0.48, h * 0.48, Math.min(w, h) * 0.08, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      sea.addColorStop(0, '#1e1b16');
+      sea.addColorStop(0.55, '#151310');
+      sea.addColorStop(1, '#0c0b09');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 2. Subtle Warm Vintage Parchment Desk-Lamp Patina
+    const patina = ctx.createRadialGradient(w * 0.46, h * 0.48, w * 0.06, w * 0.48, h * 0.5, w * 0.65);
+    patina.addColorStop(0, 'rgba(212, 168, 84, 0.07)');
+    patina.addColorStop(0.65, 'rgba(28, 22, 14, 0.08)');
+    patina.addColorStop(1, 'rgba(8, 7, 5, 0.42)');
+    ctx.fillStyle = patina;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Subtle Ocean Bathymetry / Chart Hatching
+    // 3. Vintage Military Chart Lat/Lon Graticule (every 5 degrees)
     ctx.save();
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.045)';
-    ctx.lineWidth = 1;
-    // Latitude & Longitude Graticule (every 5 degrees)
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
     for (let lon = -10; lon <= 50; lon += 5) {
       const [x0, y0] = this.project(lon, this.bounds.latMin, w, h);
@@ -301,7 +316,7 @@ class MenuBackdrop {
     ctx.stroke();
 
     // Graticule degree labels
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.24)';
+    ctx.fillStyle = 'rgba(218, 186, 108, 0.34)';
     ctx.font = '600 9px monospace';
     for (let lon = -10; lon <= 45; lon += 10) {
       const [gx] = this.project(lon, 59, w, h);
@@ -316,71 +331,10 @@ class MenuBackdrop {
     }
     ctx.restore();
 
-    // 3. Coastal Shelf Glow (outer bathymetry halo)
+    // 4. Major European Strategic Rivers (subtle vintage ink-blue)
     ctx.save();
-    for (const poly of this.landPolygons) {
-      ctx.beginPath();
-      poly.forEach(([lon, lat], i) => {
-        const [x, y] = this.project(lon, lat, w, h);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(120, 165, 180, 0.12)';
-      ctx.lineWidth = 7;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 4. Detailed Landmass Fill + Crisp Antique Brass Coastline
-    ctx.save();
-    const landGrad = ctx.createLinearGradient(0, 0, w, h);
-    landGrad.addColorStop(0, '#2c2921');
-    landGrad.addColorStop(0.5, '#332e24');
-    landGrad.addColorStop(1, '#26221b');
-
-    for (const poly of this.landPolygons) {
-      ctx.beginPath();
-      poly.forEach(([lon, lat], i) => {
-        const [x, y] = this.project(lon, lat, w, h);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-      ctx.fillStyle = landGrad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.42)';
-      ctx.lineWidth = 1.25;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 5. Topographic Mountain Contours (Alps, Pyrenees, Carpathians)
-    ctx.save();
-    const ranges = [
-      { lon: 9.5, lat: 46.5, rx: 54, ry: 18, rot: -0.18 },  // Alps
-      { lon: 0.5, lat: 42.7, rx: 34, ry: 10, rot: 0.12 },   // Pyrenees
-      { lon: 23.5, lat: 47.0, rx: 40, ry: 22, rot: 0.45 },  // Carpathians
-      { lon: 14.0, lat: 42.5, rx: 14, ry: 34, rot: -0.45 }, // Apennines
-    ];
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.11)';
-    ctx.lineWidth = 0.9;
-    for (const r of ranges) {
-      const [cx, cy] = this.project(r.lon, r.lat, w, h);
-      for (let k = 1; k <= 3; k++) {
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, r.rx * k * 0.48, r.ry * k * 0.48, r.rot, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-
-    // 6. Major European Rivers
-    ctx.save();
-    ctx.strokeStyle = 'rgba(116, 165, 185, 0.34)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(130, 165, 178, 0.28)';
+    ctx.lineWidth = 1.15;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const rv of this.rivers) {
@@ -394,9 +348,9 @@ class MenuBackdrop {
     }
     ctx.restore();
 
-    // 7. Strategic Borders (Dashed)
+    // 5. 1944 Strategic Borders (Dashed antique brass)
     ctx.save();
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.24)';
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     for (const bd of this.borders) {
@@ -410,11 +364,10 @@ class MenuBackdrop {
     }
     ctx.restore();
 
-    // 8. Geographic Sea & Region Watermarks
+    // 6. Geographic Sea Watermarks
     ctx.save();
-    ctx.fillStyle = 'rgba(180, 196, 198, 0.16)';
+    ctx.fillStyle = 'rgba(218, 198, 152, 0.22)';
     ctx.font = '700 10px monospace';
-    ctx.letterSpacing = '2px';
     const watermarks = [
       { txt: 'NORTH SEA', lon: 2.8, lat: 55.6 },
       { txt: 'ENGLISH CHANNEL', lon: -2.8, lat: 49.9 },
@@ -428,7 +381,7 @@ class MenuBackdrop {
     }
     ctx.restore();
 
-    // 9. Vintage Military Compass Rose (Atlantic / Bay of Biscay)
+    // 7. Vintage Military Compass Rose (Bay of Biscay)
     this.drawCompassRose(ctx, ...this.project(-7.2, 46.8, w, h), 24);
 
     ctx.restore();

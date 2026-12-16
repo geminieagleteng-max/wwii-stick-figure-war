@@ -6014,13 +6014,15 @@ class GameUI {
       if (this.el.warTlLabel) this.el.warTlLabel.textContent = 'CHINA THEATER TIMELINE';
       if (this.el.warTlEnd) this.el.warTlEnd.textContent = '1945';
 
-      // Left Chapter Cards
+      // Left Chapter Cards (with Realistic WWII Archival Photos)
       this.el.warChapterList.innerHTML = '';
-      chinaBattles.forEach((b) => {
+      chinaBattles.forEach((b, idx) => {
         const isSelected = b.id === selC.id;
+        const imgUrl = `assets/campaigns/cn${String(idx + 1).padStart(2, '0')}.jpg`;
         const card = document.createElement('button');
         card.className = `war-chapter-card ${isSelected ? 'active' : ''}`;
         card.innerHTML = `
+          <img class="war-ch-bg" src="${imgUrl}" alt="" loading="lazy" />
           <div class="war-ch-scrim"></div>
           <div class="war-ch-content">
             <div class="war-ch-top">
@@ -6048,10 +6050,18 @@ class GameUI {
       });
 
       // Bottom-left frame & Center readout
+      const selIdxC = Math.max(0, chinaBattles.findIndex((b) => b.id === selC.id));
+      const selImgUrlC = `assets/campaigns/cn${String(selIdxC + 1).padStart(2, '0')}.jpg`;
       const leftPreviewEl = document.getElementById('war-left-preview');
       if (leftPreviewEl) {
-        const photoEl = leftPreviewEl.querySelector('.war-atmos-photo');
-        if (photoEl) photoEl.remove();
+        let photoEl = leftPreviewEl.querySelector('.war-atmos-photo');
+        if (!photoEl) {
+          photoEl = document.createElement('img');
+          photoEl.className = 'war-atmos-photo';
+          photoEl.alt = '';
+          leftPreviewEl.insertBefore(photoEl, leftPreviewEl.firstChild);
+        }
+        if (photoEl.getAttribute('src') !== selImgUrlC) photoEl.setAttribute('src', selImgUrlC);
       }
       if (this.el.warAtmosTitle) this.el.warAtmosTitle.textContent = `${selC.name} • ${selC.loc}`;
       if (this.el.warAtmosSub) this.el.warAtmosSub.textContent = `CHINA THEATER // ${selC.code}`;
@@ -6064,7 +6074,9 @@ class GameUI {
       if (this.el.warBriefStars) this.el.warBriefStars.textContent = '中國戰區預覽';
       if (this.el.warBriefOpId) this.el.warBriefOpId.textContent = `CHINA THEATER • ${selC.code}`;
       if (this.el.warBriefTitle) this.el.warBriefTitle.textContent = selC.name;
-      if (this.el.warBriefSvgWrap) this.el.warBriefSvgWrap.innerHTML = this.buildWarBriefingSVG(selC.theme);
+      if (this.el.warBriefSvgWrap) {
+        this.el.warBriefSvgWrap.innerHTML = `<img class="war-brief-photo" src="${selImgUrlC}" alt="${selC.name}" />`;
+      }
       if (this.el.warBriefTerrain) {
         this.el.warBriefTerrain.innerHTML = `${window.WWIIStick.icon('terrain', 12)} ${selC.terrain}`;
       }

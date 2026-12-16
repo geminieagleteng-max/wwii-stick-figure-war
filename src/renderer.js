@@ -84,6 +84,15 @@ class BattlefieldRenderer {
       }
       if (unit.type === 'tank') {
         this.drawTank(ctx, unit, groundY, unit.id === state.controlledUnitId, state.time);
+      } else if (unit.rollTimer > 0) {
+        const rollY = groundY + (unit.zOffset || 24) - 18;
+        const rollProg = 1 - Math.max(0, unit.rollTimer) / 0.34;
+        ctx.save();
+        ctx.translate(unit.x, rollY);
+        ctx.rotate(rollProg * Math.PI * 2 * (unit.rollDir || 1));
+        ctx.translate(-unit.x, -rollY);
+        this.drawStickman(ctx, unit, groundY, unit.id === state.controlledUnitId, state.time);
+        ctx.restore();
       } else {
         this.drawStickman(ctx, unit, groundY, unit.id === state.controlledUnitId, state.time);
       }
@@ -91,6 +100,9 @@ class BattlefieldRenderer {
 
     this.drawTrenchesFront(ctx, groundY, state.trenches);
     this.drawLowWalls(ctx, groundY, state.lowWalls, state.cameraX, width);
+    if (state.isStealth && window.WWIIStick.renderStealthWorldOverlay) {
+      window.WWIIStick.renderStealthWorldOverlay(ctx, groundY, state);
+    }
     this.drawMines(ctx, groundY, state.mines, state.cameraX, width);
     this.drawHelmets(ctx, groundY, state.helmets, state.cameraX, width);
     this.drawDefendMarker(ctx, groundY, state);
@@ -172,6 +184,9 @@ class BattlefieldRenderer {
 
     if (state.isTutorial && state.tutorialPhase === 'demo' && state.demoFocus) {
       this.drawDemoSpotlight(ctx, width, height, demoScreenX, demoScreenY, demoZoom, state.demoFocus, state.time);
+    }
+    if (state.isStealth && window.WWIIStick.renderStealthScreenHUD) {
+      window.WWIIStick.renderStealthScreenHUD(ctx, width, height, state);
     }
 
     this.drawMinimap(ctx, width, state);

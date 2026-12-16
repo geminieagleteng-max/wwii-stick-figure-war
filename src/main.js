@@ -62,6 +62,19 @@
 
     if (!engine.state.running || engine.state.paused) return;
 
+    // Single-Soldier Stealth Mission Controls
+    if (engine.state.isStealth && engine.stealth) {
+      if (e.code === 'Escape') {
+        ui.openMenu(true);
+        return;
+      }
+      if (!e.repeat && engine.stealth.triggerKeyAction(e.code)) {
+        e.preventDefault();
+        return;
+      }
+      return;
+    }
+
     const loadout = engine.saveData.loadout || [];
     const skillLoadout = engine.saveData.skillLoadout || ['artillery', 'paratroopers'];
     if (e.code === 'Digit1' && loadout[0]) engine.recruitUnit(loadout[0]);
@@ -93,6 +106,9 @@
 
   window.addEventListener('keyup', (e) => {
     engine.keys[e.code] = false;
+    if (engine.state.isStealth && engine.stealth) {
+      engine.stealth.handleKeyUp(e.code);
+    }
   });
 
   function syncMousePos(clientX, clientY) {

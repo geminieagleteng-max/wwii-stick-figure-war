@@ -23,6 +23,16 @@ class GameEngine {
     this.state = this.createEmptyState();
     this.saveData = this.loadSave();
     this.cloud = null;
+    this.stealth = window.WWIIStick.StealthController ? new window.WWIIStick.StealthController(this) : null;
+  }
+
+  startStealthMission(missionId = 101) {
+    if (!this.stealth && window.WWIIStick.StealthController) {
+      this.stealth = new window.WWIIStick.StealthController(this);
+    }
+    if (this.stealth) {
+      this.stealth.startMission(missionId);
+    }
   }
 
   normalizeSaveObject(parsed) {
@@ -2666,6 +2676,7 @@ class GameEngine {
   }
 
   releaseControl() {
+    if (this.state.isStealth) return;
     const prev = this.state.units.find((u) => u.id === this.state.controlledUnitId);
     if (prev) prev.aimAngle = 0;
     this.state.controlledUnitId = null;
@@ -3492,6 +3503,10 @@ class GameEngine {
 
   update(dt) {
     const s = this.state;
+    if (s.isStealth && this.stealth) {
+      this.stealth.update(dt);
+      return;
+    }
     const cfg = window.WWIIStick.CONFIG;
     s.time += dt;
     s.shake = Math.max(0, s.shake - dt * 28);
@@ -7447,6 +7462,10 @@ class GameEngine {
   }
 
   handleCanvasClick(clientX, clientY) {
+    if (this.state.isStealth && this.stealth) {
+      this.stealth.firePistol();
+      return 'fire';
+    }
     const rect = this.canvas.getBoundingClientRect();
     const sx = clientX - rect.left;
     const sy = clientY - rect.top;

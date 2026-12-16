@@ -500,9 +500,22 @@ class GameUI {
     document.getElementById('btn-go-map').addEventListener('click', () => {
       if (this.activeWarTheater === 'china') {
         this.engine.sound.playClick();
-        this.showToast('中國戰區實戰關卡籌備中！可點選左側 5 大會戰預覽動態參謀作戰圖');
+        if (this.selectedChinaBattleId === 101) {
+          this.stopBarracksPreviewLoop();
+          this.stopLoadoutStageLoop();
+          this.stopBpPreviewLoop();
+          this.el.menuModal.classList.add('hidden');
+          if (this.menuBg) this.menuBg.stop();
+          const btm = document.getElementById('bottom-hud');
+          if (btm) btm.classList.add('hidden');
+          this.engine.startStealthMission(101);
+          return;
+        }
+        this.showToast('此會戰關卡尚在籌備中！可先點選「中01 淞滬會戰」試玩單兵秘密潛行！');
         return;
       }
+      const btm = document.getElementById('bottom-hud');
+      if (btm) btm.classList.remove('hidden');
       this.showHQView('map');
     });
     const recBtn = document.getElementById('btn-go-recruit');
@@ -1266,7 +1279,8 @@ class GameUI {
 
     document.getElementById('btn-result-retry').addEventListener('click', () => {
       this.el.resultModal.classList.add('hidden');
-      if (this.engine.state.isEndless) this.engine.startEndless();
+      if (this.engine.state.isStealth) this.engine.startStealthMission(this.engine.state.stealth ? this.engine.state.stealth.missionId : 101);
+      else if (this.engine.state.isEndless) this.engine.startEndless();
       else this.engine.startLevel(this.engine.state.level.id, this.engine.state.subStage || 1);
     });
 
@@ -1395,6 +1409,8 @@ class GameUI {
   }
 
   launchLevelWithStory(levelId, subStage = 1) {
+    const btm = document.getElementById('bottom-hud');
+    if (btm) btm.classList.remove('hidden');
     this.stopBarracksPreviewLoop();
     this.stopLoadoutStageLoop();
     this.stopBpPreviewLoop();
@@ -6083,13 +6099,18 @@ class GameUI {
       if (this.el.warBriefDate) this.el.warBriefDate.textContent = selC.date;
       if (this.el.warBriefDesc) this.el.warBriefDesc.textContent = selC.desc;
       if (this.el.warBriefUnits) this.el.warBriefUnits.textContent = selC.units;
+      const isPlayableStealth = selC.id === 101;
       if (deployBtn) {
-        deployBtn.classList.add('is-preview-only');
+        deployBtn.classList.toggle('is-preview-only', !isPlayableStealth);
         const strongEl = deployBtn.querySelector('strong');
-        if (strongEl) strongEl.textContent = '中國戰區關卡籌備中';
+        if (strongEl) {
+          strongEl.textContent = isPlayableStealth ? '出擊：單兵秘密潛行（手感試玩）→' : '中國戰區關卡籌備中';
+        }
       }
       if (this.el.warCtaSub) {
-        this.el.warCtaSub.textContent = `戰情室動態作戰圖已就緒 • 實戰關卡後續實裝`;
+        this.el.warCtaSub.textContent = isPlayableStealth
+          ? '中01-1 蘇州河夜襲滲透 • 6 項潛行手感試玩關'
+          : '戰情室動態作戰圖已就緒 • 實戰關卡後續實裝';
       }
 
       // Bottom 1937-1945 Timeline

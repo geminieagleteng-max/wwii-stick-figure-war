@@ -107,6 +107,12 @@ class StealthController {
       lungeToX: 0,
       lungeTargetId: null,
       aimStability: 0, // 0..1 converges while still/crouched
+      aimScreenX: null,
+      aimScreenY: null,
+      recoilKickY: 0,
+      recoilKickX: 0,
+      hitConfirmTimer: 0,
+      hitConfirmCrit: false,
       stoneCd: 0,
       isAimingStone: false,
       stoneHoldTime: 0,
@@ -126,6 +132,8 @@ class StealthController {
       hitstopTimer: 0,
       ripples: [], // { x, y, r, maxR, life, maxLife, kind: 'shot'|'stone'|'roll' }
       stones: [], // { x, y, vx, vy }
+      casings: [], // physically bouncing brass shells
+      dustPuffs: [], // gunsmoke & footstep/impact dust
       sabotageTargets: [
         { id: 'art1', x: 1120, name: '日軍野戰砲陣地 A', destroyed: false, fuseTimer: 0, planting: false },
         { id: 'art2', x: 1860, name: '日軍彈藥補給庫 B', destroyed: false, fuseTimer: 0, planting: false },
@@ -320,58 +328,87 @@ class StealthController {
     p.attackTimer = p.attackCooldown;
     p.recoil = 1.0;
 
-    // Facing toward mouse
-    const mouseWorldX = s.mouseScreenX !== null && s.mouseScreenX !== undefined ? s.mouseScreenX + s.cameraX : p.x + p.facing * 200;
-    const dir = mouseWorldX >= p.x ? 1 : -1;
+    // True 2D physical aim toward the spring-damped reticle (including breathing sway + muzzle climb!)
+    const groundY = (e.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
+    const muzzleY = groundY + (p.zOffset || 24) + (p.crouching ? -22 : -32);
+    const aimScrX = p.aimScreenX !== null ? p.aimScreenX : (p.x - s.cameraX) + p.facing * 200;
+    const aimScrY = p.aimScreenY !== null ? p.aimScreenY : muzzleY;
+    const targetWorldX = aimScrX + s.cameraX;
+    const targetWorldY = aimScrY;
+    const dir = targetWorldX >= p.x ? 1 : -1;
     p.facing = dir;
 
-    // Dynamic spread tightens dramatically when crouched & converged
-    const baseSpread = p.crouching ? 0.015 : 0.055;
-    const spread = baseSpread * (1.25 - p.aimStability * 0.85);
-    const angle = (Math.random() - 0.5) * spread;
-    const isCrit = p.crouching && p.aimStability > 0.72;
-    const dmg = Math.round(p.damage * (isCrit ? 1.85 : 1.0));
+    const muzzleX = p.x + dir * 20;
+    const rawAngle = Math.atan2(targetWorldY - muzzleY, targetWorldX - muzzleX);
+    const baseSpread = p.crouching ? 0.012 : 0.048;
+    const spread = baseSpread * (1.2 - p.aimStability * 0.85);
+    const angle = rawAngle + (Math.random() - 0.5) * spread;
+    const speed = 940;
 
+    // Apply physical Mauser C96 Muzzle Climb + subtle horizontal kick
+    const climbScale = p.crouching ? 0.58 : 1.0;
+    p.recoilKickY = Math.max(-52, (p.recoilKickY || 0) - (13 + Math.random() * 6) * climbScale);
+    p.recoilKickX = (p.recoilKickX || 0) + (Math.random() - 0.5) * 8 * climbScale;
+    p.aimAngle = Math.max(-0.55, Math.min(0.55, rawAngle));
+
+    const isPinpoint = p.crouching && p.aimStability > 0.72;
     s.projectiles.push({
-      x: p.x + dir * 20,
+      x: muzzleX,
+      prevX: muzzleX,
       yOffset: p.crouching ? -22 : -32,
+      prevYOffset: p.crouching ? -22 : -32,
       zOffset: p.zOffset,
-      vx: Math.cos(angle) * 860 * dir,
-      vy: Math.sin(angle) * 260,
-      damage: dmg,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      gravity: 145, // subtle real ballistic gravity drop
+      damage: p.damage,
       faction: 'ally',
-      isCrit,
-      ttl: 0.62,
-      color: isCrit ? '#fde047' : '#fbbf24',
+      isPinpoint,
+      ttl: 0.72,
+      color: isPinpoint ? '#fde047' : '#fbbf24',
     });
 
-    // Brass casing ejection + muzzle flash particles
-    s.particles.push({
-      x: p.x + dir * 12,
-      yOffset: p.crouching ? -24 : -34,
-      vx: -dir * (35 + Math.random() * 45),
-      vy: -90 - Math.random() * 50,
-      life: 0.45,
-      maxLife: 0.45,
-      size: 2.2,
-      color: '#facc15',
-      gravity: 340,
+    // Physically bouncing brass shell casing
+    s.stealth.casings.push({
+      x: p.x + dir * 10,
+      y: p.crouching ? -24 : -34,
+      vx: -dir * (42 + Math.random() * 52),
+      vy: -115 - Math.random() * 60,
+      rot: Math.random() * Math.PI,
+      vrot: (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 12),
+      bounces: 0,
+      life: 2.2,
     });
+
+    // Lingering translucent cordite gunsmoke puffs + muzzle sparks
+    for (let k = 0; k < 3; k++) {
+      s.stealth.dustPuffs.push({
+        x: muzzleX + dir * (4 + k * 5),
+        y: (p.crouching ? -22 : -32) + (Math.random() - 0.5) * 4,
+        vx: dir * (22 + Math.random() * 35),
+        vy: -12 - Math.random() * 18,
+        r: 4 + Math.random() * 4,
+        grow: 14,
+        life: 0.55 + Math.random() * 0.25,
+        maxLife: 0.8,
+        color: 'rgba(215, 212, 200,',
+      });
+    }
     for (let k = 0; k < 4; k++) {
       s.particles.push({
-        x: p.x + dir * 22,
+        x: muzzleX + dir * 2,
         yOffset: p.crouching ? -22 : -32,
-        vx: dir * (70 + Math.random() * 80),
-        vy: (Math.random() - 0.5) * 45,
-        life: 0.14,
-        maxLife: 0.14,
-        size: 3.2,
+        vx: Math.cos(angle + (Math.random() - 0.5) * 0.4) * (90 + Math.random() * 90),
+        vy: Math.sin(angle + (Math.random() - 0.5) * 0.4) * (90 + Math.random() * 90),
+        life: 0.12,
+        maxLife: 0.12,
+        size: 2.8,
         color: '#fef08a',
       });
     }
 
-    s.shake = Math.max(s.shake, 3.2);
-    p.aimStability = Math.max(0, p.aimStability - 0.55);
+    s.shake = Math.max(s.shake, 3.0);
+    p.aimStability = Math.max(0, p.aimStability - 0.52);
     if (e.sound && typeof e.sound.playGunshot === 'function') {
       e.sound.playGunshot('rifleman');
     }
@@ -481,11 +518,12 @@ class StealthController {
       return;
     }
 
-    // Cooldowns & Reload
+    // Cooldowns, Reload & Physical Reticle Spring + Breathing Sway + Recoil Recovery
     if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
     if (p.rollCd > 0) p.rollCd = Math.max(0, p.rollCd - dt);
     if (p.stoneCd > 0) p.stoneCd = Math.max(0, p.stoneCd - dt);
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 7);
+    if (p.hitConfirmTimer > 0) p.hitConfirmTimer = Math.max(0, p.hitConfirmTimer - dt);
     if (p.reloadTimer > 0) {
       p.reloadTimer -= dt;
       if (p.reloadTimer <= 0) {
@@ -494,6 +532,26 @@ class StealthController {
       }
     }
     if (p.isAimingStone) p.stoneHoldTime += dt;
+
+    // Physical Spring-Damped Reticle (gun weight + breathing figure-8 sway + recoil climb recovery)
+    const recDecay = Math.exp(-8.5 * dt);
+    p.recoilKickY = (p.recoilKickY || 0) * recDecay;
+    p.recoilKickX = (p.recoilKickX || 0) * recDecay;
+    const swayAmp = p.crouching && Math.abs(p.vx) < 8 ? 0.9 : Math.abs(p.vx) > 10 ? 5.5 : 3.2;
+    const swayX = Math.sin(s.time * 1.9) * swayAmp;
+    const swayY = Math.sin(s.time * 3.8) * swayAmp * 0.65;
+    if (s.mouseScreenX !== null && s.mouseScreenX !== undefined) {
+      const targetScrX = s.mouseScreenX + swayX + p.recoilKickX;
+      const targetScrY = s.mouseScreenY + swayY + p.recoilKickY;
+      if (p.aimScreenX === null) {
+        p.aimScreenX = targetScrX;
+        p.aimScreenY = targetScrY;
+      } else {
+        const spring = 1 - Math.exp(-24 * dt);
+        p.aimScreenX += (targetScrX - p.aimScreenX) * spring;
+        p.aimScreenY += (targetScrY - p.aimScreenY) * spring;
+      }
+    }
 
     // Detect nearby backstab target & sabotage objective
     const backstabTarget = this.findBackstabTarget(p);
@@ -804,16 +862,45 @@ class StealthController {
       }
     }
 
-    // Update Projectiles & Hit Detection
+    // Update Projectiles, Ballistic Gravity, Ground Ricochet Sparks & Hit Detection
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
+      pr.prevX = pr.x;
+      pr.prevYOffset = pr.yOffset;
       pr.x += pr.vx * dt;
+      if (pr.gravity) pr.vy = (pr.vy || 0) + pr.gravity * dt;
       pr.yOffset += (pr.vy || 0) * dt;
       pr.ttl -= dt;
       let hit = false;
 
-      // Enemy bullet blocked if player is rolling (i-frames) or hidden in cover
-      if (pr.faction === 'enemy') {
+      // Ground impact -> bouncing ricochet sparks & dirt dust!
+      if (pr.yOffset >= 2) {
+        hit = true;
+        for (let k = 0; k < 5; k++) {
+          s.particles.push({
+            x: pr.x,
+            yOffset: -1,
+            vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 120,
+            vy: -60 - Math.random() * 110,
+            life: 0.24,
+            maxLife: 0.24,
+            size: 2.0,
+            color: k % 2 === 0 ? '#fde047' : '#fb923c',
+            gravity: 340,
+          });
+        }
+        st.dustPuffs.push({
+          x: pr.x,
+          y: -2,
+          vx: (Math.random() - 0.5) * 20,
+          vy: -16,
+          r: 5,
+          grow: 16,
+          life: 0.42,
+          maxLife: 0.42,
+          color: 'rgba(160, 148, 128,',
+        });
+      } else if (pr.faction === 'enemy') {
         if (Math.abs(pr.x - p.x) < 16 && p.rollTimer <= 0 && !p.stealthHidden) {
           p.hp -= pr.damage;
           s.shake = Math.max(s.shake, 4.5);
@@ -827,16 +914,21 @@ class StealthController {
       } else {
         for (const u of s.units) {
           if (u.faction !== 'enemy' || u.hp <= 0) continue;
-          if (Math.abs(pr.x - u.x) < 18) {
-            u.hp -= pr.damage;
+          if (Math.abs(pr.x - u.x) < 20 && pr.yOffset > -54 && pr.yOffset < 6) {
+            // True vertical headshot detection (aimed at upper head/helmet OR crouched pinpoint)
+            const isHeadshot = pr.yOffset < -29 || pr.isPinpoint;
+            const dmg = Math.round(pr.damage * (isHeadshot ? 1.85 : 1.0));
+            u.hp -= dmg;
             u.aiState = 'alert';
             u.alertLevel = 1;
             u.facing = p.x >= u.x ? 1 : -1;
+            p.hitConfirmTimer = 0.22;
+            p.hitConfirmCrit = isHeadshot;
             s.floatingTexts.push({
               x: u.x,
               yOffset: -54,
-              text: pr.isCrit ? `爆頭 -${pr.damage}!` : `-${pr.damage}`,
-              color: pr.isCrit ? '#facc15' : '#fef08a',
+              text: isHeadshot ? `爆頭 -${dmg}!` : `-${dmg}`,
+              color: isHeadshot ? '#facc15' : '#fef08a',
               life: 0.85,
               maxLife: 0.85,
             });
@@ -850,6 +942,51 @@ class StealthController {
         }
       }
       if (hit || pr.ttl <= 0) s.projectiles.splice(i, 1);
+    }
+
+    // Update Physically Bouncing Brass Casings & Dust/Gunsmoke Puffs
+    if ((Math.abs(p.vx) > 95 || p.rollTimer > 0) && Math.random() < dt * 10) {
+      st.dustPuffs.push({
+        x: p.x - p.facing * 6,
+        y: -2,
+        vx: -p.vx * 0.15 + (Math.random() - 0.5) * 18,
+        vy: -14 - Math.random() * 14,
+        r: 3.5,
+        grow: 10,
+        life: 0.38,
+        maxLife: 0.38,
+        color: 'rgba(148, 140, 124,',
+      });
+    }
+    for (let i = st.casings.length - 1; i >= 0; i--) {
+      const c = st.casings[i];
+      c.x += c.vx * dt;
+      c.vy += 520 * dt;
+      c.y += c.vy * dt;
+      c.rot += c.vrot * dt;
+      c.life -= dt;
+      if (c.y >= 0) {
+        c.y = 0;
+        if (c.bounces < 2 && Math.abs(c.vy) > 35) {
+          c.vy = -c.vy * 0.42;
+          c.vx *= 0.62;
+          c.vrot *= 0.55;
+          c.bounces++;
+        } else {
+          c.vy = 0;
+          c.vx *= 0.82;
+          c.vrot = 0;
+        }
+      }
+      if (c.life <= 0) st.casings.splice(i, 1);
+    }
+    for (let i = st.dustPuffs.length - 1; i >= 0; i--) {
+      const d = st.dustPuffs[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.r += d.grow * dt;
+      d.life -= dt;
+      if (d.life <= 0) st.dustPuffs.splice(i, 1);
     }
 
     // Update Particles, Slash Arcs & Floating Texts
@@ -1098,7 +1235,24 @@ window.WWIIStick.renderStealthWorldOverlay = function (ctx, groundY, state) {
     ctx.setLineDash([]);
   }
 
-  // 7. Player Concealment Tactical Bracket
+  // 7. Physically Bouncing Brass Casings & Cordite Gunsmoke / Footstep Dust
+  for (const d of st.dustPuffs || []) {
+    const a = Math.max(0, d.life / d.maxLife) * 0.34;
+    ctx.fillStyle = `${d.color} ${a.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(d.x, baseY + d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const c of st.casings || []) {
+    ctx.save();
+    ctx.translate(c.x, baseY + c.y - 1);
+    ctx.rotate(c.rot);
+    ctx.fillStyle = `rgba(250, 204, 21, ${Math.min(1, c.life).toFixed(2)})`;
+    ctx.fillRect(-2.4, -1, 4.8, 2);
+    ctx.restore();
+  }
+
+  // 8. Player Concealment Tactical Bracket
   if (p && p.stealthHidden) {
     ctx.fillStyle = 'rgba(16, 24, 20, 0.85)';
     ctx.fillRect(p.x - 28, baseY - 58, 56, 17);
@@ -1128,29 +1282,76 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 2. Dynamic C96 Crosshair Convergence at Mouse
-  if (p && state.mouseScreenX !== null && state.mouseScreenX !== undefined) {
-    const mx = state.mouseScreenX;
-    const my = state.mouseScreenY;
-    const gap = Math.round(4 + (1 - p.aimStability) * 14 + (p.recoil || 0) * 8);
+  // 2. Physical Spring-Damped C96 Reticle (Breathing Sway + Recoil Climb + Reload Arc + Hit-Confirm X)
+  if (p && p.aimScreenX !== null && p.aimScreenX !== undefined) {
+    const mx = p.aimScreenX;
+    const my = p.aimScreenY;
+    const kickMag = Math.abs(p.recoilKickY || 0) * 0.45;
+    const gap = Math.round(5 + (1 - p.aimStability) * 14 + kickMag);
+    const tickLen = 7;
     const isPinpoint = p.crouching && p.aimStability > 0.72;
+    const col = isPinpoint ? '#f87171' : '#facc15';
+
     ctx.save();
-    ctx.strokeStyle = isPinpoint ? '#f87171' : '#fef08a';
-    ctx.lineWidth = 1.6;
+    // Subtle dark drop outline so reticle pops over bright searchlights or dark ruins
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(mx - gap - 7, my);
+    ctx.moveTo(mx - gap - tickLen, my);
     ctx.lineTo(mx - gap, my);
     ctx.moveTo(mx + gap, my);
-    ctx.lineTo(mx + gap + 7, my);
-    ctx.moveTo(mx, my - gap - 7);
+    ctx.lineTo(mx + gap + tickLen, my);
+    ctx.moveTo(mx, my - gap - tickLen);
     ctx.lineTo(mx, my - gap);
     ctx.moveTo(mx, my + gap);
-    ctx.lineTo(mx, my + gap + 7);
+    ctx.lineTo(mx, my + gap + tickLen);
     ctx.stroke();
-    ctx.fillStyle = isPinpoint ? '#ef4444' : '#facc15';
+
+    // Crisp monochrome military crosshair ticks
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(mx - gap - tickLen, my);
+    ctx.lineTo(mx - gap, my);
+    ctx.moveTo(mx + gap, my);
+    ctx.lineTo(mx + gap + tickLen, my);
+    ctx.moveTo(mx, my - gap - tickLen);
+    ctx.lineTo(mx, my - gap);
+    ctx.moveTo(mx, my + gap);
+    ctx.lineTo(mx, my + gap + tickLen);
+    ctx.stroke();
+
+    // Center dot (turns sharp crimson when crouched pinpoint)
+    ctx.fillStyle = isPinpoint ? '#ef4444' : '#fef08a';
+    ctx.beginPath();
+    ctx.arc(mx, my, isPinpoint ? 2.0 : 1.5, 0, Math.PI * 2);
     ctx.fill();
+
+    // Radial reload progress ring around reticle
+    if (p.reloadTimer > 0 && p.reloadDuration > 0) {
+      const prog = 1 - p.reloadTimer / p.reloadDuration;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(mx, my, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+      ctx.stroke();
+    }
+
+    // Crisp Hit-Confirm X-Tick on enemy hit / headshot
+    if (p.hitConfirmTimer > 0) {
+      const a = Math.min(1, p.hitConfirmTimer / 0.14);
+      ctx.strokeStyle = p.hitConfirmCrit ? `rgba(250, 204, 21, ${a.toFixed(2)})` : `rgba(255, 255, 255, ${a.toFixed(2)})`;
+      ctx.lineWidth = p.hitConfirmCrit ? 2.2 : 1.6;
+      const d1 = 4;
+      const d2 = p.hitConfirmCrit ? 11 : 9;
+      ctx.beginPath();
+      ctx.moveTo(mx - d2, my - d2); ctx.lineTo(mx - d1, my - d1);
+      ctx.moveTo(mx + d2, my - d2); ctx.lineTo(mx + d1, my - d1);
+      ctx.moveTo(mx - d2, my + d2); ctx.lineTo(mx - d1, my + d1);
+      ctx.moveTo(mx + d2, my + d2); ctx.lineTo(mx + d1, my + d1);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

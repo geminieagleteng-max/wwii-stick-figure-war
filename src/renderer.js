@@ -4760,6 +4760,7 @@ class BattlefieldRenderer {
   }
 
   drawManualReticle(ctx, state) {
+    if (state.isStealth) return;
     if (!state.controlledUnitId || state.mouseScreenX === null || state.mouseScreenX === undefined) return;
     const x = state.mouseScreenX;
     const y = state.mouseScreenY;

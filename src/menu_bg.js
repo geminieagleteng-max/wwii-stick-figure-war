@@ -214,6 +214,322 @@ class MenuBackdrop {
       { lon: 12.2, lat: 40.3, kind: 'inf', side: 'ally', echelon: 'XXX', label: '5TH ARMY' },
     ];
 
+    // 15 Bespoke Animated Per-Battle WWII General Staff Tactical Plans
+    // Triggered automatically whenever the commander clicks a campaign in the sidebar / timeline
+    this.campaignPlans = {
+      // 01: Normandy D-Day — Twin Amphibious Beachhead Landings + 101st Airborne Drop + Atlantic Wall
+      1: {
+        zoom: 2.85,
+        title: 'OP. OVERLORD • D-DAY',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[-1.9, 49.55], [-1.1, 49.38], [-0.3, 49.3], [0.25, 49.42]] },
+        ],
+        zones: [
+          { lon: -1.35, lat: 49.32, r: 16, side: 'ally', label: 'DZ 101ST', delay: 0.45 },
+          { lon: -0.85, lat: 49.36, r: 14, side: 'ally', label: 'OMAHA', delay: 0.9 },
+        ],
+        arrows: [
+          { from: [-1.45, 50.55], cp: [-1.55, 49.9], to: [-1.35, 49.38], side: 'ally', type: 'airborne', op: '101ST ABN', delay: 0.35, dur: 1.0 },
+          { from: [-0.95, 50.65], cp: [-0.92, 49.95], to: [-0.82, 49.38], side: 'ally', type: 'amphib', op: 'OMAHA', delay: 0.65, dur: 1.1 },
+          { from: [-0.15, 50.6], cp: [-0.22, 49.95], to: [-0.35, 49.32], side: 'ally', type: 'amphib', op: 'GOLD / SWORD', delay: 0.95, dur: 1.1 },
+          { from: [-0.82, 49.35], cp: [-0.55, 48.9], to: [-0.15, 48.75], side: 'ally', type: 'main', op: 'OP. COBRA', delay: 1.45, dur: 1.1 },
+        ],
+        counters: [
+          { lon: -1.5, lat: 49.05, kind: 'abn', side: 'ally', echelon: 'XX', label: '101ST ABN', delay: 0.5 },
+          { lon: -0.65, lat: 49.7, kind: 'inf', side: 'ally', echelon: 'XXX', label: 'V CORPS', delay: 0.85 },
+          { lon: -0.35, lat: 48.95, kind: 'arm', side: 'axis', echelon: 'XX', label: '21. PZ', delay: 1.1 },
+        ],
+      },
+      // 02: Caen — Operation Charnwood & Goodwood Twin Pincer Encirclement
+      2: {
+        zoom: 2.95,
+        title: 'OP. GOODWOOD • CAEN',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.65, pts: [[-1.1, 49.25], [-0.45, 49.2], [0.2, 49.12]] },
+        ],
+        zones: [
+          { lon: -0.35, lat: 49.18, r: 17, side: 'axis', label: 'CAEN POCKET', delay: 0.5 },
+        ],
+        arrows: [
+          { from: [-0.9, 49.45], cp: [-0.85, 49.15], to: [-0.48, 49.02], side: 'ally', type: 'main', op: 'OP. EPSOM', delay: 0.45, dur: 1.1 },
+          { from: [0.05, 49.45], cp: [0.18, 49.22], to: [-0.12, 48.98], side: 'ally', type: 'main', op: 'OP. GOODWOOD', delay: 0.85, dur: 1.15 },
+          { from: [-0.4, 48.8], cp: [-0.38, 48.96], to: [-0.36, 49.1], side: 'axis', type: 'main', op: '12. SS-PZ', delay: 1.3, dur: 0.9 },
+        ],
+        counters: [
+          { lon: -0.95, lat: 49.5, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '2ND ARMY', delay: 0.4 },
+          { lon: 0.25, lat: 49.38, kind: 'arm', side: 'ally', echelon: 'XXX', label: 'VIII CORPS', delay: 0.75 },
+          { lon: -0.35, lat: 48.72, kind: 'arm', side: 'axis', echelon: 'XXX', label: 'I SS-PZ', delay: 1.05 },
+        ],
+      },
+      // 03: Ardennes — Battle of the Bulge Panzer Thrust + Bastogne Pocket + Patton 3rd Army Relief
+      3: {
+        zoom: 2.85,
+        title: 'WACHT AM RHEIN • BULGE',
+        frontlines: [
+          { side: 'ally', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[5.8, 50.7], [5.4, 50.1], [5.9, 49.55]] },
+        ],
+        zones: [
+          { lon: 5.72, lat: 50.0, r: 16, side: 'ally', label: 'BASTOGNE', delay: 0.65 },
+        ],
+        arrows: [
+          { from: [6.85, 50.35], cp: [6.15, 50.3], to: [5.25, 50.25], side: 'axis', type: 'main', op: '6. PZ ARMY', delay: 0.35, dur: 1.15 },
+          { from: [6.75, 49.95], cp: [6.05, 49.98], to: [5.15, 49.95], side: 'axis', type: 'main', op: '5. PZ ARMY', delay: 0.65, dur: 1.15 },
+          { from: [5.75, 49.05], cp: [5.72, 49.5], to: [5.72, 49.9], side: 'ally', type: 'main', op: '3RD ARMY RELIEF', delay: 1.35, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 7.1, lat: 50.2, kind: 'arm', side: 'axis', echelon: 'XXXX', label: '5. & 6. PZ', delay: 0.35 },
+          { lon: 5.72, lat: 50.02, kind: 'abn', side: 'ally', echelon: 'XX', label: '101ST ABN', delay: 0.7 },
+          { lon: 5.75, lat: 48.92, kind: 'arm', side: 'ally', echelon: 'XXXX', label: '3RD ARMY', delay: 1.2 },
+        ],
+      },
+      // 04: Rhine Crossing — Operation Plunder & Remagen Bridgehead Breakout
+      4: {
+        zoom: 2.75,
+        title: 'OP. PLUNDER • RHINE',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[6.4, 51.7], [7.0, 50.9], [7.5, 50.1], [8.1, 49.3]] },
+        ],
+        zones: [
+          { lon: 7.24, lat: 50.58, r: 15, side: 'ally', label: 'REMAGEN', delay: 0.5 },
+        ],
+        arrows: [
+          { from: [5.9, 51.3], cp: [6.8, 51.55], to: [7.9, 51.65], side: 'ally', type: 'airborne', op: 'OP. VARSITY', delay: 0.45, dur: 1.05 },
+          { from: [6.4, 50.55], cp: [7.2, 50.58], to: [8.45, 50.85], side: 'ally', type: 'main', op: 'REMAGEN', delay: 0.75, dur: 1.15 },
+          { from: [6.8, 49.7], cp: [7.8, 49.9], to: [9.0, 50.25], side: 'ally', type: 'main', op: 'RUHR PINCER', delay: 1.15, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 6.1, lat: 50.5, kind: 'arm', side: 'ally', echelon: 'XX', label: '9TH ARMD', delay: 0.4 },
+          { lon: 8.2, lat: 51.1, kind: 'inf', side: 'axis', echelon: 'XXXX', label: 'HG B', delay: 0.85 },
+        ],
+      },
+      // 05: Berlin Final Assault — Converging Zhukov, Konev & Western Pincers
+      5: {
+        zoom: 2.65,
+        title: 'BERLIN STRATEGIC OFF.',
+        frontlines: [
+          { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.65, pts: [[14.3, 53.4], [14.6, 52.5], [14.7, 51.6]] },
+        ],
+        zones: [
+          { lon: 13.4, lat: 52.52, r: 22, side: 'axis', label: 'FESTUNG BERLIN', delay: 0.4 },
+        ],
+        arrows: [
+          { from: [15.4, 52.75], cp: [14.5, 52.85], to: [13.55, 52.6], side: 'axis', type: 'main', op: '1ST BEL. FRONT', delay: 0.45, dur: 1.15 },
+          { from: [15.2, 51.75], cp: [14.2, 52.0], to: [13.45, 52.42], side: 'axis', type: 'main', op: '1ST UKR. FRONT', delay: 0.75, dur: 1.15 },
+          { from: [10.6, 52.1], cp: [11.8, 52.35], to: [12.9, 52.48], side: 'ally', type: 'main', op: 'ELBE ADVANCE', delay: 1.1, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 15.8, lat: 52.85, kind: 'arm', side: 'axis', echelon: 'XXXX', label: 'ZHUKOV', delay: 0.4 },
+          { lon: 15.5, lat: 51.65, kind: 'arm', side: 'axis', echelon: 'XXXX', label: 'KONEV', delay: 0.7 },
+          { lon: 10.2, lat: 52.0, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '9TH ARMY', delay: 1.0 },
+        ],
+      },
+      // 06: El Alamein — Operation Supercharge Desert Armor Breakthrough
+      6: {
+        zoom: 2.55,
+        title: 'OP. SUPERCHARGE',
+        frontlines: [
+          { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[28.85, 31.1], [28.6, 30.5], [28.4, 29.9]] },
+        ],
+        zones: [
+          { lon: 28.95, lat: 30.85, r: 18, side: 'contested', label: 'EL ALAMEIN', delay: 0.45 },
+        ],
+        arrows: [
+          { from: [30.2, 31.05], cp: [29.4, 31.12], to: [27.9, 31.18], side: 'ally', type: 'main', op: '8TH ARMY NORTH', delay: 0.45, dur: 1.2 },
+          { from: [30.0, 30.25], cp: [29.2, 30.45], to: [28.1, 30.65], side: 'ally', type: 'main', op: 'X CORPS ARMOR', delay: 0.85, dur: 1.15 },
+          { from: [27.6, 31.0], cp: [28.2, 30.85], to: [28.7, 30.82], side: 'axis', type: 'main', op: 'AFRIKA KORPS', delay: 1.25, dur: 0.95 },
+        ],
+        counters: [
+          { lon: 30.5, lat: 30.85, kind: 'arm', side: 'ally', echelon: 'XXXX', label: '8TH ARMY', delay: 0.4 },
+          { lon: 27.3, lat: 31.1, kind: 'arm', side: 'axis', echelon: 'XXX', label: 'DAK', delay: 0.85 },
+        ],
+      },
+      // 07: Stalingrad — Operation Uranus Twin Pincer Encirclement
+      7: {
+        zoom: 2.45,
+        title: 'OP. URANUS • VOLGA',
+        frontlines: [
+          { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.65, pts: [[44.2, 49.4], [44.5, 48.7], [44.2, 48.0]] },
+        ],
+        zones: [
+          { lon: 44.3, lat: 48.72, r: 21, side: 'axis', label: '6. ARMEE KESSEL', delay: 0.5 },
+        ],
+        arrows: [
+          { from: [43.0, 49.8], cp: [42.6, 49.1], to: [43.55, 48.68], side: 'ally', type: 'main', op: 'SW FRONT PINCER', delay: 0.45, dur: 1.2 },
+          { from: [44.9, 47.6], cp: [43.8, 47.9], to: [43.6, 48.62], side: 'ally', type: 'main', op: 'STALINGRAD FRONT', delay: 0.85, dur: 1.2 },
+        ],
+        counters: [
+          { lon: 42.6, lat: 49.95, kind: 'arm', side: 'ally', echelon: 'XXXX', label: '5TH TANK', delay: 0.4 },
+          { lon: 44.5, lat: 48.72, kind: 'inf', side: 'axis', echelon: 'XXXX', label: '6. ARMEE', delay: 0.75 },
+        ],
+      },
+      // 08: Warsaw Uprising — Urban Resistance Pocket & Vistula Bridgehead
+      8: {
+        zoom: 2.75,
+        title: 'OP. TEMPEST • WARSAW',
+        frontlines: [
+          { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[21.1, 52.9], [21.05, 52.23], [21.3, 51.5]] },
+        ],
+        zones: [
+          { lon: 21.0, lat: 52.23, r: 19, side: 'ally', label: 'HOME ARMY (AK)', delay: 0.4 },
+        ],
+        arrows: [
+          { from: [22.6, 52.35], cp: [21.8, 52.3], to: [21.2, 52.25], side: 'ally', type: 'main', op: 'PRAGA BRIDGEHEAD', delay: 0.55, dur: 1.15 },
+          { from: [19.8, 52.5], cp: [20.3, 52.35], to: [20.82, 52.26], side: 'axis', type: 'main', op: 'AXIS COUNTER', delay: 0.95, dur: 1.05 },
+          { from: [19.9, 51.85], cp: [20.4, 52.05], to: [20.85, 52.18], side: 'axis', type: 'main', op: '', delay: 1.2, dur: 1.0 },
+        ],
+        counters: [
+          { lon: 21.0, lat: 52.55, kind: 'inf', side: 'ally', echelon: 'XXX', label: 'ARMIA KRAJOWA', delay: 0.45 },
+          { lon: 22.8, lat: 52.35, kind: 'arm', side: 'ally', echelon: 'XXXX', label: '1ST POLISH', delay: 0.8 },
+        ],
+      },
+      // 09: Market Garden — XXX Corps Highway Corridor + 3 Airborne Drop Zones
+      9: {
+        zoom: 2.9,
+        title: 'OP. MARKET GARDEN',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.65, pts: [[4.5, 51.45], [5.4, 51.35], [6.3, 51.4]] },
+        ],
+        zones: [
+          { lon: 5.48, lat: 51.44, r: 11, side: 'ally', label: 'EINDHOVEN', delay: 0.45 },
+          { lon: 5.85, lat: 51.84, r: 11, side: 'ally', label: 'NIJMEGEN', delay: 0.75 },
+          { lon: 5.9, lat: 52.02, r: 13, side: 'ally', label: 'ARNHEM', delay: 1.05 },
+        ],
+        arrows: [
+          { from: [4.2, 52.2], cp: [5.0, 52.15], to: [5.85, 52.02], side: 'ally', type: 'airborne', op: '1ST ABN DROP', delay: 0.4, dur: 1.1 },
+          { from: [5.35, 51.0], cp: [5.65, 51.48], to: [5.88, 51.94], side: 'ally', type: 'main', op: 'XXX CORPS HWY', delay: 0.85, dur: 1.25 },
+          { from: [6.7, 52.1], cp: [6.35, 52.05], to: [6.02, 52.0], side: 'axis', type: 'main', op: 'II SS-PZ', delay: 1.4, dur: 0.95 },
+        ],
+        counters: [
+          { lon: 5.3, lat: 50.85, kind: 'arm', side: 'ally', echelon: 'XXX', label: 'XXX CORPS', delay: 0.5 },
+          { lon: 5.4, lat: 52.3, kind: 'abn', side: 'ally', echelon: 'XX', label: '1ST ABN', delay: 0.8 },
+          { lon: 6.85, lat: 52.15, kind: 'arm', side: 'axis', echelon: 'XXX', label: 'II SS-PZ', delay: 1.15 },
+        ],
+      },
+      // 10: Quarantine Line — Bio-Hazard Containment Perimeter & Relief Corridor
+      10: {
+        zoom: 2.7,
+        title: 'SECTOR 10 • QUARANTINE',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[15.5, 48.8], [16.4, 48.2], [17.2, 47.6]] },
+        ],
+        zones: [
+          { lon: 16.4, lat: 48.2, r: 24, side: 'axis', label: 'CONTAINMENT ZONE', delay: 0.35 },
+          { lon: 16.4, lat: 48.2, r: 13, side: 'contested', label: 'BIO-HAZARD', delay: 0.75 },
+        ],
+        arrows: [
+          { from: [14.8, 48.35], cp: [15.5, 48.3], to: [16.15, 48.22], side: 'ally', type: 'main', op: 'MED RELIEF', delay: 0.55, dur: 1.15 },
+          { from: [17.9, 48.05], cp: [17.2, 48.12], to: [16.65, 48.18], side: 'axis', type: 'main', op: 'BREACH', delay: 1.0, dur: 1.05 },
+        ],
+        counters: [
+          { lon: 14.6, lat: 48.55, kind: 'inf', side: 'ally', echelon: 'XX', label: 'MED CORPS', delay: 0.45 },
+          { lon: 18.0, lat: 48.3, kind: 'inf', side: 'axis', echelon: 'XX', label: 'QUARANTINE', delay: 0.85 },
+        ],
+      },
+      // 11: Iwo Jima — Pacific Amphibious Assault Converging on Mt. Suribachi
+      11: {
+        zoom: 2.6,
+        title: 'OP. DETACHMENT • PACIFIC',
+        frontlines: [
+          { side: 'axis', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[45.8, 34.1], [46.5, 33.5], [47.2, 33.0]] },
+        ],
+        zones: [
+          { lon: 46.5, lat: 33.5, r: 18, side: 'axis', label: 'MT. SURIBACHI', delay: 0.45 },
+        ],
+        arrows: [
+          { from: [45.0, 32.5], cp: [45.6, 33.0], to: [46.3, 33.42], side: 'ally', type: 'amphib', op: '4TH MARINES', delay: 0.45, dur: 1.15 },
+          { from: [46.4, 32.2], cp: [46.5, 32.8], to: [46.52, 33.35], side: 'ally', type: 'amphib', op: '5TH MARINES', delay: 0.85, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 45.2, lat: 32.3, kind: 'inf', side: 'ally', echelon: 'XXX', label: 'V AMPHIB', delay: 0.45 },
+          { lon: 46.8, lat: 33.85, kind: 'inf', side: 'axis', echelon: 'XX', label: '109TH DIV', delay: 0.85 },
+        ],
+      },
+      // 12: Battle of Britain Night Blitz — Luftwaffe Bomber Vectors vs RAF Fighter Command
+      12: {
+        zoom: 2.8,
+        title: 'BATTLE OF BRITAIN • BLITZ',
+        frontlines: [
+          { side: 'ally', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[-1.6, 50.85], [-0.1, 50.95], [1.3, 51.15]] },
+        ],
+        zones: [
+          { lon: -0.12, lat: 51.5, r: 22, side: 'ally', label: '11 GROUP RAF', delay: 0.35 },
+          { lon: -0.12, lat: 51.5, r: 11, side: 'contested', label: 'LONDON RADAR', delay: 0.7 },
+        ],
+        arrows: [
+          { from: [1.8, 50.4], cp: [0.9, 50.95], to: [0.05, 51.44], side: 'axis', type: 'airborne', op: 'LUFTFLOTTE 2', delay: 0.45, dur: 1.15 },
+          { from: [0.1, 49.8], cp: [-0.2, 50.6], to: [-0.18, 51.38], side: 'axis', type: 'airborne', op: 'NIGHT BLITZ', delay: 0.85, dur: 1.15 },
+          { from: [-1.1, 51.75], cp: [-0.6, 51.6], to: [-0.1, 51.45], side: 'ally', type: 'airborne', op: 'RAF INTERCEPT', delay: 1.25, dur: 0.95 },
+        ],
+        counters: [
+          { lon: -1.3, lat: 51.85, kind: 'abn', side: 'ally', echelon: 'XXX', label: 'RAF FIGHTER', delay: 0.45 },
+          { lon: 2.1, lat: 50.3, kind: 'abn', side: 'axis', echelon: 'XXXX', label: 'LUFTFLOTTE', delay: 0.8 },
+        ],
+      },
+      // 13: Kursk — Operation Citadel Twin German Pincers Blunted by Soviet Counteroffensive
+      13: {
+        zoom: 2.55,
+        title: 'OP. CITADEL • KURSK',
+        frontlines: [
+          { side: 'ally', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[35.5, 52.6], [35.1, 51.75], [35.7, 50.85]] },
+        ],
+        zones: [
+          { lon: 36.18, lat: 51.73, r: 22, side: 'ally', label: 'KURSK SALIENT', delay: 0.4 },
+        ],
+        arrows: [
+          { from: [35.4, 52.85], cp: [35.9, 52.45], to: [36.12, 51.95], side: 'axis', type: 'main', op: '9. ARMEE', delay: 0.45, dur: 1.1 },
+          { from: [36.2, 50.55], cp: [36.5, 51.05], to: [36.32, 51.55], side: 'axis', type: 'main', op: '4. PZ ARMEE', delay: 0.75, dur: 1.1 },
+          { from: [37.9, 51.75], cp: [37.1, 51.75], to: [36.35, 51.73], side: 'ally', type: 'main', op: 'STEPPE FRONT', delay: 1.3, dur: 1.1 },
+        ],
+        counters: [
+          { lon: 35.1, lat: 52.95, kind: 'arm', side: 'axis', echelon: 'XXXX', label: 'HG MITTE', delay: 0.4 },
+          { lon: 36.1, lat: 50.35, kind: 'arm', side: 'axis', echelon: 'XXXX', label: '4. PZ', delay: 0.7 },
+          { lon: 38.2, lat: 51.75, kind: 'arm', side: 'ally', echelon: 'XXXX', label: '5TH GUARDS', delay: 1.15 },
+        ],
+      },
+      // 14: Monte Cassino — Operation Diadem Breaking the Gustav Line
+      14: {
+        zoom: 2.85,
+        title: 'OP. DIADEM • CASSINO',
+        frontlines: [
+          { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[13.1, 41.2], [13.82, 41.5], [14.6, 42.0]] },
+        ],
+        zones: [
+          { lon: 13.82, lat: 41.49, r: 14, side: 'axis', label: 'ABBEY HEIGHTS', delay: 0.45 },
+        ],
+        arrows: [
+          { from: [14.3, 40.85], cp: [14.1, 41.2], to: [13.88, 41.44], side: 'ally', type: 'main', op: 'II POLISH CORPS', delay: 0.45, dur: 1.15 },
+          { from: [13.4, 40.95], cp: [13.3, 41.35], to: [13.15, 41.78], side: 'ally', type: 'main', op: 'ANZI0 LINKUP', delay: 0.9, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 14.4, lat: 40.75, kind: 'inf', side: 'ally', echelon: 'XXX', label: 'II POLISH', delay: 0.45 },
+          { lon: 13.9, lat: 41.8, kind: 'abn', side: 'axis', echelon: 'XX', label: '1. FJ-DIV', delay: 0.8 },
+        ],
+      },
+      // 15: Dunkirk — Operation Dynamo Perimeter Defense & Cross-Channel Evacuation
+      15: {
+        zoom: 2.9,
+        title: 'OP. DYNAMO • DUNKIRK',
+        frontlines: [
+          { side: 'ally', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[1.95, 50.95], [2.4, 50.85], [2.85, 51.05]] },
+        ],
+        zones: [
+          { lon: 2.38, lat: 51.04, r: 16, side: 'ally', label: 'DUNKIRK PERIMETER', delay: 0.4 },
+        ],
+        arrows: [
+          { from: [1.6, 50.55], cp: [2.0, 50.75], to: [2.25, 50.94], side: 'axis', type: 'main', op: 'PANZER PINCER', delay: 0.45, dur: 1.1 },
+          { from: [3.2, 50.75], cp: [2.85, 50.88], to: [2.52, 50.98], side: 'axis', type: 'main', op: '', delay: 0.75, dur: 1.05 },
+          { from: [2.35, 51.08], cp: [1.85, 51.28], to: [1.35, 51.2], side: 'ally', type: 'amphib', op: 'OP. DYNAMO', delay: 1.15, dur: 1.15 },
+        ],
+        counters: [
+          { lon: 2.38, lat: 50.96, kind: 'inf', side: 'ally', echelon: 'XXXX', label: 'BEF', delay: 0.4 },
+          { lon: 1.4, lat: 50.45, kind: 'arm', side: 'axis', echelon: 'XXX', label: 'XIX PZ', delay: 0.75 },
+        ],
+      },
+    };
+
+    // Active Per-Battle Tactical Replay State
+    this.activeReplay = { levelId: 1, elapsed: 0, active: false };
+
     // Subtle floating war-room dust motes
     this.dust = Array.from({ length: 24 }, () => ({
       x: Math.random(),
@@ -232,15 +548,29 @@ class MenuBackdrop {
       this.targetLon = node.lon;
       this.targetLat = node.lat;
       if (zoomIn) {
-        this.targetZoom = 2.25;
+        const plan = this.campaignPlans[this.focusedCampaignId];
+        this.targetZoom = (plan && plan.zoom) || 2.5;
+        this.activeReplay = { levelId: this.focusedCampaignId, elapsed: 0, active: true };
       }
     }
+  }
+
+  replayCurrentBattle() {
+    const plan = this.campaignPlans[this.focusedCampaignId];
+    const node = this.nodes.find((n) => n.id === this.focusedCampaignId);
+    if (node) {
+      this.targetLon = node.lon;
+      this.targetLat = node.lat;
+    }
+    this.targetZoom = (plan && plan.zoom) || 2.5;
+    this.activeReplay = { levelId: this.focusedCampaignId, elapsed: 0, active: true };
   }
 
   resetZoom() {
     this.targetLon = 14.0;
     this.targetLat = 47.0;
     this.targetZoom = 1.0;
+    this.activeReplay.active = false;
   }
 
   isZoomedIn() {
@@ -272,7 +602,10 @@ class MenuBackdrop {
       const dt = Math.min(0.05, (now - this.lastTs) / 1000);
       this.lastTs = now;
       this.time += dt;
-      this.render();
+      if (this.activeReplay && this.activeReplay.active) {
+        this.activeReplay.elapsed += dt;
+      }
+      this.render(dt);
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
@@ -459,7 +792,7 @@ class MenuBackdrop {
     ctx.restore();
   }
 
-  render() {
+  render(dt = 0.016) {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
@@ -470,8 +803,7 @@ class MenuBackdrop {
     }
 
     // Smooth camera pan & zoom interpolation
-    const dt = 0.016;
-    const ease = 1 - Math.exp(-5.2 * dt);
+    const ease = 1 - Math.exp(-5.0 * dt);
     if (!this._camInited) {
       this.camLon = this.targetLon;
       this.camLat = this.targetLat;
@@ -505,16 +837,28 @@ class MenuBackdrop {
     // 1. Blit pre-rendered 2x sharp European theater chart
     ctx.drawImage(this._cacheCanvas, 0, 0, w, h);
 
-    // 2. Fortified Defensive Frontlines (FEBA with trench teeth)
-    this.drawFortifiedFrontlines(ctx, w, h);
+    // Fade theater-wide overview markings when playing a focused battle tactical replay
+    const replayActive = !!(this.activeReplay && this.activeReplay.active && this.campaignPlans[this.activeReplay.levelId]);
+    const overviewAlpha = replayActive ? Math.max(0.14, 1 - blend * 0.86) : 1.0;
 
-    // 3. Authentic WWII General Staff Tapered Ribbon & Airborne Offensive Arrows + Op Stamps
-    this.drawOffensiveArrows(ctx, w, h, t);
+    if (overviewAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = overviewAlpha;
+      // 2. Theater-wide Fortified Defensive Frontlines
+      this.drawFortifiedFrontlines(ctx, w, h);
+      // 3. Theater-wide Offensive Arrows
+      this.drawOffensiveArrows(ctx, w, h, t);
+      // 4. Theater-wide NATO Counters
+      this.drawNatoCounters(ctx, w, h);
+      ctx.restore();
+    }
 
-    // 4. Vintage WWII NATO Tactical Unit Counters
-    this.drawNatoCounters(ctx, w, h);
+    // 5. Choreographed Animated Per-Battle Staff Map Tactical Replay!
+    if (replayActive) {
+      this.drawBattleReplay(ctx, w, h, t);
+    }
 
-    // 5. Pulsing Strategic Stronghold Nodes & Focused Target Reticle
+    // 6. Pulsing Strategic Stronghold Nodes & Focused Target Reticle
     this.drawStrategicNodes(ctx, w, h, t);
 
     ctx.restore();
@@ -789,6 +1133,371 @@ class MenuBackdrop {
 
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  /**
+   * Choreographed Animated Per-Battle WWII General Staff Tactical Briefing Replay:
+   * - Frontlines progressively trace with defensive teeth
+   * - Tactical Zones (Drop Zones / Pockets / Radar) expand with rotating dashed perimeters
+   * - Main Ribbon & Airborne/Amphibious Arrows draw themselves progressively along Bezier paths
+   * - NATO Unit Counters stamp sequentially onto the map with tactile scale-in punch
+   */
+  drawBattleReplay(ctx, w, h, t) {
+    const plan = this.campaignPlans[this.activeReplay.levelId];
+    if (!plan) return;
+    const elapsed = this.activeReplay.elapsed || 0;
+    const inv = 1 / Math.max(1, Math.pow(this.camZoom, 0.76));
+    const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+
+    const quadPt = (fx, fy, cx, cy, tx, ty, u) => {
+      const m = 1 - u;
+      return [m * m * fx + 2 * m * u * cx + u * u * tx, m * m * fy + 2 * m * u * cy + u * u * ty];
+    };
+    const quadTan = (fx, fy, cx, cy, tx, ty, u) => {
+      const m = 1 - u;
+      const dx = 2 * m * (cx - fx) + 2 * u * (tx - cx);
+      const dy = 2 * m * (cy - fy) + 2 * u * (ty - cy);
+      const len = Math.hypot(dx, dy) || 1;
+      return [dx / len, dy / len];
+    };
+
+    ctx.save();
+
+    // 1. Progressive FEBA Fortified Frontlines
+    for (const fl of plan.frontlines || []) {
+      const p = easeOut((elapsed - (fl.delay || 0)) / (fl.dur || 0.7));
+      if (p <= 0.01) continue;
+      const pts = fl.pts.map(([lon, lat]) => this.project(lon, lat, w, h));
+      if (pts.length < 2) continue;
+
+      // Compute cumulative segment lengths to trace partial polyline up to p
+      const segLens = [];
+      let totalLen = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        segLens.push(l);
+        totalLen += l;
+      }
+      const targetLen = totalLen * p;
+      const isAlly = fl.side === 'ally';
+      const lineCol = isAlly ? 'rgba(96, 175, 248, 0.85)' : 'rgba(225, 92, 78, 0.85)';
+      const smudgeCol = isAlly ? 'rgba(72, 148, 224, 0.22)' : 'rgba(205, 68, 56, 0.22)';
+
+      const drawnPts = [pts[0]];
+      let acc = 0;
+      for (let i = 0; i < segLens.length; i++) {
+        if (acc + segLens[i] <= targetLen) {
+          drawnPts.push(pts[i + 1]);
+          acc += segLens[i];
+        } else {
+          const rem = Math.max(0, targetLen - acc) / (segLens[i] || 1);
+          drawnPts.push([
+            pts[i][0] + (pts[i + 1][0] - pts[i][0]) * rem,
+            pts[i][1] + (pts[i + 1][1] - pts[i][1]) * rem,
+          ]);
+          break;
+        }
+      }
+
+      // Grease-pencil smudge + crisp line
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = smudgeCol;
+      ctx.lineWidth = 6.5 * inv;
+      ctx.beginPath();
+      drawnPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 1.6 * inv;
+      ctx.beginPath();
+      drawnPts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+
+      // Defensive teeth along drawn length
+      const stepPx = 10 * inv;
+      const toothLen = 4.2 * inv;
+      ctx.fillStyle = lineCol;
+      for (let i = 0; i < drawnPts.length - 1; i++) {
+        const [x0, y0] = drawnPts[i];
+        const [x1, y1] = drawnPts[i + 1];
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 1) continue;
+        const ux = dx / segLen;
+        const uy = dy / segLen;
+        const nx = -uy * (fl.teethDir || 1);
+        const ny = ux * (fl.teethDir || 1);
+        for (let d = stepPx * 0.45; d < segLen - stepPx * 0.2; d += stepPx) {
+          const mx = x0 + ux * d;
+          const my = y0 + uy * d;
+          ctx.beginPath();
+          ctx.moveTo(mx - ux * 2.2 * inv, my - uy * 2.2 * inv);
+          ctx.lineTo(mx + nx * toothLen, my + ny * toothLen);
+          ctx.lineTo(mx + ux * 2.2 * inv, my + uy * 2.2 * inv);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // 2. Pulsing Operational Zones (Drop Zones / Pockets / Containment / Radar)
+    for (const z of plan.zones || []) {
+      const p = easeOut((elapsed - (z.delay || 0)) / 0.55);
+      if (p <= 0.01) continue;
+      const [zx, zy] = this.project(z.lon, z.lat, w, h);
+      const r = z.r * inv * p;
+      const col =
+        z.side === 'ally' ? 'rgba(96, 175, 248,' : z.side === 'axis' ? 'rgba(232, 96, 86,' : 'rgba(250, 204, 21,';
+
+      // Translucent zone fill
+      ctx.fillStyle = `${col} ${(0.12 * p).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(zx, zy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Slowly rotating dashed perimeter ring
+      ctx.save();
+      ctx.translate(zx, zy);
+      ctx.rotate(t * 0.35 * (z.side === 'axis' ? -1 : 1));
+      ctx.strokeStyle = `${col} ${(0.78 * p).toFixed(2)})`;
+      ctx.lineWidth = 1.3 * inv;
+      ctx.setLineDash([4.5 * inv, 3.5 * inv]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Expanding tactical sonar pulse
+      const wave = (t * 0.65) % 1;
+      ctx.strokeStyle = `${col} ${((1 - wave) * 0.45 * p).toFixed(2)})`;
+      ctx.lineWidth = 1.0 * inv;
+      ctx.beginPath();
+      ctx.arc(zx, zy, r * (0.85 + wave * 0.55), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Zone stencil label
+      if (z.label) {
+        ctx.fillStyle = `${col} ${(0.92 * p).toFixed(2)})`;
+        ctx.font = `800 ${(7.4 * inv).toFixed(1)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(z.label, zx, zy - r - 4 * inv);
+      }
+    }
+
+    // 3. Self-Drawing Progressive Offensive Arrows (Main Tapered Ribbon & Airborne/Amphibious)
+    for (let i = 0; i < (plan.arrows || []).length; i++) {
+      const a = plan.arrows[i];
+      const drawP = easeOut((elapsed - (a.delay || 0)) / (a.dur || 1.1));
+      if (drawP <= 0.02) continue;
+
+      const [fx, fy] = this.project(a.from[0], a.from[1], w, h);
+      const [cx, cy] = this.project(a.cp[0], a.cp[1], w, h);
+      const [tx, ty] = this.project(a.to[0], a.to[1], w, h);
+
+      const isAlly = a.side === 'ally';
+      const inkStroke = isAlly ? 'rgba(110, 185, 255, 0.92)' : 'rgba(242, 102, 92, 0.92)';
+      const inkFill = isAlly ? 'rgba(76, 152, 230, 0.24)' : 'rgba(218, 76, 68, 0.22)';
+      const inkSmudge = isAlly ? 'rgba(76, 152, 230, 0.16)' : 'rgba(218, 76, 68, 0.16)';
+      const inkPulse = isAlly ? 'rgba(190, 228, 255, 0.85)' : 'rgba(255, 185, 175, 0.82)';
+
+      if (a.type === 'main') {
+        const tipU = drawP;
+        const headSpan = 0.16;
+        const neckU = Math.max(0.02, tipU - headSpan * Math.min(1, drawP * 1.4));
+        const steps = Math.max(4, Math.round(20 * drawP));
+        const leftPts = [];
+        const rightPts = [];
+
+        for (let s = 0; s <= steps; s++) {
+          const u = (s / steps) * neckU;
+          const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, u);
+          const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, u);
+          const nx = -uy;
+          const ny = ux;
+          const halfW = (7.4 - 3.3 * u) * inv;
+          leftPts.push([px + nx * halfW, py + ny * halfW]);
+          rightPts.push([px - nx * halfW, py - ny * halfW]);
+        }
+
+        const [nx0, ny0] = quadPt(fx, fy, cx, cy, tx, ty, neckU);
+        const [tipX, tipY] = quadPt(fx, fy, cx, cy, tx, ty, tipU);
+        const [uxTip, uyTip] = quadTan(fx, fy, cx, cy, tx, ty, Math.max(0.01, tipU - 0.03));
+        const pnx = -uyTip;
+        const pny = uxTip;
+        const wingW = 9.4 * inv * Math.min(1, drawP * 1.8);
+        const leftWing = [nx0 + pnx * wingW, ny0 + pny * wingW];
+        const rightWing = [nx0 - pnx * wingW, ny0 - pny * wingW];
+
+        const traceRibbon = () => {
+          ctx.beginPath();
+          ctx.moveTo(leftPts[0][0], leftPts[0][1]);
+          for (let s = 1; s < leftPts.length; s++) ctx.lineTo(leftPts[s][0], leftPts[s][1]);
+          ctx.lineTo(leftWing[0], leftWing[1]);
+          ctx.lineTo(tipX, tipY);
+          ctx.lineTo(rightWing[0], rightWing[1]);
+          for (let s = rightPts.length - 1; s >= 0; s--) ctx.lineTo(rightPts[s][0], rightPts[s][1]);
+          ctx.closePath();
+        };
+
+        traceRibbon();
+        ctx.strokeStyle = inkSmudge;
+        ctx.lineWidth = 5.2 * inv;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        traceRibbon();
+        ctx.fillStyle = inkFill;
+        ctx.fill();
+        ctx.strokeStyle = inkStroke;
+        ctx.lineWidth = 1.45 * inv;
+        ctx.stroke();
+
+        // Flowing internal chevrons once mostly drawn
+        if (drawP > 0.45) {
+          for (let c = 0; c < 2; c++) {
+            const pulseU = ((t * 0.28 + i * 0.27 + c * 0.5) % 1) * (neckU - 0.05) + 0.03;
+            const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, pulseU);
+            const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, pulseU);
+            const cnx = -uy;
+            const cny = ux;
+            const cw = 3.5 * inv;
+            ctx.strokeStyle = inkPulse;
+            ctx.lineWidth = 1.4 * inv;
+            ctx.beginPath();
+            ctx.moveTo(px - ux * cw + cnx * cw, py - uy * cw + cny * cw);
+            ctx.lineTo(px + ux * cw * 0.85, py + uy * cw * 0.85);
+            ctx.lineTo(px - ux * cw - cnx * cw, py - uy * cw - cny * cw);
+            ctx.stroke();
+          }
+        }
+      } else {
+        // Progressive Airborne / Amphibious short-dash curve + double-feathered V-tip
+        const steps = Math.max(4, Math.round(22 * drawP));
+        ctx.strokeStyle = inkSmudge;
+        ctx.lineWidth = 5.5 * inv;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, (s / steps) * drawP);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.setLineDash([5.5 * inv, 4.2 * inv]);
+        ctx.lineDashOffset = -t * 16 * inv;
+        ctx.strokeStyle = inkStroke;
+        ctx.lineWidth = 1.9 * inv;
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const [px, py] = quadPt(fx, fy, cx, cy, tx, ty, (s / steps) * drawP);
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const [tipX, tipY] = quadPt(fx, fy, cx, cy, tx, ty, drawP);
+        const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, drawP);
+        const ang = Math.atan2(uy, ux);
+        for (let k = 0; k < 2; k++) {
+          const back = k * 5.2 * inv;
+          const bx = tipX - Math.cos(ang) * back;
+          const by = tipY - Math.sin(ang) * back;
+          const len = (8.6 - k * 1.4) * inv;
+          ctx.beginPath();
+          ctx.moveTo(bx - Math.cos(ang - 0.52) * len, by - Math.sin(ang - 0.52) * len);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx - Math.cos(ang + 0.52) * len, by - Math.sin(ang + 0.52) * len);
+          ctx.stroke();
+        }
+      }
+
+      // Operation Stencil Label fades in cleanly past 45% draw
+      if (a.op && drawP > 0.45) {
+        const lblAlpha = Math.min(1, (drawP - 0.45) / 0.35);
+        const [mx, my] = quadPt(fx, fy, cx, cy, tx, ty, 0.5);
+        const [ux, uy] = quadTan(fx, fy, cx, cy, tx, ty, 0.5);
+        let rot = Math.atan2(uy, ux);
+        if (rot > Math.PI / 2 || rot < -Math.PI / 2) rot += Math.PI;
+        ctx.save();
+        ctx.globalAlpha = lblAlpha * 0.88;
+        ctx.translate(mx, my);
+        ctx.rotate(rot);
+        ctx.font = `800 ${(8.2 * inv).toFixed(1)}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isAlly ? '#cde7ff' : '#ffd2cc';
+        ctx.fillText(a.op, 0, -10.5 * inv);
+        ctx.restore();
+      }
+    }
+
+    // 4. Sequentially Stamping NATO Unit Counters (with crisp 1.38x -> 1.0x rubber-stamp punch)
+    const bw = 20 * inv;
+    const bh = 12.8 * inv;
+    for (const c of plan.counters || []) {
+      const raw = (elapsed - (c.delay || 0)) / 0.32;
+      if (raw <= 0) continue;
+      const p = easeOut(raw);
+      const stampScale = 1 + (1 - p) * 0.38;
+      const [x, y] = this.project(c.lon, c.lat, w, h);
+      const isAlly = c.side === 'ally';
+      const stroke = isAlly ? 'rgba(126, 192, 255, 0.95)' : 'rgba(242, 110, 98, 0.95)';
+
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.translate(x, y);
+      ctx.scale(stampScale, stampScale);
+
+      // Brief golden stamp impact ring
+      if (raw < 1.2) {
+        const ringAlpha = Math.max(0, 1 - raw / 1.2) * 0.7;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${ringAlpha.toFixed(2)})`;
+        ctx.lineWidth = 1.2 * inv;
+        ctx.beginPath();
+        ctx.arc(0, 0, (12 + raw * 10) * inv, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = stroke;
+      ctx.font = `800 ${(6.6 * inv).toFixed(1)}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(c.echelon, 0, -bh * 0.5 - 2.4 * inv);
+
+      ctx.fillStyle = 'rgba(14, 14, 12, 0.88)';
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.25 * inv;
+      ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+
+      ctx.beginPath();
+      if (c.kind === 'inf') {
+        ctx.moveTo(-bw / 2, -bh / 2);
+        ctx.lineTo(bw / 2, bh / 2);
+        ctx.moveTo(bw / 2, -bh / 2);
+        ctx.lineTo(-bw / 2, bh / 2);
+      } else if (c.kind === 'arm') {
+        ctx.ellipse(0, 0, bw * 0.3, bh * 0.28, 0, 0, Math.PI * 2);
+      } else if (c.kind === 'abn') {
+        ctx.moveTo(-bw / 2, -bh / 2);
+        ctx.lineTo(bw / 2, bh / 2);
+        ctx.moveTo(bw / 2, -bh / 2);
+        ctx.lineTo(-bw / 2, bh / 2);
+        ctx.moveTo(-bw * 0.28, bh * 0.22);
+        ctx.quadraticCurveTo(-bw * 0.14, 0, 0, bh * 0.22);
+        ctx.quadraticCurveTo(bw * 0.14, 0, bw * 0.28, bh * 0.22);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#f5eed8';
+      ctx.font = `800 ${(7.2 * inv).toFixed(1)}px monospace`;
+      ctx.fillText(c.label, 0, bh * 0.5 + 9 * inv);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 

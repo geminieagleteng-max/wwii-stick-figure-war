@@ -300,6 +300,7 @@ class GameUI {
       warCenterSector: document.getElementById('war-center-sector'),
       warCommanderRank: document.getElementById('war-commander-rank'),
       btnWarResetZoom: document.getElementById('btn-war-reset-zoom'),
+      btnWarReplayBrief: document.getElementById('btn-war-replay-brief'),
     };
 
     this.unitBtnRefs = {};
@@ -1197,6 +1198,15 @@ class GameUI {
           this.menuBg.resetZoom();
         }
         this.el.btnWarResetZoom.classList.add('hidden');
+        if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.add('hidden');
+      });
+    }
+    if (this.el.btnWarReplayBrief) {
+      this.el.btnWarReplayBrief.addEventListener('click', () => {
+        this.engine.sound.playClick();
+        if (this.menuBg && typeof this.menuBg.replayCurrentBattle === 'function') {
+          this.menuBg.replayCurrentBattle();
+        }
       });
     }
     document.querySelectorAll('[data-nav]').forEach((btn) => {
@@ -6010,6 +6020,7 @@ class GameUI {
         if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
           this.menuBg.setFocusedCampaign(lvl.id, true);
           if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+          if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.remove('hidden');
         }
         if (!unlocked) {
           this.showToast(`偵察中：第 ${lvl.id} 戰役尚未解鎖，請先完成前置戰役！`);
@@ -6098,6 +6109,7 @@ class GameUI {
         if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
           this.menuBg.setFocusedCampaign(lvl.id, true);
           if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+          if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.remove('hidden');
         }
         if (!unlocked) {
           this.showToast(`偵察中：第 ${lvl.id} 戰役尚未解鎖`);

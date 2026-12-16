@@ -301,7 +301,15 @@ class GameUI {
       warCommanderRank: document.getElementById('war-commander-rank'),
       btnWarResetZoom: document.getElementById('btn-war-reset-zoom'),
       btnWarReplayBrief: document.getElementById('btn-war-replay-brief'),
+      btnTheaterEurope: document.getElementById('btn-theater-europe'),
+      btnTheaterChina: document.getElementById('btn-theater-china'),
+      warPanelTitleText: document.getElementById('war-panel-title-text'),
+      warTlStart: document.getElementById('war-tl-start'),
+      warTlLabel: document.getElementById('war-tl-label'),
+      warTlEnd: document.getElementById('war-tl-end'),
     };
+    this.activeWarTheater = 'europe';
+    this.selectedChinaBattleId = 101;
 
     this.unitBtnRefs = {};
     this.supportBtnRefs = {};
@@ -489,7 +497,14 @@ class GameUI {
     });
 
     // Graphical HQ View Navigation
-    document.getElementById('btn-go-map').addEventListener('click', () => this.showHQView('map'));
+    document.getElementById('btn-go-map').addEventListener('click', () => {
+      if (this.activeWarTheater === 'china') {
+        this.engine.sound.playClick();
+        this.showToast('中國戰區實戰關卡籌備中！可點選左側 5 大會戰預覽動態參謀作戰圖');
+        return;
+      }
+      this.showHQView('map');
+    });
     const recBtn = document.getElementById('btn-go-recruit');
     if (recBtn) recBtn.addEventListener('click', () => this.showHQView('recruit'));
     const rec1 = document.getElementById('btn-recruit-1');
@@ -1209,6 +1224,19 @@ class GameUI {
         }
       });
     }
+    const switchTheater = (theater) => {
+      if (this.activeWarTheater === theater) return;
+      this.engine.sound.playClick();
+      this.activeWarTheater = theater;
+      if (this.menuBg && typeof this.menuBg.setTheater === 'function') {
+        this.menuBg.setTheater(theater);
+      }
+      if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.add('hidden');
+      if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.add('hidden');
+      this.renderWarRoomHub();
+    };
+    if (this.el.btnTheaterEurope) this.el.btnTheaterEurope.addEventListener('click', () => switchTheater('europe'));
+    if (this.el.btnTheaterChina) this.el.btnTheaterChina.addEventListener('click', () => switchTheater('china'));
     document.querySelectorAll('[data-nav]').forEach((btn) => {
       btn.addEventListener('click', () => this.showHQView(btn.dataset.nav));
     });
@@ -5930,6 +5958,163 @@ class GameUI {
 
   renderWarRoomHub() {
     if (!this.el.warChapterList || !this.el.warTimelineTrack) return;
+    const isChina = this.activeWarTheater === 'china';
+    if (this.el.btnTheaterEurope) {
+      this.el.btnTheaterEurope.classList.toggle('active', !isChina);
+      this.el.btnTheaterEurope.setAttribute('aria-selected', String(!isChina));
+    }
+    if (this.el.btnTheaterChina) {
+      this.el.btnTheaterChina.classList.toggle('active', isChina);
+      this.el.btnTheaterChina.setAttribute('aria-selected', String(isChina));
+    }
+    const deployBtn = document.getElementById('btn-go-map');
+
+    if (isChina) {
+      const chinaBattles = [
+        {
+          id: 101, num: '中01', code: 'SHANGHAI 1937', date: '1937.08.13', year: '1937',
+          name: '淞滬會戰・四行倉庫', loc: '上海・蘇州河畔', theme: 'ruins',
+          terrain: '蘇州河岸倉庫與租界巷戰', units: '德械第88師 / 重機槍 / 突擊兵 / 日軍海軍陸戰隊',
+          desc: '日軍自吳淞口與杭州灣兩翼登陸夾擊上海！率領國軍德械精銳死守蘇州河北岸四行倉庫防線，掩護主力西撤。',
+        },
+        {
+          id: 102, num: '中02', code: 'TAIERZHUANG', date: '1938.03.24', year: '1938',
+          name: '台兒莊大捷', loc: '山東・運河古城', theme: 'warsaw',
+          terrain: '運河橋頭堡與古城巷戰', units: '大刀突擊隊 / 步兵 / 迫擊砲 / 日軍磯谷・板垣師團',
+          desc: '日軍精銳兩大甲種師團沿津浦線南下！以古城死守吸住敵鋒，配合外線湯恩伯軍團大迂迴反包圍殲滅敵軍。',
+        },
+        {
+          id: 103, num: '中03', code: '3RD CHANGSHA', date: '1941.12.24', year: '1941',
+          name: '第三次長沙會戰', loc: '湖南・湘江嶽麓山', theme: 'rhine',
+          terrain: '嶽麓山重砲陣地與天爐口袋', units: '步兵 / 重機槍 / 迫擊砲 / 日軍第11軍主力',
+          desc: '薛岳「天爐戰法」經典一役！逐次抵抗誘敵深入長沙城下，啟動嶽麓山重砲齊射並從東西兩翼合圍反殲。',
+        },
+        {
+          id: 104, num: '中04', code: 'SONGSHAN', date: '1944.06.04', year: '1944',
+          name: '滇緬遠征・松山戰役', loc: '雲南・怒江高黎貢山', theme: 'abbey',
+          terrain: '高山霧障與坑道碉堡群', units: '火焰噴射兵 / 工兵 / 美援遠征軍 / 日軍第56師團',
+          desc: '中國遠征軍強渡怒江、翻越高黎貢山打通滇緬公路！善用噴火兵與工兵清剿松山堅固地下坑道要塞。',
+        },
+        {
+          id: 105, num: '中05', code: 'XUEFENGSHAN', date: '1945.04.09', year: '1945',
+          name: '雪峰山大捷・湘西決戰', loc: '湖南・芷江機場', theme: 'berlin',
+          terrain: '雪峰山脈峽谷與飛虎隊制空', units: '美械主力師 / 飛虎隊空援 / 日軍第20軍',
+          desc: '抗戰最後一場主力會戰！日軍三路進犯芷江空軍基地，依託雪峰山天險口袋反殲，召喚飛虎隊俯衝轟炸徹底擊潰敵鋒。',
+        },
+      ];
+      const selC = chinaBattles.find((b) => b.id === this.selectedChinaBattleId) || chinaBattles[0];
+      if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+        this.menuBg.setFocusedCampaign(selC.id);
+      }
+      if (this.el.warPanelTitleText) {
+        this.el.warPanelTitleText.innerHTML = `${window.WWIIStick.icon('map', 14)} 中國戰區（5 大會戰）`;
+      }
+      if (this.el.warChaptersProgress) this.el.warChaptersProgress.textContent = '1937–1945';
+      if (this.el.warTlStart) this.el.warTlStart.textContent = '1937';
+      if (this.el.warTlLabel) this.el.warTlLabel.textContent = 'CHINA THEATER TIMELINE';
+      if (this.el.warTlEnd) this.el.warTlEnd.textContent = '1945';
+
+      // Left Chapter Cards
+      this.el.warChapterList.innerHTML = '';
+      chinaBattles.forEach((b) => {
+        const isSelected = b.id === selC.id;
+        const card = document.createElement('button');
+        card.className = `war-chapter-card ${isSelected ? 'active' : ''}`;
+        card.innerHTML = `
+          <div class="war-ch-scrim"></div>
+          <div class="war-ch-content">
+            <div class="war-ch-top">
+              <span class="war-ch-date">${b.date}</span>
+              <span class="war-ch-badge is-rec">戰情預覽</span>
+            </div>
+            <div class="war-ch-mid">
+              <span class="war-ch-num">${b.num}</span>
+              <span class="war-ch-name">${b.name}</span>
+            </div>
+            <div class="war-ch-loc">${b.loc}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          this.engine.sound.playClick();
+          this.selectedChinaBattleId = b.id;
+          if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+            this.menuBg.setFocusedCampaign(b.id, true);
+            if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+            if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.remove('hidden');
+          }
+          this.renderWarRoomHub();
+        });
+        this.el.warChapterList.appendChild(card);
+      });
+
+      // Bottom-left frame & Center readout
+      const leftPreviewEl = document.getElementById('war-left-preview');
+      if (leftPreviewEl) {
+        const photoEl = leftPreviewEl.querySelector('.war-atmos-photo');
+        if (photoEl) photoEl.remove();
+      }
+      if (this.el.warAtmosTitle) this.el.warAtmosTitle.textContent = `${selC.name} • ${selC.loc}`;
+      if (this.el.warAtmosSub) this.el.warAtmosSub.textContent = `CHINA THEATER // ${selC.code}`;
+      if (this.el.warCenterSector) {
+        this.el.warCenterSector.textContent = `CHINA THEATER // ${selC.code} (${selC.date}) • LIVE TACTICAL FEED`;
+      }
+
+      // Right Briefing Panel
+      if (this.el.warBriefCode) this.el.warBriefCode.textContent = `CLASSIFIED // ${selC.year}`;
+      if (this.el.warBriefStars) this.el.warBriefStars.textContent = '中國戰區預覽';
+      if (this.el.warBriefOpId) this.el.warBriefOpId.textContent = `CHINA THEATER • ${selC.code}`;
+      if (this.el.warBriefTitle) this.el.warBriefTitle.textContent = selC.name;
+      if (this.el.warBriefSvgWrap) this.el.warBriefSvgWrap.innerHTML = this.buildWarBriefingSVG(selC.theme);
+      if (this.el.warBriefTerrain) {
+        this.el.warBriefTerrain.innerHTML = `${window.WWIIStick.icon('terrain', 12)} ${selC.terrain}`;
+      }
+      if (this.el.warBriefDate) this.el.warBriefDate.textContent = selC.date;
+      if (this.el.warBriefDesc) this.el.warBriefDesc.textContent = selC.desc;
+      if (this.el.warBriefUnits) this.el.warBriefUnits.textContent = selC.units;
+      if (deployBtn) {
+        deployBtn.classList.add('is-preview-only');
+        const strongEl = deployBtn.querySelector('strong');
+        if (strongEl) strongEl.textContent = '中國戰區關卡籌備中';
+      }
+      if (this.el.warCtaSub) {
+        this.el.warCtaSub.textContent = `戰情室動態作戰圖已就緒 • 實戰關卡後續實裝`;
+      }
+
+      // Bottom 1937-1945 Timeline
+      this.el.warTimelineTrack.innerHTML = '';
+      chinaBattles.forEach((b, idx) => {
+        const isSelected = b.id === selC.id;
+        const node = document.createElement('button');
+        node.className = `war-tl-node ${isSelected ? 'active' : ''}`;
+        node.title = `${b.num} ${b.name} (${b.date})`;
+        node.innerHTML = `<span>${idx + 1}</span>`;
+        node.addEventListener('click', () => {
+          this.engine.sound.playClick();
+          this.selectedChinaBattleId = b.id;
+          if (this.menuBg && typeof this.menuBg.setFocusedCampaign === 'function') {
+            this.menuBg.setFocusedCampaign(b.id, true);
+            if (this.el.btnWarResetZoom) this.el.btnWarResetZoom.classList.remove('hidden');
+            if (this.el.btnWarReplayBrief) this.el.btnWarReplayBrief.classList.remove('hidden');
+          }
+          this.renderWarRoomHub();
+        });
+        this.el.warTimelineTrack.appendChild(node);
+      });
+      return;
+    }
+
+    // Restore Europe Theater Labels & CTA
+    if (this.el.warPanelTitleText) {
+      this.el.warPanelTitleText.innerHTML = `${window.WWIIStick.icon('map', 14)} 戰役章節（15 大戰役）`;
+    }
+    if (this.el.warTlStart) this.el.warTlStart.textContent = '1944';
+    if (this.el.warTlLabel) this.el.warTlLabel.textContent = 'EUROPEAN FRONT TIMELINE';
+    if (this.el.warTlEnd) this.el.warTlEnd.textContent = '1945';
+    if (deployBtn) {
+      deployBtn.classList.remove('is-preview-only');
+      const strongEl = deployBtn.querySelector('strong');
+      if (strongEl) strongEl.textContent = '出擊：歐陸戰略地圖 →';
+    }
     const levels = window.WWIIStick.CAMPAIGN_LEVELS || [];
     const save = this.engine.saveData;
     const perCamp = window.WWIIStick.STAGES_PER_CAMPAIGN || 5;

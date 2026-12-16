@@ -8940,6 +8940,70 @@ button,
   color: #d4af37;
 }
 
+/* Dual-Theater Switcher (Europe <-> China) */
+.war-theater-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 6px 8px;
+  background: rgba(10, 12, 13, 0.78);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+  flex-shrink: 0;
+}
+
+.war-theater-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  background: rgba(24, 27, 30, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 2px;
+  color: #bfb8a2;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.war-theater-btn small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(212, 175, 55, 0.12);
+  color: #d4af37;
+}
+
+.war-theater-btn:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  color: #f3ecd8;
+}
+
+.war-theater-btn.active {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.26), rgba(145, 108, 28, 0.18));
+  border-color: #d4af37;
+  color: #fff6d6;
+  box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.15);
+}
+
+.war-theater-btn.active small {
+  background: rgba(250, 204, 21, 0.25);
+  color: #fef08a;
+}
+
+.war-deploy-cta.is-preview-only {
+  background: linear-gradient(180deg, #3a3529 0%, #26231c 100%);
+  border-color: rgba(212, 175, 55, 0.45);
+  color: #d4af37;
+  box-shadow: none;
+}
+
+.war-deploy-cta.is-preview-only .war-cta-copy small {
+  color: #a69f8c;
+}
+
 /* Left Panel: Campaign Chapter List (Cinematic Archival Photo Banner Cards) */
 .war-chapter-list {
   flex: 1;

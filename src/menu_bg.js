@@ -32,12 +32,21 @@ class MenuBackdrop {
     this._cacheCtx = this._cacheCanvas.getContext('2d');
     this._cacheDirty = true;
 
-    // 2K Real Natural Earth 1:50m Shaded Relief Dark Vintage WWII Parchment Map
-    this.mapImg = new Image();
-    this.mapImg.onload = () => {
-      this._cacheDirty = true;
+    // 2K Real Natural Earth 1:50m Shaded Relief Dark Vintage WWII Parchment Maps (Dual Theater)
+    this.theater = 'europe';
+    this.mapImgs = {
+      europe: new Image(),
+      china: new Image(),
     };
-    this.mapImg.src = 'assets/maps/europe_parchment.jpg';
+    this.mapImgs.europe.onload = () => {
+      if (this.theater === 'europe') this._cacheDirty = true;
+    };
+    this.mapImgs.china.onload = () => {
+      if (this.theater === 'china') this._cacheDirty = true;
+    };
+    this.mapImgs.europe.src = 'assets/maps/europe_parchment.jpg';
+    this.mapImgs.china.src = 'assets/maps/china_parchment.jpg';
+    this.mapImg = this.mapImgs.europe;
 
     // Geographic bounding box: Western Europe + Mediterranean + Eastern Front
     // Center viewport sits nicely between Left (280px) and Right (360px) panels
@@ -530,6 +539,202 @@ class MenuBackdrop {
     // Active Per-Battle Tactical Replay State
     this.activeReplay = { levelId: 1, elapsed: 0, active: false };
 
+    // Save Europe Theater Config & Define China Theater (1937-1945) Config
+    this.theaterData = {
+      europe: {
+        bounds: this.bounds,
+        defaultCam: { lon: 14.0, lat: 47.0 },
+        rivers: this.rivers,
+        borders: this.borders,
+        watermarks: [
+          { txt: 'NORTH SEA', lon: 2.8, lat: 55.6 },
+          { txt: 'ENGLISH CHANNEL', lon: -2.8, lat: 49.9 },
+          { txt: 'BAY OF BISCAY', lon: -5.5, lat: 45.2 },
+          { txt: 'MEDITERRANEAN SEA', lon: 15.5, lat: 35.0 },
+          { txt: 'BLACK SEA', lon: 33.5, lat: 43.2 },
+        ],
+        compassPos: [-7.2, 46.8],
+        nodes: this.nodes,
+        frontlines: this.frontlines,
+        arrows: this.arrows,
+        unitCounters: this.unitCounters,
+        campaignPlans: this.campaignPlans,
+      },
+      china: {
+        bounds: { lonMin: 88, lonMax: 144, latMin: 16, latMax: 46 },
+        defaultCam: { lon: 113.5, lat: 31.5 },
+        rivers: [
+          // Yellow River (黃河)
+          [[103.8, 36.05], [106.2, 38.5], [108.8, 40.7], [111.2, 39.8], [110.3, 34.6], [113.6, 34.9], [117.0, 36.7], [119.0, 37.75]],
+          // Yangtze River (長江)
+          [[102.5, 26.8], [104.6, 28.8], [106.55, 29.56], [111.3, 30.7], [114.3, 30.58], [116.0, 29.75], [118.8, 32.06], [121.8, 31.35]],
+          // Pearl River (珠江)
+          [[108.3, 22.8], [111.3, 23.48], [113.26, 23.12], [113.7, 22.6]],
+          // Salween / Nu River (怒江)
+          [[98.8, 28.0], [98.85, 25.8], [98.9, 24.75], [98.6, 23.2], [97.6, 16.5]],
+        ],
+        borders: [
+          // 1938-1944 Sino-Japanese Approximate Frontline Arc
+          [[111.5, 40.5], [112.5, 37.5], [113.5, 34.5], [113.8, 31.2], [113.2, 29.0], [116.5, 28.5], [119.5, 29.5]],
+        ],
+        watermarks: [
+          { txt: 'YELLOW SEA', lon: 123.6, lat: 35.8 },
+          { txt: 'EAST CHINA SEA', lon: 125.2, lat: 29.2 },
+          { txt: 'TAIWAN STRAIT', lon: 119.4, lat: 24.3 },
+          { txt: 'SOUTH CHINA SEA', lon: 115.5, lat: 19.5 },
+        ],
+        compassPos: [128.8, 23.5],
+        nodes: [
+          { id: 101, name: 'SHANGHAI', lon: 121.47, lat: 31.23, side: 'contested' },
+          { id: 102, name: 'TAIERZHUANG', lon: 117.73, lat: 34.56, side: 'ally' },
+          { id: 103, name: 'CHANGSHA', lon: 112.94, lat: 28.23, side: 'ally' },
+          { id: 104, name: 'SONGSHAN', lon: 98.90, lat: 24.75, side: 'ally' },
+          { id: 105, name: 'XUEFENGSHAN', lon: 110.20, lat: 27.45, side: 'ally' },
+          { id: 191, name: 'CHONGQING HQ', lon: 106.55, lat: 29.56, side: 'ally' },
+          { id: 192, name: 'WUHAN', lon: 114.30, lat: 30.58, side: 'contested' },
+          { id: 193, name: 'BEIPING', lon: 116.40, lat: 39.90, side: 'axis' },
+        ],
+        frontlines: [
+          // Central China Defense Line (Changsha - Wuhan - Dabie Mountains)
+          { side: 'ally', teethDir: 1, pts: [[113.2, 33.8], [113.5, 31.5], [112.8, 29.2], [113.4, 27.2]] },
+          // Yunnan Salween River Frontline
+          { side: 'ally', teethDir: -1, pts: [[98.8, 26.2], [98.9, 24.75], [99.1, 23.4]] },
+        ],
+        arrows: [
+          // IJA North China -> Xuzhou / Taierzhuang
+          { from: [117.2, 38.8], cp: [117.8, 36.6], to: [117.75, 34.7], side: 'axis', type: 'main', op: 'NORTH CHINA' },
+          // IJA Shanghai Amphibious Landing -> Nanjing -> Wuhan
+          { from: [123.0, 31.4], cp: [122.2, 31.3], to: [121.55, 31.25], side: 'axis', type: 'amphib', op: 'SHANGHAI 1937' },
+          { from: [121.2, 31.3], cp: [117.8, 31.6], to: [114.6, 30.65], side: 'axis', type: 'main', op: 'YANGTZE PUSH' },
+          // IJA Wuhan -> Changsha Offensive
+          { from: [114.2, 30.4], cp: [113.5, 29.3], to: [113.0, 28.4], side: 'axis', type: 'main', op: '11TH ARMY' },
+          // Chinese Counter-Encirclement at Xuefengshan
+          { from: [108.5, 27.6], cp: [109.4, 27.5], to: [110.1, 27.45], side: 'ally', type: 'main', op: 'WEST HUNAN' },
+          // Chinese Expeditionary Force Crossing Salween (Burma Road)
+          { from: [101.2, 25.0], cp: [100.0, 24.9], to: [99.05, 24.76], side: 'ally', type: 'main', op: 'BURMA ROAD' },
+          // AVG Flying Tigers Air Support from Kunming -> Zhijiang
+          { from: [102.7, 25.05], cp: [106.5, 26.8], to: [110.1, 27.48], side: 'ally', type: 'airborne', op: 'AVG FLYING TIGERS' },
+        ],
+        unitCounters: [
+          { lon: 120.4, lat: 31.35, kind: 'inf', side: 'ally', echelon: 'XX', label: '88TH DIV' },
+          { lon: 116.5, lat: 34.3, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '5TH WAR AREA' },
+          { lon: 112.1, lat: 28.1, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '9TH WAR AREA' },
+          { lon: 100.6, lat: 25.4, kind: 'arm', side: 'ally', echelon: 'XXXX', label: 'CEF YUNNAN' },
+          { lon: 115.6, lat: 31.8, kind: 'inf', side: 'axis', echelon: 'XXXX', label: 'IJA 11TH ARMY' },
+          { lon: 118.4, lat: 36.8, kind: 'arm', side: 'axis', echelon: 'XXXX', label: 'NORTH CHINA' },
+        ],
+        campaignPlans: {
+          // 中-01: 淞滬會戰・四行倉庫 (1937)
+          101: {
+            zoom: 2.85,
+            title: 'BATTLE OF SHANGHAI • 1937',
+            frontlines: [
+              { side: 'ally', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[121.25, 31.55], [121.38, 31.32], [121.45, 31.18], [121.15, 30.85]] },
+            ],
+            zones: [
+              { lon: 121.47, lat: 31.23, r: 16, side: 'ally', label: 'SIHANG WAREHOUSE', delay: 0.45 },
+            ],
+            arrows: [
+              { from: [122.4, 31.65], cp: [121.95, 31.55], to: [121.52, 31.38], side: 'axis', type: 'amphib', op: 'WUSONG LANDING', delay: 0.4, dur: 1.1 },
+              { from: [122.1, 30.45], cp: [121.75, 30.65], to: [121.35, 30.82], side: 'axis', type: 'amphib', op: 'HANGZHOU BAY', delay: 0.8, dur: 1.15 },
+              { from: [120.5, 31.35], cp: [120.95, 31.3], to: [121.38, 31.24], side: 'ally', type: 'main', op: '88TH / 87TH DIV', delay: 1.15, dur: 1.1 },
+            ],
+            counters: [
+              { lon: 121.05, lat: 31.22, kind: 'inf', side: 'ally', echelon: 'XX', label: '88TH DIV (GER)' },
+              { lon: 122.5, lat: 31.45, kind: 'inf', side: 'axis', echelon: 'XXXX', label: 'SEF ARMY' },
+              { lon: 121.95, lat: 30.4, kind: 'inf', side: 'axis', echelon: 'XXXX', label: 'IJA 10TH ARMY' },
+            ],
+          },
+          // 中-02: 台兒莊大捷 (1938)
+          102: {
+            zoom: 2.8,
+            title: 'TAIERZHUANG • 1938',
+            frontlines: [
+              { side: 'ally', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[117.2, 34.45], [117.73, 34.56], [118.25, 34.52]] },
+            ],
+            zones: [
+              { lon: 117.73, lat: 34.56, r: 17, side: 'ally', label: 'TAIERZHUANG POCKET', delay: 0.45 },
+            ],
+            arrows: [
+              { from: [117.45, 35.45], cp: [117.55, 35.0], to: [117.68, 34.65], side: 'axis', type: 'main', op: 'ISOGAI 10TH DIV', delay: 0.35, dur: 1.1 },
+              { from: [118.55, 35.25], cp: [118.25, 34.95], to: [117.88, 34.62], side: 'axis', type: 'main', op: 'ITAGAKI 5TH DIV', delay: 0.65, dur: 1.1 },
+              { from: [118.4, 34.35], cp: [118.2, 34.85], to: [117.8, 34.98], side: 'ally', type: 'main', op: '20TH CORPS ENCIRCLE', delay: 1.15, dur: 1.2 },
+              { from: [117.2, 34.18], cp: [117.35, 34.55], to: [117.62, 34.88], side: 'ally', type: 'main', op: '2ND GROUP ARMY', delay: 1.4, dur: 1.15 },
+            ],
+            counters: [
+              { lon: 117.55, lat: 34.2, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '5TH WAR AREA' },
+              { lon: 118.55, lat: 34.35, kind: 'inf', side: 'ally', echelon: 'XXX', label: '20TH CORPS' },
+              { lon: 117.7, lat: 35.55, kind: 'inf', side: 'axis', echelon: 'XX', label: '10TH DIV' },
+            ],
+          },
+          // 中-03: 第三次長沙會戰・天爐戰法 (1941-1942)
+          103: {
+            zoom: 2.8,
+            title: '3RD CHANGSHA • TIANLU',
+            frontlines: [
+              { side: 'ally', teethDir: -1, delay: 0.1, dur: 0.7, pts: [[112.4, 28.55], [112.94, 28.23], [113.45, 28.5]] },
+            ],
+            zones: [
+              { lon: 112.94, lat: 28.23, r: 19, side: 'ally', label: 'TIANLU TRAP', delay: 0.45 },
+            ],
+            arrows: [
+              { from: [113.25, 29.35], cp: [113.12, 28.85], to: [112.98, 28.34], side: 'axis', type: 'main', op: 'IJA 11TH ARMY', delay: 0.35, dur: 1.15 },
+              { from: [112.15, 28.2], cp: [112.55, 28.45], to: [112.88, 28.65], side: 'ally', type: 'main', op: 'WEST PINCER', delay: 1.05, dur: 1.15 },
+              { from: [113.75, 28.15], cp: [113.45, 28.48], to: [113.12, 28.72], side: 'ally', type: 'main', op: 'EAST PINCER', delay: 1.3, dur: 1.15 },
+            ],
+            counters: [
+              { lon: 112.94, lat: 27.82, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '9TH WAR AREA' },
+              { lon: 112.52, lat: 28.25, kind: 'inf', side: 'ally', echelon: 'XXX', label: '10TH CORPS' },
+              { lon: 113.3, lat: 29.48, kind: 'inf', side: 'axis', echelon: 'XXXX', label: '11TH ARMY' },
+            ],
+          },
+          // 中-04: 滇緬遠征・松山戰役 (1944)
+          104: {
+            zoom: 2.8,
+            title: 'SALWEEN • SONGSHAN 1944',
+            frontlines: [
+              { side: 'axis', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[98.85, 25.5], [98.9, 24.75], [98.95, 24.0]] },
+            ],
+            zones: [
+              { lon: 98.90, lat: 24.75, r: 17, side: 'axis', label: 'SONGSHAN FORTRESS', delay: 0.45 },
+            ],
+            arrows: [
+              { from: [99.85, 25.25], cp: [99.35, 25.25], to: [98.75, 25.15], side: 'ally', type: 'main', op: '20TH GROUP ARMY', delay: 0.45, dur: 1.15 },
+              { from: [99.75, 24.55], cp: [99.35, 24.68], to: [98.98, 24.74], side: 'ally', type: 'main', op: '11TH GROUP ARMY', delay: 0.85, dur: 1.15 },
+              { from: [100.2, 24.95], cp: [99.5, 24.95], to: [98.95, 24.78], side: 'ally', type: 'airborne', op: 'HUMP AIRDROP', delay: 1.25, dur: 1.05 },
+            ],
+            counters: [
+              { lon: 99.95, lat: 24.65, kind: 'arm', side: 'ally', echelon: 'XXXX', label: 'CEF Y-FORCE' },
+              { lon: 98.55, lat: 24.75, kind: 'inf', side: 'axis', echelon: 'XX', label: '56TH DIV' },
+            ],
+          },
+          // 中-05: 雪峰山大捷・湘西決戰 (1945)
+          105: {
+            zoom: 2.8,
+            title: 'XUEFENGSHAN • 1945',
+            frontlines: [
+              { side: 'ally', teethDir: 1, delay: 0.1, dur: 0.7, pts: [[110.35, 28.2], [110.2, 27.45], [110.3, 26.7]] },
+            ],
+            zones: [
+              { lon: 109.7, lat: 27.44, r: 15, side: 'ally', label: 'ZHIJIANG AIRBASE', delay: 0.4 },
+              { lon: 110.35, lat: 27.45, r: 18, side: 'contested', label: 'XUEFENG POCKET', delay: 0.75 },
+            ],
+            arrows: [
+              { from: [111.5, 27.9], cp: [110.95, 27.75], to: [110.42, 27.6], side: 'axis', type: 'main', op: 'IJA 20TH ARMY', delay: 0.35, dur: 1.1 },
+              { from: [111.4, 26.95], cp: [110.9, 27.15], to: [110.42, 27.32], side: 'axis', type: 'main', op: 'SOUTH COLUMN', delay: 0.65, dur: 1.1 },
+              { from: [109.65, 27.44], cp: [110.05, 27.48], to: [110.65, 27.45], side: 'ally', type: 'main', op: '4TH FRONT ARMY', delay: 1.15, dur: 1.2 },
+              { from: [109.4, 27.95], cp: [109.95, 27.75], to: [110.55, 27.52], side: 'ally', type: 'airborne', op: 'AVG AIR STRIKE', delay: 1.45, dur: 1.05 },
+            ],
+            counters: [
+              { lon: 109.65, lat: 27.1, kind: 'inf', side: 'ally', echelon: 'XXXX', label: '4TH FRONT' },
+              { lon: 109.4, lat: 28.05, kind: 'abn', side: 'ally', echelon: 'XX', label: 'FLYING TIGERS' },
+              { lon: 111.65, lat: 27.45, kind: 'inf', side: 'axis', echelon: 'XXXX', label: '20TH ARMY' },
+            ],
+          },
+        },
+      },
+    };
+
     // Subtle floating war-room dust motes
     this.dust = Array.from({ length: 24 }, () => ({
       x: Math.random(),
@@ -566,9 +771,36 @@ class MenuBackdrop {
     this.activeReplay = { levelId: this.focusedCampaignId, elapsed: 0, active: true };
   }
 
+  setTheater(theaterName) {
+    const key = theaterName === 'china' ? 'china' : 'europe';
+    if (this.theater === key) return;
+    this.theater = key;
+    const cfg = this.theaterData[key];
+    if (!cfg) return;
+    this.mapImg = this.mapImgs[key];
+    this.bounds = cfg.bounds;
+    this.rivers = cfg.rivers;
+    this.borders = cfg.borders;
+    this.nodes = cfg.nodes;
+    this.frontlines = cfg.frontlines;
+    this.arrows = cfg.arrows;
+    this.unitCounters = cfg.unitCounters;
+    this.campaignPlans = cfg.campaignPlans;
+    this.focusedCampaignId = cfg.nodes[0] ? cfg.nodes[0].id : 1;
+    this.activeReplay = { levelId: this.focusedCampaignId, elapsed: 0, active: false };
+    this.camZoom = 1.0;
+    this.targetZoom = 1.0;
+    this.camLon = cfg.defaultCam.lon;
+    this.camLat = cfg.defaultCam.lat;
+    this.targetLon = cfg.defaultCam.lon;
+    this.targetLat = cfg.defaultCam.lat;
+    this._cacheDirty = true;
+  }
+
   resetZoom() {
-    this.targetLon = 14.0;
-    this.targetLat = 47.0;
+    const cfg = (this.theaterData && this.theaterData[this.theater]) || null;
+    this.targetLon = cfg ? cfg.defaultCam.lon : 14.0;
+    this.targetLat = cfg ? cfg.defaultCam.lat : 47.0;
     this.targetZoom = 1.0;
     this.activeReplay.active = false;
   }
@@ -659,18 +891,22 @@ class MenuBackdrop {
     ctx.fillStyle = patina;
     ctx.fillRect(0, 0, w, h);
 
-    // 3. Vintage Military Chart Lat/Lon Graticule (every 5 degrees)
+    // 3. Vintage Military Chart Lat/Lon Graticule (every 5 degrees, adapts to Europe or China bounds)
     ctx.save();
     ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
     ctx.lineWidth = 0.85;
+    const lonStart = Math.ceil(this.bounds.lonMin / 5) * 5;
+    const lonEnd = Math.floor(this.bounds.lonMax / 5) * 5;
+    const latStart = Math.ceil(this.bounds.latMin / 5) * 5;
+    const latEnd = Math.floor(this.bounds.latMax / 5) * 5;
     ctx.beginPath();
-    for (let lon = -10; lon <= 50; lon += 5) {
+    for (let lon = lonStart; lon <= lonEnd; lon += 5) {
       const [x0, y0] = this.project(lon, this.bounds.latMin, w, h);
       const [x1, y1] = this.project(lon, this.bounds.latMax, w, h);
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
     }
-    for (let lat = 30; lat <= 60; lat += 5) {
+    for (let lat = latStart; lat <= latEnd; lat += 5) {
       const [x0, y0] = this.project(this.bounds.lonMin, lat, w, h);
       const [x1, y1] = this.project(this.bounds.lonMax, lat, w, h);
       ctx.moveTo(x0, y0);
@@ -681,15 +917,17 @@ class MenuBackdrop {
     // Graticule degree labels
     ctx.fillStyle = 'rgba(218, 186, 108, 0.34)';
     ctx.font = '600 9px monospace';
-    for (let lon = -10; lon <= 45; lon += 10) {
-      const [gx] = this.project(lon, 59, w, h);
+    const lblLonStart = Math.ceil(this.bounds.lonMin / 10) * 10;
+    for (let lon = lblLonStart; lon <= lonEnd; lon += 10) {
+      const [gx] = this.project(lon, this.bounds.latMax - 2, w, h);
       if (gx > 290 && gx < w - 370) {
         const lbl = lon === 0 ? '0°' : lon < 0 ? `${Math.abs(lon)}°W` : `${lon}°E`;
         ctx.fillText(lbl, gx + 4, 74);
       }
     }
-    for (let lat = 35; lat <= 55; lat += 10) {
-      const [, gy] = this.project(0, lat, w, h);
+    const lblLatStart = Math.ceil(this.bounds.latMin / 10) * 10;
+    for (let lat = lblLatStart; lat <= latEnd; lat += 10) {
+      const [, gy] = this.project(this.bounds.lonMin, lat, w, h);
       ctx.fillText(`${lat}°N`, 292, gy - 4);
     }
     ctx.restore();
@@ -731,21 +969,17 @@ class MenuBackdrop {
     ctx.save();
     ctx.fillStyle = 'rgba(218, 198, 152, 0.22)';
     ctx.font = '700 10px monospace';
-    const watermarks = [
-      { txt: 'NORTH SEA', lon: 2.8, lat: 55.6 },
-      { txt: 'ENGLISH CHANNEL', lon: -2.8, lat: 49.9 },
-      { txt: 'BAY OF BISCAY', lon: -5.5, lat: 45.2 },
-      { txt: 'MEDITERRANEAN SEA', lon: 15.5, lat: 35.0 },
-      { txt: 'BLACK SEA', lon: 33.5, lat: 43.2 },
-    ];
+    const curCfg = (this.theaterData && this.theaterData[this.theater]) || {};
+    const watermarks = curCfg.watermarks || [];
     for (const wm of watermarks) {
       const [wx, wy] = this.project(wm.lon, wm.lat, w, h);
       ctx.fillText(wm.txt, wx - 36, wy);
     }
     ctx.restore();
 
-    // 7. Vintage Military Compass Rose (Bay of Biscay)
-    this.drawCompassRose(ctx, ...this.project(-7.2, 46.8, w, h), 24);
+    // 7. Vintage Military Compass Rose
+    const cPos = curCfg.compassPos || [-7.2, 46.8];
+    this.drawCompassRose(ctx, ...this.project(cPos[0], cPos[1], w, h), 24);
 
     ctx.restore();
     this._cacheDirty = false;
@@ -1575,7 +1809,7 @@ class MenuBackdrop {
       ctx.fill();
 
       // Readable callout label
-      if (isFocused || this.camZoom > 1.35 || n.id <= 5 || n.id === 7 || n.id === 8 || n.id === 12 || n.id === 14) {
+      if (isFocused || this.camZoom > 1.35 || n.id >= 100 || n.id <= 5 || n.id === 7 || n.id === 8 || n.id === 12 || n.id === 14) {
         ctx.globalAlpha = isFocused ? 1 : 0.65;
         ctx.fillStyle = isFocused ? '#fef08a' : '#dfd9c7';
         ctx.fillText(n.name, nx + 8 * inv, ny + 3 * inv);
@@ -1586,7 +1820,8 @@ class MenuBackdrop {
 
   drawRadarAndDust(ctx, w, h, t) {
     ctx.save();
-    const [cx, cy] = this.project(10.0, 49.0, w, h);
+    const [rLon, rLat] = this.theater === 'china' ? [113.5, 31.0] : [10.0, 49.0];
+    const [cx, cy] = this.project(rLon, rLat, w, h);
     const r = Math.min(w, h) * 0.38;
     const ang = (t * 0.32) % (Math.PI * 2);
     ctx.translate(cx, cy);

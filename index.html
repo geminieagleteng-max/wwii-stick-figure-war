@@ -19,7 +19,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=warroom4" />
+  <link rel="stylesheet" href="styles.css?v=warroom8" />
 </head>
 
 <body>
@@ -281,8 +281,18 @@
           <!-- Left Panel: 15 WWII Campaign Chapters (280px) -->
           <aside class="war-left-panel" aria-label="戰役章節列表">
             <div class="war-panel-hdr">
-              <span class="war-panel-title"><span class="ui-ico" data-ico="map" data-size="14"></span> 戰役章節（15 大二戰戰役）</span>
+              <span id="war-panel-title-text" class="war-panel-title"><span class="ui-ico" data-ico="map" data-size="14"></span> 戰役章節（15 大戰役）</span>
               <span id="war-chapters-progress" class="war-panel-code">01 / 15</span>
+            </div>
+
+            <!-- Dual-Theater Switcher: European Theater <-> China Theater (1937-1945) -->
+            <div class="war-theater-switch" role="tablist" aria-label="選擇戰區地圖">
+              <button id="btn-theater-europe" class="war-theater-btn active" data-theater="europe" role="tab" aria-selected="true">
+                <span class="ui-ico" data-ico="compass" data-size="12"></span> 歐陸戰區 <small>15</small>
+              </button>
+              <button id="btn-theater-china" class="war-theater-btn" data-theater="china" role="tab" aria-selected="false">
+                <span class="ui-ico" data-ico="flag" data-size="12"></span> 中國戰區 <small>5</small>
+              </button>
             </div>
 
             <div id="war-chapter-list" class="war-chapter-list"></div>
@@ -312,8 +322,8 @@
               <button id="btn-war-replay-brief" class="war-reset-zoom-btn hidden" title="重新播放此戰役的動態參謀作戰標註">
                 <span class="ui-ico" data-ico="refresh" data-size="11"></span> 重播戰術
               </button>
-              <button id="btn-war-reset-zoom" class="war-reset-zoom-btn hidden" title="縮回全歐洲戰區總覽視角">
-                <span class="ui-ico" data-ico="compass" data-size="11"></span> 全歐視角
+              <button id="btn-war-reset-zoom" class="war-reset-zoom-btn hidden" title="縮回當前戰區總覽視角">
+                <span class="ui-ico" data-ico="compass" data-size="11"></span> 全區視角
               </button>
             </div>
             <button id="btn-resume" class="war-resume-btn hidden">
@@ -403,9 +413,9 @@
         <footer class="war-bottom-bar">
           <div class="war-timeline-section">
             <div class="war-timeline-meta">
-              <span class="war-tl-year">1944</span>
-              <span class="war-tl-label">EUROPEAN FRONT TIMELINE</span>
-              <span class="war-tl-year">1945</span>
+              <span id="war-tl-start" class="war-tl-year">1944</span>
+              <span id="war-tl-label" class="war-tl-label">EUROPEAN FRONT TIMELINE</span>
+              <span id="war-tl-end" class="war-tl-year">1945</span>
             </div>
             <div id="war-timeline-track" class="war-timeline-track"></div>
           </div>
@@ -1715,7 +1725,7 @@
   <script defer src="src/config.js?v=vet1"></script>
   <script defer src="src/icons.js?v=ico3"></script>
   <script defer src="src/audio.js?v=psych2"></script>
-  <script defer src="src/menu_bg.js?v=warroom7"></script>
+  <script defer src="src/menu_bg.js?v=warroom8"></script>
   <script defer src="src/cutscene.js?v=news3"></script>
   <script defer src="src/skins.js?v=mg1"></script>
   <script defer src="src/renderer.js?v=vet1"></script>
@@ -1723,7 +1733,7 @@
   <script defer src="src/cloud.js?v=sync2"></script>
   <script defer src="src/gacha_anim.js?v=lvl15"></script>
   <script defer src="src/rorschach.js?v=lvl15"></script>
-  <script defer src="src/ui.js?v=warroom7"></script>
+  <script defer src="src/ui.js?v=warroom8"></script>
   <script defer src="src/main.js?v=zoom1"></script>
 </body>
 

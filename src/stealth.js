@@ -1,14 +1,17 @@
 window.WWIIStick = window.WWIIStick || {};
 
 /**
- * China Theater Single-Soldier Stealth Mission Controller (中01-1 淞滬夜襲滲透)
- * Implements all 6 tactile control-feel optimizations:
- * 1. Smooth acceleration/deceleration inertia + S crouch magnetic cover + Shift tactical roll
- * 2. E magnetic 80px lunge-snap backstab + 0.055s hitstop + slash VFX + zero noise
- * 3. Mauser C96 dynamic crosshair convergence + visible 320px gunshot sound ripple + smart investigate AI
- * 4. Q hold-to-aim parabolic stone trajectory & impact lure ripple preview
- * 5. Look-Ahead camera (+135px toward aim/facing) + 3-state vision cones + sweeping searchlight
- * 6. 0.12s input buffering for roll / backstab / crouch
+ * China Theater 2.5D Indoor-Outdoor Tactical Stealth Mission (中01-1 淞滬夜襲・蘇州河滲透)
+ * Controls:
+ *  - W / A / S / D : 2.5D 4-directional movement (left/right + back/front depth zOffset 4..70)
+ *  - C / Ctrl      : Toggle crouch & magnetic cover concealment (quiet footsteps)
+ *  - Shift / Space : 8-directional tactical roll (i-frames)
+ *  - E             : Context interact — silent backstab / open-close doors (crouch=quiet, stand=fast) /
+ *                    plant demolition charge / pick up medkit & ammo / extinguish lantern
+ *  - Q (hold/tap)  : Aim parabolic 2.5D stone throw & impact lure ripple preview
+ *  - Left Click    : Fire Mauser C96 (spring-damped physical reticle, breathing sway, muzzle climb,
+ *                    ballistic gravity, ricochet sparks, bouncing brass casings, shootable lanterns)
+ *  - R             : Reload Mauser C96
  */
 class StealthController {
   constructor(engine) {
@@ -19,7 +22,6 @@ class StealthController {
     const e = this.engine;
     const s = e.state;
 
-    // Reset state cleanly for Stealth Mission
     s.running = true;
     s.paused = false;
     s.tacticalPause = false;
@@ -50,29 +52,19 @@ class StealthController {
     s.trenches = [];
     s.pendingSkill = null;
     s.hoveredUnitId = null;
-    s.allyBunker = { x: 40, hp: 100, maxHp: 100, disabled: true };
-    s.enemyBunker = { x: 2360, hp: 100, maxHp: 100, disabled: true };
+    s.allyBunker = { x: 20, hp: 100, maxHp: 100, disabled: true };
+    s.enemyBunker = { x: 2580, hp: 100, maxHp: 100, disabled: true };
     s.stats = { kills: 0, spawned: 1, losses: 0, killsByType: {} };
     s.level = {
       id: missionId,
-      name: '中01-1：淞滬夜襲・蘇州河滲透',
-      theme: 'blitz',
-      terrainLabel: '蘇州河夜戰廢墟・單兵潛行',
-      terrainDesc: 'A/D移動・S蹲伏掩體・Shift翻滾・左鍵駁殼槍・E背刺/爆破・Q石塊誘敵',
-      worldWidth: 2400,
+      name: '中01-1：淞滬夜襲・蘇州河滲透 (2.5D)',
+      theme: 'shanghai_night',
+      terrainLabel: '1937 上海蘇州河夜戰 • 2.5D 室內外潛行',
+      terrainDesc: 'WASD 2.5D移動 • C蹲伏 • Shift翻滾 • E背刺/開門/爆破 • Q石塊 • 左鍵駁殼槍',
+      worldWidth: 2600,
     };
 
-    // Cover spots (craters + ruined sandbag walls)
-    const coverXs = [260, 520, 790, 1020, 1290, 1520, 1740, 2020];
-    coverXs.forEach((cx, i) => {
-      if (i % 2 === 0) {
-        s.lowWalls.push({ x: cx, hp: 9999, maxHp: 9999, isStealthCover: true });
-      } else {
-        s.craters.push({ x: cx, r: 34, isStealthCover: true });
-      }
-    });
-
-    // Spawn Player Infiltrator (88th Division German-Trained Skin + Mauser C96)
+    // Player Infiltrator (88th Division German-Trained Skin + Mauser C96)
     const player = {
       id: 1,
       faction: 'ally',
@@ -80,33 +72,43 @@ class StealthController {
       skinId: 'roc_german_div',
       name: '第88師偵察兵',
       x: 130,
-      zOffset: 24,
+      zOffset: 44, // front-middle lane
       yOffset: 0,
       vx: 0,
+      vz: 0,
       facing: 1,
       hp: 100,
       maxHp: 100,
-      speed: 148,
-      damage: 42,
-      range: 460,
+      speed: 152,
+      zSpeed: 76,
+      damage: 44,
+      range: 480,
       ammo: 10,
       magSize: 10,
+      reserveAmmo: 30,
       reloadTimer: 0,
-      reloadDuration: 1.35,
+      reloadDuration: 1.3,
       attackCooldown: 0.24,
       attackTimer: 0,
       walkPhase: 0,
+      runPhase: 0,
       recoil: 0,
       crouching: false,
+      crouchAmount: 0,
       stealthHidden: false,
+      inDarkZone: false,
       rollTimer: 0,
       rollCd: 0,
+      rollDirX: 1,
+      rollDirZ: 0,
       rollDir: 1,
       lungeTimer: 0,
       lungeFromX: 0,
+      lungeFromZ: 44,
       lungeToX: 0,
+      lungeToZ: 44,
       lungeTargetId: null,
-      aimStability: 0, // 0..1 converges while still/crouched
+      aimStability: 0,
       aimScreenX: null,
       aimScreenY: null,
       recoilKickY: 0,
@@ -115,95 +117,212 @@ class StealthController {
       hitConfirmCrit: false,
       stoneCd: 0,
       isAimingStone: false,
-      stoneHoldTime: 0,
-      sKeyDownAt: 0,
-      lastTapKey: null,
-      lastTapAt: 0,
       inputBuffer: { action: null, ttl: 0 },
+      animSeed: 1.2,
       stress: 0,
     };
     s.units.push(player);
     s.controlledUnitId = player.id;
 
-    // Stealth Mission Specific State
+    // 2.5D Enterable Shanghai Brick Buildings (with smooth cutaway facade)
+    const buildings = [
+      { id: 'b1', name: '哨兵值班室', x: 520, w: 250, zMin: 0, zMax: 34, doorX: 645, doorOpen: false, cutaway: 1.0, kind: 'wood' },
+      { id: 'b2', name: '日軍野戰砲庫 A', x: 1060, w: 280, zMin: 0, zMax: 38, doorX: 1140, doorOpen: false, cutaway: 1.0, kind: 'iron' },
+      { id: 'b3', name: '日軍彈藥補給庫 B', x: 1840, w: 290, zMin: 0, zMax: 38, doorX: 1930, doorOpen: false, cutaway: 1.0, kind: 'iron' },
+    ];
+
+    // 2.5D Tactical Props & Cover Objects (sandbags, crates, parked trucks, reeds)
+    const props = [
+      { kind: 'crates', x: 255, z: 36, w: 46, h: 24 },
+      { kind: 'truck', x: 400, z: 54, w: 120, h: 46 },
+      { kind: 'sandbags', x: 840, z: 48, w: 64, h: 20 },
+      { kind: 'reeds', x: 960, z: 66, w: 80, h: 26 },
+      { kind: 'crates', x: 1410, z: 42, w: 50, h: 24 },
+      { kind: 'truck', x: 1580, z: 56, w: 120, h: 46 },
+      { kind: 'sandbags', x: 1740, z: 44, w: 62, h: 20 },
+      { kind: 'reeds', x: 2180, z: 66, w: 85, h: 26 },
+      { kind: 'crates', x: 2290, z: 42, w: 50, h: 24 },
+    ];
+
+    // Shallow Rain Puddles (stepping while standing makes splash SFX & 130px ripple!)
+    const puddles = [
+      { x: 330, z: 46, rx: 46, rz: 10 },
+      { x: 760, z: 54, rx: 52, rz: 11 },
+      { x: 1350, z: 56, rx: 54, rz: 11 },
+      { x: 1690, z: 58, rx: 48, rz: 10 },
+      { x: 2120, z: 48, rx: 56, rz: 12 },
+    ];
+
+    // Shootable / Extinguishable Kerosene Street Lanterns (breaking creates dark stealth zone!)
+    const lanterns = [
+      { id: 'l1', x: 460, z: 16, lit: true, radius: 165 },
+      { id: 'l2', x: 920, z: 16, lit: true, radius: 175 },
+      { id: 'l3', x: 1480, z: 16, lit: true, radius: 185 },
+      { id: 'l4', x: 1790, z: 16, lit: true, radius: 170 },
+      { id: 'l5', x: 2220, z: 16, lit: true, radius: 165 },
+    ];
+
+    // Collectible Supplies (Medkits & C96 Ammo Crates)
+    const pickups = [
+      { id: 'pk1', kind: 'ammo', x: 580, z: 20, taken: false, label: 'C96 彈匣 +10' },
+      { id: 'pk2', kind: 'medkit', x: 710, z: 20, taken: false, label: '急救繃帶 +45 HP' },
+      { id: 'pk3', kind: 'ammo', x: 1420, z: 50, taken: false, label: 'C96 彈匣 +10' },
+      { id: 'pk4', kind: 'medkit', x: 2070, z: 20, taken: false, label: '急救繃帶 +45 HP' },
+    ];
+
+    // Falling Fine Shanghai Night Rain Streaks
+    const rain = Array.from({ length: 75 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 10 + Math.random() * 14,
+      spd: 0.75 + Math.random() * 0.45,
+    }));
+
     s.stealth = {
       missionId,
-      worldWidth: 2400,
+      worldWidth: 2600,
+      zMin: 4,
+      zMax: 70,
       hitstopTimer: 0,
-      ripples: [], // { x, y, r, maxR, life, maxLife, kind: 'shot'|'stone'|'roll' }
-      stones: [], // { x, y, vx, vy }
-      casings: [], // physically bouncing brass shells
-      dustPuffs: [], // gunsmoke & footstep/impact dust
+      ripples: [],
+      stones: [],
+      casings: [],
+      dustPuffs: [],
+      buildings,
+      props,
+      puddles,
+      lanterns,
+      pickups,
+      rain,
       sabotageTargets: [
-        { id: 'art1', x: 1120, name: '日軍野戰砲陣地 A', destroyed: false, fuseTimer: 0, planting: false },
-        { id: 'art2', x: 1860, name: '日軍彈藥補給庫 B', destroyed: false, fuseTimer: 0, planting: false },
+        { id: 'art1', x: 1215, z: 20, name: '野戰砲陣地 A', destroyed: false, fuseTimer: 0, lastTick: 1, buildingId: 'b2' },
+        { id: 'art2', x: 1995, z: 20, name: '彈藥補給庫 B', destroyed: false, fuseTimer: 0, lastTick: 1, buildingId: 'b3' },
       ],
-      extractX: 2240,
+      extractX: 2440,
+      extractZ: 52,
       searchlights: [
-        { x: 1460, sweepCenter: 1460, sweepRange: 190, speed: 0.95, phase: 0, beamWidth: 68 },
+        { x: 1520, sweepCenter: 1520, sweepRange: 200, speed: 0.85, phase: 0, beamWidth: 74 },
       ],
-      backstabTargetId: null,
-      sabotageNearId: null,
+      prompt: null, // { x, z, text, kind, target }
       stealthKills: 0,
       alertsTriggered: 0,
-      sKeyWasDown: false,
-      qKeyWasDown: false,
-      shiftWasDown: false,
-      eKeyWasDown: false,
       coverVignette: 0,
+      puddleSplashCd: 0,
     };
 
-    // Spawn 7 Patrol Guards along Suzhou Creek Ruins (Japanese Infantry Appearance)
+    // Spawn 9 Japanese Guards distributed across 2.5D lanes & inside buildings
     const guardSpecs = [
-      { x: 430, minX: 350, maxX: 600, dir: -1, role: '哨兵' },
-      { x: 700, minX: 610, maxX: 880, dir: 1, role: '巡邏兵' },
-      { x: 980, minX: 900, maxX: 1160, dir: -1, role: '砲兵衛兵' },
-      { x: 1210, minX: 1130, maxX: 1340, dir: 1, role: '巡邏兵' },
-      { x: 1580, minX: 1390, maxX: 1680, dir: -1, role: '探照燈衛兵' },
-      { x: 1810, minX: 1710, maxX: 1940, dir: 1, role: '彈藥庫衛兵' },
-      { x: 2060, minX: 1950, maxX: 2170, dir: -1, role: '封鎖線軍官' },
+      { x: 420, z: 32, minX: 320, maxX: 500, dir: -1, role: '街口哨兵' },
+      { x: 660, z: 20, minX: 555, maxX: 735, dir: -1, role: '值班室衛兵', buildingId: 'b1' },
+      { x: 890, z: 42, minX: 800, maxX: 1020, dir: 1, role: '巡邏兵' },
+      { x: 1185, z: 22, minX: 1095, maxX: 1300, dir: -1, role: '砲庫衛兵', buildingId: 'b2' },
+      { x: 1290, z: 56, minX: 1150, maxX: 1390, dir: 1, role: '河岸巡邏兵' },
+      { x: 1560, z: 32, minX: 1410, maxX: 1710, dir: -1, role: '探照燈衛兵' },
+      { x: 1950, z: 22, minX: 1875, maxX: 2090, dir: -1, role: '彈藥庫軍官', buildingId: 'b3', isOfficer: true },
+      { x: 2030, z: 58, minX: 1860, maxX: 2140, dir: 1, role: '外圍巡邏兵' },
+      { x: 2270, z: 38, minX: 2160, maxX: 2370, dir: -1, role: '封鎖線衛兵' },
     ];
     guardSpecs.forEach((g, idx) => {
       s.units.push({
         id: 100 + idx,
         faction: 'enemy',
-        type: idx === 6 ? 'officer' : 'rifleman',
+        type: g.isOfficer ? 'officer' : 'rifleman',
         skinId: 'jp_type_a',
         name: `日軍${g.role}`,
         x: g.x,
-        zOffset: 24,
+        zOffset: g.z,
         yOffset: 0,
         vx: 0,
+        vz: 0,
         facing: g.dir,
-        hp: 65,
-        maxHp: 65,
-        speed: 62,
+        hp: g.isOfficer ? 85 : 65,
+        maxHp: g.isOfficer ? 85 : 65,
+        speed: 58,
         damage: 18,
-        range: 340,
+        range: 350,
         attackCooldown: 1.05,
-        attackTimer: 0.4,
+        attackTimer: 0.45,
         walkPhase: idx * 1.1,
+        runPhase: 0,
         recoil: 0,
-        // Stealth AI properties
+        animSeed: (100 + idx) * 0.7,
         patrolMin: g.minX,
         patrolMax: g.maxX,
-        aiState: 'patrol', // 'patrol' | 'investigate' | 'alert'
-        alertLevel: 0, // 0..1
+        buildingId: g.buildingId || null,
+        aiState: 'patrol',
+        alertLevel: 0,
         investigateX: null,
+        investigateZ: null,
         investigateTimer: 0,
-        visionRange: 235,
-        pauseTimer: 0.8 + (idx % 3) * 0.6,
+        visionRange: g.buildingId ? 175 : 230,
+        pauseTimer: 0.9 + (idx % 3) * 0.6,
         stress: 0,
       });
     });
 
     s.cameraX = 0;
-    if (e.sound && typeof e.sound.playBGM === 'function') {
-      e.sound.playBGM('blitz');
+    if (e.sound) {
+      if (typeof e.sound.startBGM === 'function') e.sound.startBGM('shanghai_night');
+      if (typeof e.sound.startAmbience === 'function') e.sound.startAmbience('shanghai_night');
     }
     e.onStateChange('level_start', s);
-    e.onStateChange('toast', '潛行滲透開始！摧毀 2 座日軍砲兵／彈藥庫並抵達右側撤離點');
+    e.onStateChange('toast', '蘇州河 2.5D 夜襲開始！WASD 四向潛行，推門破壞 2 座日軍目標後撤離');
     e.startLoop();
+  }
+
+  getPlayer() {
+    const s = this.engine.state;
+    return s.units.find((u) => u.id === s.controlledUnitId && u.hp > 0);
+  }
+
+  getBuildingAt(x, z) {
+    const st = this.engine.state.stealth;
+    if (!st) return null;
+    for (const b of st.buildings) {
+      if (x >= b.x && x <= b.x + b.w && z >= b.zMin && z <= b.zMax) return b;
+    }
+    return null;
+  }
+
+  isInLitZone(x, z) {
+    const st = this.engine.state.stealth;
+    if (!st) return true;
+    for (const l of st.lanterns) {
+      if (l.lit && Math.hypot(l.x - x, (l.z - z) * 1.4) <= l.radius) return true;
+    }
+    return false;
+  }
+
+  isInPuddle(x, z) {
+    const st = this.engine.state.stealth;
+    if (!st) return false;
+    for (const pd of st.puddles) {
+      const nx = (x - pd.x) / pd.rx;
+      const nz = (z - pd.z) / pd.rz;
+      if (nx * nx + nz * nz <= 1) return true;
+    }
+    return false;
+  }
+
+  isNearCover(x, z) {
+    const st = this.engine.state.stealth;
+    if (!st) return false;
+    for (const pr of st.props) {
+      if (Math.abs(pr.x - x) <= pr.w * 0.62 && Math.abs(pr.z - z) <= 18) return true;
+    }
+    return false;
+  }
+
+  hasLineOfSight(ax, az, bx, bz) {
+    const bA = this.getBuildingAt(ax, az);
+    const bB = this.getBuildingAt(bx, bz);
+    if (bA && bB && bA.id === bB.id) return true;
+    if (bA && !bA.doorOpen) return false;
+    if (bB && !bB.doorOpen) return false;
+    // If one is inside an open-door building, require proximity to the doorway
+    if (bA && !bB) return Math.abs(ax - bA.doorX) < 75 && Math.abs(bx - bA.doorX) < 120;
+    if (bB && !bA) return Math.abs(bx - bB.doorX) < 75 && Math.abs(ax - bB.doorX) < 120;
+    return true;
   }
 
   triggerKeyAction(code) {
@@ -212,19 +331,7 @@ class StealthController {
     const p = this.getPlayer();
     if (!p || p.hp <= 0) return false;
 
-    // Double-tap A/D tactical roll detection
-    if (code === 'KeyA' || code === 'KeyD') {
-      const now = performance.now();
-      if (p.lastTapKey === code && now - p.lastTapAt < 240) {
-        this.bufferInput(p, code === 'KeyA' ? 'roll_left' : 'roll_right');
-        p.lastTapKey = null;
-      } else {
-        p.lastTapKey = code;
-        p.lastTapAt = now;
-      }
-      return true;
-    }
-    if (code === 'ShiftLeft' || code === 'ShiftRight') {
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Space') {
       this.bufferInput(p, 'roll');
       return true;
     }
@@ -232,27 +339,16 @@ class StealthController {
       this.bufferInput(p, 'interact');
       return true;
     }
-    if (code === 'KeyR') {
-      if (p.reloadTimer <= 0 && p.ammo < p.magSize) {
-        p.reloadTimer = p.reloadDuration;
-        this.engine.sound.playClick();
-      }
+    if (code === 'KeyC' || code === 'ControlLeft') {
+      p.crouching = !p.crouching;
       return true;
     }
-    if (code === 'KeyS' || code === 'ArrowDown') {
-      p.sKeyDownAt = performance.now();
-      if (!p.crouching) {
-        p.crouching = true;
-      } else {
-        p._crouchTogglePending = true;
-      }
+    if (code === 'KeyR') {
+      this.startReload(p);
       return true;
     }
     if (code === 'KeyQ') {
-      if (p.stoneCd <= 0 && !p.isAimingStone) {
-        p.isAimingStone = true;
-        p.stoneHoldTime = 0;
-      }
+      if (p.stoneCd <= 0 && !p.isAimingStone) p.isAimingStone = true;
       return true;
     }
     return false;
@@ -263,22 +359,9 @@ class StealthController {
     if (!s.isStealth || !s.running) return;
     const p = this.getPlayer();
     if (!p) return;
-
-    if (code === 'KeyS' || code === 'ArrowDown') {
-      const heldMs = performance.now() - (p.sKeyDownAt || 0);
-      if (heldMs > 230) {
-        // Hold-to-crouch released -> stand up
-        p.crouching = false;
-      } else if (p._crouchTogglePending) {
-        // Quick tap while already crouched -> toggle stand up
-        p.crouching = false;
-      }
-      p._crouchTogglePending = false;
-    }
     if (code === 'KeyQ' && p.isAimingStone) {
       this.throwStone(p);
       p.isAimingStone = false;
-      p.stoneHoldTime = 0;
     }
   }
 
@@ -286,30 +369,44 @@ class StealthController {
     player.inputBuffer = { action, ttl: 0.14 };
   }
 
-  getPlayer() {
-    const s = this.engine.state;
-    return s.units.find((u) => u.id === s.controlledUnitId && u.hp > 0);
+  startReload(p) {
+    if (p.reloadTimer > 0 || p.ammo >= p.magSize || p.reserveAmmo <= 0) return;
+    p.reloadTimer = p.reloadDuration;
+    if (this.engine.sound && typeof this.engine.sound.playReloadClick === 'function') {
+      this.engine.sound.playReloadClick();
+    }
   }
 
-  getStoneTargetX(player) {
+  getStoneTarget(player) {
     const s = this.engine.state;
-    const mx = s.mouseScreenX !== null && s.mouseScreenX !== undefined ? s.mouseScreenX + s.cameraX : player.x + player.facing * 220;
+    const st = s.stealth;
+    const groundY = (this.engine.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
+    const mx = s.mouseScreenX !== null && s.mouseScreenX !== undefined ? s.mouseScreenX + s.cameraX : player.x + player.facing * 210;
+    const my = s.mouseScreenY !== null && s.mouseScreenY !== undefined ? s.mouseScreenY : groundY + player.zOffset;
     const dx = Math.max(-340, Math.min(340, mx - player.x));
-    return Math.max(40, Math.min((s.stealth.worldWidth || 2400) - 40, player.x + (Math.abs(dx) < 55 ? player.facing * 175 : dx)));
+    const tx = Math.max(40, Math.min(st.worldWidth - 40, player.x + (Math.abs(dx) < 50 ? player.facing * 165 : dx)));
+    const tz = Math.max(st.zMin, Math.min(st.zMax, my - groundY));
+    return { x: tx, z: tz };
   }
 
   throwStone(player) {
     const s = this.engine.state;
     if (player.stoneCd > 0) return;
-    const targetX = this.getStoneTargetX(player);
+    const tgt = this.getStoneTarget(player);
     const flightT = 0.52;
     const g = 780;
-    const vx = (targetX - player.x) / flightT;
-    const vy = -0.5 * g * flightT;
-    s.stealth.stones.push({ x: player.x, y: -28, vx, vy, g });
-    player.facing = targetX >= player.x ? 1 : -1;
-    player.stoneCd = 1.6;
-    this.engine.sound.playClick();
+    s.stealth.stones.push({
+      x: player.x,
+      z: player.zOffset,
+      y: -28,
+      vx: (tgt.x - player.x) / flightT,
+      vz: (tgt.z - player.zOffset) / flightT,
+      vy: -0.5 * g * flightT,
+      g,
+    });
+    player.facing = tgt.x >= player.x ? 1 : -1;
+    player.stoneCd = 1.5;
+    if (this.engine.sound) this.engine.sound.playSample('grenade_throw', 0.55);
   }
 
   firePistol() {
@@ -319,8 +416,7 @@ class StealthController {
     if (!p || p.rollTimer > 0 || p.lungeTimer > 0 || p.attackTimer > 0 || p.reloadTimer > 0) return;
 
     if (p.ammo <= 0) {
-      p.reloadTimer = p.reloadDuration;
-      e.sound.playClick();
+      this.startReload(p);
       return;
     }
 
@@ -328,24 +424,22 @@ class StealthController {
     p.attackTimer = p.attackCooldown;
     p.recoil = 1.0;
 
-    // True 2D physical aim toward the spring-damped reticle (including breathing sway + muzzle climb!)
     const groundY = (e.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
-    const muzzleY = groundY + (p.zOffset || 24) + (p.crouching ? -22 : -32);
+    const muzzleY = groundY + p.zOffset + (p.crouching ? -22 : -32);
     const aimScrX = p.aimScreenX !== null ? p.aimScreenX : (p.x - s.cameraX) + p.facing * 200;
     const aimScrY = p.aimScreenY !== null ? p.aimScreenY : muzzleY;
     const targetWorldX = aimScrX + s.cameraX;
-    const targetWorldY = aimScrY;
     const dir = targetWorldX >= p.x ? 1 : -1;
     p.facing = dir;
 
     const muzzleX = p.x + dir * 20;
-    const rawAngle = Math.atan2(targetWorldY - muzzleY, targetWorldX - muzzleX);
+    const rawAngle = Math.atan2(aimScrY - muzzleY, targetWorldX - muzzleX);
     const baseSpread = p.crouching ? 0.012 : 0.048;
     const spread = baseSpread * (1.2 - p.aimStability * 0.85);
     const angle = rawAngle + (Math.random() - 0.5) * spread;
-    const speed = 940;
+    const speed = 960;
 
-    // Apply physical Mauser C96 Muzzle Climb + subtle horizontal kick
+    // Physical Mauser C96 Muzzle Climb
     const climbScale = p.crouching ? 0.58 : 1.0;
     p.recoilKickY = Math.max(-52, (p.recoilKickY || 0) - (13 + Math.random() * 6) * climbScale);
     p.recoilKickX = (p.recoilKickX || 0) + (Math.random() - 0.5) * 8 * climbScale;
@@ -354,13 +448,11 @@ class StealthController {
     const isPinpoint = p.crouching && p.aimStability > 0.72;
     s.projectiles.push({
       x: muzzleX,
-      prevX: muzzleX,
       yOffset: p.crouching ? -22 : -32,
-      prevYOffset: p.crouching ? -22 : -32,
       zOffset: p.zOffset,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      gravity: 145, // subtle real ballistic gravity drop
+      gravity: 140,
       damage: p.damage,
       faction: 'ally',
       isPinpoint,
@@ -371,6 +463,7 @@ class StealthController {
     // Physically bouncing brass shell casing
     s.stealth.casings.push({
       x: p.x + dir * 10,
+      z: p.zOffset,
       y: p.crouching ? -24 : -34,
       vx: -dir * (42 + Math.random() * 52),
       vy: -115 - Math.random() * 60,
@@ -380,10 +473,11 @@ class StealthController {
       life: 2.2,
     });
 
-    // Lingering translucent cordite gunsmoke puffs + muzzle sparks
+    // Cordite gunsmoke puffs
     for (let k = 0; k < 3; k++) {
       s.stealth.dustPuffs.push({
         x: muzzleX + dir * (4 + k * 5),
+        z: p.zOffset,
         y: (p.crouching ? -22 : -32) + (Math.random() - 0.5) * 4,
         vx: dir * (22 + Math.random() * 35),
         vy: -12 - Math.random() * 18,
@@ -394,105 +488,119 @@ class StealthController {
         color: 'rgba(215, 212, 200,',
       });
     }
-    for (let k = 0; k < 4; k++) {
-      s.particles.push({
-        x: muzzleX + dir * 2,
-        yOffset: p.crouching ? -22 : -32,
-        vx: Math.cos(angle + (Math.random() - 0.5) * 0.4) * (90 + Math.random() * 90),
-        vy: Math.sin(angle + (Math.random() - 0.5) * 0.4) * (90 + Math.random() * 90),
-        life: 0.12,
-        maxLife: 0.12,
-        size: 2.8,
-        color: '#fef08a',
-      });
-    }
 
     s.shake = Math.max(s.shake, 3.0);
     p.aimStability = Math.max(0, p.aimStability - 0.52);
-    if (e.sound && typeof e.sound.playGunshot === 'function') {
-      e.sound.playGunshot('rifleman');
-    }
 
-    // Visible 320px Gunshot Sound Ripple -> alerts guards to investigate shot origin!
-    this.emitSoundRipple(p.x, 320, 'shot');
+    // REAL Mauser C96 Pistol Gunshot MP3!
+    if (e.sound) e.sound.playSample('pistol', 1.15);
 
-    if (p.ammo <= 0) {
-      p.reloadTimer = p.reloadDuration;
-    }
+    this.emitSoundRipple(p.x, p.zOffset, 320, 'shot');
+    if (p.ammo <= 0) this.startReload(p);
   }
 
-  emitSoundRipple(x, radius, kind = 'shot') {
+  emitSoundRipple(x, z, radius, kind = 'shot') {
     const s = this.engine.state;
     s.stealth.ripples.push({
       x,
-      r: 14,
+      z,
+      r: 12,
       maxR: radius,
       life: kind === 'shot' ? 0.55 : 0.72,
       maxLife: kind === 'shot' ? 0.55 : 0.72,
       kind,
     });
 
-    // Alert guards within sound radius to investigate exact origin (smart AI!)
     for (const u of s.units) {
       if (u.faction !== 'enemy' || u.hp <= 0) continue;
-      if (Math.abs(u.x - x) <= radius) {
-        if (u.aiState !== 'alert') {
-          u.aiState = 'investigate';
-          u.investigateX = x;
-          u.investigateTimer = kind === 'stone' ? 4.4 : 5.2;
-          u.alertLevel = Math.max(u.alertLevel, kind === 'shot' ? 0.55 : 0.28);
-          u.facing = x >= u.x ? 1 : -1;
-          s.floatingTexts.push({
-            x: u.x,
-            yOffset: -58,
-            text: kind === 'shot' ? '?! 槍聲' : '? 什麼聲音',
-            color: kind === 'shot' ? '#fb923c' : '#7dd3fc',
-            life: 1.1,
-            maxLife: 1.1,
-          });
-        }
+      const dist = Math.hypot(u.x - x, (u.zOffset - z) * 1.4);
+      if (dist <= radius && u.aiState !== 'alert') {
+        u.aiState = 'investigate';
+        u.investigateX = x;
+        u.investigateZ = z;
+        u.investigateTimer = kind === 'stone' ? 4.4 : 5.0;
+        u.alertLevel = Math.max(u.alertLevel, kind === 'shot' ? 0.55 : 0.3);
+        u.facing = x >= u.x ? 1 : -1;
+        s.floatingTexts.push({
+          x: u.x,
+          yOffset: -58,
+          text: kind === 'shot' ? '?! 槍聲' : kind === 'door' ? '? 門聲' : kind === 'water' ? '? 水聲' : '? 什麼聲音',
+          color: kind === 'shot' ? '#fb923c' : '#7dd3fc',
+          life: 1.0,
+          maxLife: 1.0,
+        });
       }
     }
   }
 
-  isNearCover(x) {
+  findBestInteractPrompt(p) {
     const s = this.engine.state;
-    for (const w of s.lowWalls) {
-      if (Math.abs(w.x - x) <= 56) return true;
-    }
-    for (const c of s.craters) {
-      if (Math.abs(c.x - x) <= 52) return true;
-    }
-    return false;
-  }
+    const st = s.stealth;
 
-  findBackstabTarget(player) {
-    const s = this.engine.state;
-    let best = null;
-    let bestDist = 82;
+    // 1. Highest priority: Silent Backstab
+    let bestEnemy = null;
+    let bestEDist = 76;
     for (const u of s.units) {
       if (u.faction !== 'enemy' || u.hp <= 0) continue;
-      const dx = u.x - player.x;
-      const dist = Math.abs(dx);
-      if (dist > bestDist) continue;
-      // Backstab allowed if enemy is facing away OR unaware/investigating from close range
-      const behindEnemy = (dx > 0 && u.facing === 1) || (dx < 0 && u.facing === -1);
-      if (behindEnemy || u.aiState !== 'alert') {
-        best = u;
-        bestDist = dist;
+      const d = Math.hypot(u.x - p.x, (u.zOffset - p.zOffset) * 1.5);
+      if (d > bestEDist) continue;
+      if (!this.hasLineOfSight(p.x, p.zOffset, u.x, u.zOffset)) continue;
+      const behind = (u.x > p.x && u.facing === 1) || (u.x < p.x && u.facing === -1);
+      if (behind || u.aiState !== 'alert') {
+        bestEnemy = u;
+        bestEDist = d;
       }
     }
-    return best;
-  }
+    if (bestEnemy) return { kind: 'backstab', target: bestEnemy, x: bestEnemy.x, z: bestEnemy.zOffset, text: '[E] 無聲背刺' };
 
-  findNearbySabotage(player) {
-    const s = this.engine.state;
-    for (const t of s.stealth.sabotageTargets) {
-      if (!t.destroyed && t.fuseTimer <= 0 && Math.abs(t.x - player.x) <= 72) {
-        return t;
+    // 2. Sabotage Objective
+    for (const tgt of st.sabotageTargets) {
+      if (!tgt.destroyed && tgt.fuseTimer <= 0 && Math.hypot(tgt.x - p.x, (tgt.z - p.zOffset) * 1.4) <= 68) {
+        return { kind: 'sabotage', target: tgt, x: tgt.x, z: tgt.z, text: '[E] 安放炸藥' };
+      }
+    }
+
+    // 3. Pickup Medkit / Ammo
+    for (const pk of st.pickups) {
+      if (!pk.taken && Math.hypot(pk.x - p.x, (pk.z - p.zOffset) * 1.4) <= 46) {
+        return { kind: 'pickup', target: pk, x: pk.x, z: pk.z, text: `[E] 撿取 ${pk.kind === 'medkit' ? '急救包' : '彈匣'}` };
+      }
+    }
+
+    // 4. Open / Close Building Door
+    for (const b of st.buildings) {
+      if (Math.hypot(b.doorX - p.x, (b.zMax - p.zOffset) * 1.35) <= 52) {
+        const mode = b.doorOpen ? '關門' : p.crouching ? '輕推開門' : '快速推門';
+        return { kind: 'door', target: b, x: b.doorX, z: b.zMax, text: `[E] ${mode}` };
+      }
+    }
+
+    // 5. Extinguish Nearby Lantern
+    for (const l of st.lanterns) {
+      if (l.lit && Math.hypot(l.x - p.x, (l.z - p.zOffset) * 1.4) <= 44) {
+        return { kind: 'lantern', target: l, x: l.x, z: l.z, text: '[E] 熄滅油燈' };
       }
     }
     return null;
+  }
+
+  canWalkTo(x, z, curX, curZ) {
+    const st = this.engine.state.stealth;
+    const clampedX = Math.max(36, Math.min(st.worldWidth - 36, x));
+    const clampedZ = Math.max(st.zMin, Math.min(st.zMax, z));
+
+    for (const b of st.buildings) {
+      const wasIn = curX >= b.x && curX <= b.x + b.w && curZ >= b.zMin && curZ <= b.zMax;
+      const nowIn = clampedX >= b.x && clampedX <= b.x + b.w && clampedZ >= b.zMin && clampedZ <= b.zMax;
+      if (wasIn !== nowIn) {
+        // Must cross through open doorway (width 52px)
+        const inDoor = Math.abs(clampedX - b.doorX) <= 28 && b.doorOpen;
+        if (!inDoor) {
+          return { x: wasIn ? Math.max(b.x + 8, Math.min(b.x + b.w - 8, clampedX)) : curX, z: curZ };
+        }
+      }
+    }
+    return { x: clampedX, z: clampedZ };
   }
 
   update(dt) {
@@ -501,7 +609,6 @@ class StealthController {
     const st = s.stealth;
     if (!st) return;
 
-    // 0.055s Hitstop freeze for tactile backstab impact!
     if (st.hitstopTimer > 0) {
       st.hitstopTimer = Math.max(0, st.hitstopTimer - dt);
       s.shake = Math.max(0, s.shake - dt * 18);
@@ -511,6 +618,7 @@ class StealthController {
     s.time += dt;
     s.shake = Math.max(0, s.shake - dt * 22);
     s.skyFlash = Math.max(0, s.skyFlash - dt * 2.5);
+    if (st.puddleSplashCd > 0) st.puddleSplashCd = Math.max(0, st.puddleSplashCd - dt);
 
     const p = this.getPlayer();
     if (!p) {
@@ -518,7 +626,7 @@ class StealthController {
       return;
     }
 
-    // Cooldowns, Reload & Physical Reticle Spring + Breathing Sway + Recoil Recovery
+    // Cooldowns & Reload
     if (p.attackTimer > 0) p.attackTimer = Math.max(0, p.attackTimer - dt);
     if (p.rollCd > 0) p.rollCd = Math.max(0, p.rollCd - dt);
     if (p.stoneCd > 0) p.stoneCd = Math.max(0, p.stoneCd - dt);
@@ -528,21 +636,22 @@ class StealthController {
       p.reloadTimer -= dt;
       if (p.reloadTimer <= 0) {
         p.reloadTimer = 0;
-        p.ammo = p.magSize;
+        const need = p.magSize - p.ammo;
+        const take = Math.min(need, p.reserveAmmo);
+        p.ammo += take;
+        p.reserveAmmo -= take;
       }
     }
-    if (p.isAimingStone) p.stoneHoldTime += dt;
 
-    // Physical Spring-Damped Reticle (gun weight + breathing figure-8 sway + recoil climb recovery)
+    // Physical Spring-Damped Reticle
     const recDecay = Math.exp(-8.5 * dt);
     p.recoilKickY = (p.recoilKickY || 0) * recDecay;
     p.recoilKickX = (p.recoilKickX || 0) * recDecay;
-    const swayAmp = p.crouching && Math.abs(p.vx) < 8 ? 0.9 : Math.abs(p.vx) > 10 ? 5.5 : 3.2;
-    const swayX = Math.sin(s.time * 1.9) * swayAmp;
-    const swayY = Math.sin(s.time * 3.8) * swayAmp * 0.65;
+    const moving = Math.hypot(p.vx, p.vz) > 10;
+    const swayAmp = p.crouching && !moving ? 0.9 : moving ? 5.2 : 3.0;
     if (s.mouseScreenX !== null && s.mouseScreenX !== undefined) {
-      const targetScrX = s.mouseScreenX + swayX + p.recoilKickX;
-      const targetScrY = s.mouseScreenY + swayY + p.recoilKickY;
+      const targetScrX = s.mouseScreenX + Math.sin(s.time * 1.9) * swayAmp + p.recoilKickX;
+      const targetScrY = s.mouseScreenY + Math.sin(s.time * 3.8) * swayAmp * 0.65 + p.recoilKickY;
       if (p.aimScreenX === null) {
         p.aimScreenX = targetScrX;
         p.aimScreenY = targetScrY;
@@ -553,149 +662,149 @@ class StealthController {
       }
     }
 
-    // Detect nearby backstab target & sabotage objective
-    const backstabTarget = this.findBackstabTarget(p);
-    const sabotageTarget = this.findNearbySabotage(p);
-    st.backstabTargetId = backstabTarget ? backstabTarget.id : null;
-    st.sabotageNearId = sabotageTarget ? sabotageTarget.id : null;
+    st.prompt = this.findBestInteractPrompt(p);
 
-    // Process Input Buffer (0.14s forgiveness window)
+    // Process Input Buffer
     if (p.inputBuffer && p.inputBuffer.ttl > 0) {
       p.inputBuffer.ttl -= dt;
       const act = p.inputBuffer.action;
       if (p.rollTimer <= 0 && p.lungeTimer <= 0) {
-        if (act === 'interact') {
-          if (backstabTarget) {
-            // Execute Magnetic Lunge-Snap Silent Backstab!
+        if (act === 'interact' && st.prompt) {
+          const pr = st.prompt;
+          p.inputBuffer.ttl = 0;
+          if (pr.kind === 'backstab') {
             p.lungeTimer = 0.18;
             p.lungeFromX = p.x;
-            p.lungeToX = backstabTarget.x - backstabTarget.facing * 20;
-            p.lungeTargetId = backstabTarget.id;
-            p.facing = backstabTarget.x >= p.x ? 1 : -1;
-            p.inputBuffer.ttl = 0;
-          } else if (sabotageTarget) {
-            sabotageTarget.fuseTimer = 0.85;
-            p.inputBuffer.ttl = 0;
-            s.floatingTexts.push({
-              x: sabotageTarget.x,
-              yOffset: -64,
-              text: '炸藥已安放！快退開！',
-              color: '#facc15',
-              life: 1.3,
-              maxLife: 1.3,
-            });
-            e.sound.playClick();
+            p.lungeFromZ = p.zOffset;
+            p.lungeToX = pr.target.x - pr.target.facing * 18;
+            p.lungeToZ = pr.target.zOffset;
+            p.lungeTargetId = pr.target.id;
+            p.facing = pr.target.x >= p.x ? 1 : -1;
+          } else if (pr.kind === 'door') {
+            const quiet = p.crouching;
+            pr.target.doorOpen = !pr.target.doorOpen;
+            if (e.sound) e.sound.playDoorOpen(quiet);
+            if (!quiet && pr.target.doorOpen) {
+              this.emitSoundRipple(pr.target.doorX, pr.target.zMax, 190, 'door');
+            }
+          } else if (pr.kind === 'sabotage') {
+            pr.target.fuseTimer = 1.6;
+            pr.target.lastTick = 2;
+            s.floatingTexts.push({ x: pr.target.x, yOffset: -64, text: '炸藥已安放！快退開！', color: '#facc15', life: 1.4, maxLife: 1.4 });
+            if (e.sound) e.sound.playSample('click', 1.0);
+          } else if (pr.kind === 'pickup') {
+            pr.target.taken = true;
+            if (pr.target.kind === 'medkit') {
+              p.hp = Math.min(p.maxHp, p.hp + 45);
+              if (e.sound) e.sound.playSample('heal', 1.0);
+            } else {
+              p.reserveAmmo += 10;
+              if (e.sound) e.sound.playReloadClick();
+            }
+            s.floatingTexts.push({ x: pr.target.x, yOffset: -48, text: pr.target.label, color: '#86efac', life: 1.1, maxLife: 1.1 });
+          } else if (pr.kind === 'lantern') {
+            pr.target.lit = false;
+            if (e.sound) e.sound.playSample('click', 0.8);
+            s.floatingTexts.push({ x: pr.target.x, yOffset: -54, text: '已熄燈（暗區隱蔽）', color: '#cbd5e1', life: 1.0, maxLife: 1.0 });
           }
-        } else if ((act === 'roll' || act === 'roll_left' || act === 'roll_right') && p.rollCd <= 0) {
-          const rDir =
-            act === 'roll_left'
-              ? -1
-              : act === 'roll_right'
-              ? 1
-              : e.keys['KeyA'] || e.keys['ArrowLeft']
-              ? -1
-              : e.keys['KeyD'] || e.keys['ArrowRight']
-              ? 1
-              : p.facing;
-          p.rollDir = rDir;
-          p.facing = rDir;
+        } else if (act === 'roll' && p.rollCd <= 0) {
+          const ix = (e.keys['KeyD'] || e.keys['ArrowRight'] ? 1 : 0) - (e.keys['KeyA'] || e.keys['ArrowLeft'] ? 1 : 0);
+          const iz = (e.keys['KeyS'] || e.keys['ArrowDown'] ? 1 : 0) - (e.keys['KeyW'] || e.keys['ArrowUp'] ? 1 : 0);
+          const len = Math.hypot(ix, iz);
+          p.rollDirX = len > 0 ? ix / len : p.facing;
+          p.rollDirZ = len > 0 ? iz / len : 0;
+          p.rollDir = p.rollDirX >= 0 ? 1 : -1;
+          p.facing = p.rollDir;
           p.rollTimer = 0.34;
-          p.rollCd = 2.2;
+          p.rollCd = 2.1;
           p.crouching = false;
           p.inputBuffer.ttl = 0;
-          this.emitSoundRipple(p.x, 95, 'roll');
+          if (e.sound) e.sound.playRoll();
+          this.emitSoundRipple(p.x, p.zOffset, 95, 'roll');
         }
       }
     }
 
-    // Active Lunge-Snap Backstab Execution
+    // Movement: Lunge / Roll / 2.5D WASD
     if (p.lungeTimer > 0) {
       p.lungeTimer -= dt;
       const prog = 1 - Math.max(0, p.lungeTimer) / 0.18;
       p.x = p.lungeFromX + (p.lungeToX - p.lungeFromX) * Math.min(1, prog * 1.15);
+      p.zOffset = p.lungeFromZ + (p.lungeToZ - p.lungeFromZ) * Math.min(1, prog * 1.15);
       if (p.lungeTimer <= 0) {
         const tgt = s.units.find((u) => u.id === p.lungeTargetId && u.hp > 0);
         if (tgt) {
           tgt.hp = 0;
           st.stealthKills++;
           s.stats.kills++;
-          st.hitstopTimer = 0.055; // crisp impact freeze!
+          st.hitstopTimer = 0.055;
           s.shake = 5.5;
           s.corpses.push({ x: tgt.x, zOffset: tgt.zOffset, faction: 'enemy', facing: tgt.facing, type: tgt.type, skinId: tgt.skinId, alpha: 1 });
-          s.slashArcs.push({
-            x: tgt.x,
-            y: -26,
-            facing: p.facing,
-            life: 0.24,
-            maxLife: 0.24,
-            color: '#f8fafc',
-          });
-          s.floatingTexts.push({
-            x: tgt.x,
-            yOffset: -60,
-            text: '無聲暗殺！',
-            color: '#fde047',
-            life: 1.1,
-            maxLife: 1.1,
-          });
-          if (e.sound && typeof e.sound.playMelee === 'function') e.sound.playMelee();
+          s.slashArcs.push({ x: tgt.x, y: -26, facing: p.facing, life: 0.24, maxLife: 0.24, color: '#f8fafc' });
+          s.floatingTexts.push({ x: tgt.x, yOffset: -60, text: '無聲暗殺！', color: '#fde047', life: 1.1, maxLife: 1.1 });
+          if (e.sound) e.sound.playSample('bayonet', 1.1);
         }
         p.lungeTargetId = null;
       }
     } else if (p.rollTimer > 0) {
-      // Tactical Roll Movement (invulnerable frames)
       p.rollTimer -= dt;
-      p.vx = p.rollDir * 315;
-      p.x = Math.max(40, Math.min(st.worldWidth - 40, p.x + p.vx * dt));
+      const next = this.canWalkTo(p.x + p.rollDirX * 300 * dt, p.zOffset + p.rollDirZ * 150 * dt, p.x, p.zOffset);
+      p.x = next.x;
+      p.zOffset = next.z;
       p.walkPhase += dt * 18;
     } else {
-      // Smooth Acceleration / Deceleration Horizontal Movement
-      const moveInput = (e.keys['KeyD'] || e.keys['ArrowRight'] ? 1 : 0) - (e.keys['KeyA'] || e.keys['ArrowLeft'] ? 1 : 0);
-      const maxSpd = p.crouching ? 88 : p.speed;
-      const targetVx = moveInput * maxSpd;
-      const accelRate = moveInput !== 0 ? 1 / 0.06 : 1 / 0.08; // 0.06s start, 0.08s crisp stop
-      p.vx += (targetVx - p.vx) * Math.min(1, dt * accelRate);
-      if (Math.abs(p.vx) < 2 && moveInput === 0) p.vx = 0;
+      const ix = (e.keys['KeyD'] || e.keys['ArrowRight'] ? 1 : 0) - (e.keys['KeyA'] || e.keys['ArrowLeft'] ? 1 : 0);
+      const iz = (e.keys['KeyS'] || e.keys['ArrowDown'] ? 1 : 0) - (e.keys['KeyW'] || e.keys['ArrowUp'] ? 1 : 0);
+      const len = Math.hypot(ix, iz) || 1;
+      const spdMult = p.crouching ? 0.56 : 1.0;
+      const tvx = (ix / len) * p.speed * spdMult;
+      const tvz = (iz / len) * p.zSpeed * spdMult;
+      const accel = ix !== 0 || iz !== 0 ? 1 / 0.06 : 1 / 0.08;
+      p.vx += (tvx - p.vx) * Math.min(1, dt * accel);
+      p.vz += (tvz - p.vz) * Math.min(1, dt * accel);
+      if (Math.abs(p.vx) < 2 && ix === 0) p.vx = 0;
+      if (Math.abs(p.vz) < 2 && iz === 0) p.vz = 0;
 
-      p.x = Math.max(40, Math.min(st.worldWidth - 40, p.x + p.vx * dt));
-      if (Math.abs(p.vx) > 6) {
+      const next = this.canWalkTo(p.x + p.vx * dt, p.zOffset + p.vz * dt, p.x, p.zOffset);
+      p.x = next.x;
+      p.zOffset = next.z;
+
+      if (Math.hypot(p.vx, p.vz) > 10) {
         p.walkPhase += dt * (p.crouching ? 6.5 : 10.5);
-        p.facing = p.vx > 0 ? 1 : -1;
+        if (Math.abs(p.vx) > 6) p.facing = p.vx > 0 ? 1 : -1;
+        const wet = this.isInPuddle(p.x, p.zOffset);
+        if (e.sound) e.sound.playFootstep(wet, p.crouching);
+        if (wet && !p.crouching && st.puddleSplashCd <= 0) {
+          st.puddleSplashCd = 0.55;
+          this.emitSoundRipple(p.x, p.zOffset, 130, 'water');
+        }
       }
 
-      // Dynamic Aim Stability Convergence (fast when crouched & still)
-      if (Math.abs(p.vx) < 8) {
+      if (Math.hypot(p.vx, p.vz) < 8) {
         p.aimStability = Math.min(1, p.aimStability + dt * (p.crouching ? 4.0 : 2.1));
       } else {
         p.aimStability = Math.max(0.1, p.aimStability - dt * 1.8);
       }
-
-      // Continuous fire if mouse held
-      if (e.isMouseFiring) {
-        this.firePistol();
-      }
+      if (e.isMouseFiring) this.firePistol();
     }
 
-    // Magnetic Cover Concealment Check & Native Stickman Pose Sync
-    p.stealthHidden = p.crouching && this.isNearCover(p.x) && p.rollTimer <= 0 && p.lungeTimer <= 0;
-    const targetVig = p.stealthHidden ? 1 : 0;
-    st.coverVignette += (targetVig - st.coverVignette) * Math.min(1, dt * 8);
-    p.crouchAmount = (p.crouchAmount || 0) + ((p.crouching ? 0.95 : 0) - (p.crouchAmount || 0)) * Math.min(1, dt * 14);
+    // Concealment & Smooth Building Cutaway Facade
+    p.inDarkZone = !this.isInLitZone(p.x, p.zOffset);
+    p.stealthHidden = p.crouching && (this.isNearCover(p.x, p.zOffset) || p.inDarkZone) && p.rollTimer <= 0 && p.lungeTimer <= 0;
+    st.coverVignette += ((p.stealthHidden ? 1 : 0) - st.coverVignette) * Math.min(1, dt * 8);
+    p.crouchAmount += ((p.crouching ? 0.95 : 0) - p.crouchAmount) * Math.min(1, dt * 14);
     p.runPhase = p.walkPhase;
-    p.isMoving = Math.abs(p.vx) > 6 || p.rollTimer > 0;
+    p.isMoving = Math.hypot(p.vx, p.vz) > 6 || p.rollTimer > 0;
     p.shootAnim = p.recoil;
     p.reloadTime = p.reloadDuration;
-    p.animSeed = 1.2;
-    for (const u of s.units) {
-      if (u.faction === 'enemy') {
-        u.runPhase = u.walkPhase;
-        u.isMoving = u.aiState !== 'patrol' || u.pauseTimer <= 0;
-        u.shootAnim = u.recoil || 0;
-        u.animSeed = u.id * 0.7;
-      }
+
+    const pBld = this.getBuildingAt(p.x, p.zOffset);
+    for (const b of st.buildings) {
+      const targetCut = (pBld && pBld.id === b.id) || b.doorOpen ? 0.14 : 1.0;
+      b.cutaway += (targetCut - b.cutaway) * Math.min(1, dt * 7);
     }
 
-    // Update Look-Ahead Camera (+135px toward mouse aim / facing)
+    // Look-Ahead Camera
     const canvasW = e.canvas.width || 1280;
     const maxCam = Math.max(0, st.worldWidth - canvasW);
     let lookDir = p.facing;
@@ -706,98 +815,96 @@ class StealthController {
     const desiredCam = Math.max(0, Math.min(maxCam, p.x + lookDir * 135 - canvasW * 0.48));
     s.cameraX += (desiredCam - s.cameraX) * Math.min(1, dt * 6.5);
 
-    // Update Sabotage Demolition Fuses
+    // Sabotage Demolition Fuses (with ticking sound!)
     for (const tgt of st.sabotageTargets) {
       if (!tgt.destroyed && tgt.fuseTimer > 0) {
         tgt.fuseTimer -= dt;
+        const tickBucket = Math.ceil(tgt.fuseTimer * 4);
+        if (tickBucket !== tgt.lastTick && tgt.fuseTimer > 0) {
+          tgt.lastTick = tickBucket;
+          if (e.sound) e.sound.playFuseTick();
+        }
         if (tgt.fuseTimer <= 0) {
           tgt.destroyed = true;
-          s.shake = 10;
-          s.skyFlash = 0.65;
-          if (e.sound && typeof e.sound.playExplosion === 'function') e.sound.playExplosion();
-          for (let k = 0; k < 22; k++) {
+          s.shake = 12;
+          s.skyFlash = 0.7;
+          if (e.sound) e.sound.playSample('explosion_big', 1.15);
+          for (let k = 0; k < 24; k++) {
             const ang = Math.random() * Math.PI * 2;
-            const spd = 60 + Math.random() * 190;
+            const spd = 60 + Math.random() * 210;
             s.particles.push({
-              x: tgt.x,
-              yOffset: -18,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd - 90,
-              life: 0.75,
-              maxLife: 0.75,
-              size: 4 + Math.random() * 4,
-              color: k % 2 === 0 ? '#f97316' : '#fde047',
-              gravity: 260,
+              x: tgt.x, yOffset: -18, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 95,
+              life: 0.78, maxLife: 0.78, size: 4 + Math.random() * 4, color: k % 2 === 0 ? '#f97316' : '#fde047', gravity: 260,
             });
           }
-          s.floatingTexts.push({
-            x: tgt.x,
-            yOffset: -72,
-            text: `目標摧毀：${tgt.name}！`,
-            color: '#86efac',
-            life: 1.8,
-            maxLife: 1.8,
-          });
-          this.emitSoundRipple(tgt.x, 420, 'shot');
+          s.floatingTexts.push({ x: tgt.x, yOffset: -72, text: `目標摧毀：${tgt.name}！`, color: '#86efac', life: 1.8, maxLife: 1.8 });
+          this.emitSoundRipple(tgt.x, tgt.z, 440, 'shot');
         }
       }
     }
 
-    // Update Thrown Stones
+    // Thrown Stones
     for (let i = st.stones.length - 1; i >= 0; i--) {
       const stone = st.stones[i];
       stone.x += stone.vx * dt;
+      stone.z += stone.vz * dt;
       stone.vy += stone.g * dt;
       stone.y += stone.vy * dt;
       if (stone.y >= 0) {
-        this.emitSoundRipple(stone.x, 225, 'stone');
-        if (e.sound && typeof e.sound.playClick === 'function') e.sound.playClick();
+        if (e.sound) e.sound.playStoneHit();
+        this.emitSoundRipple(stone.x, stone.z, 230, 'stone');
         st.stones.splice(i, 1);
       }
     }
 
-    // Update Sound Ripples
+    // Ripples
     for (let i = st.ripples.length - 1; i >= 0; i--) {
       const rp = st.ripples[i];
       rp.life -= dt;
       const prog = 1 - Math.max(0, rp.life) / rp.maxLife;
-      rp.r = 14 + (rp.maxR - 14) * (1 - Math.pow(1 - prog, 2));
+      rp.r = 12 + (rp.maxR - 12) * (1 - Math.pow(1 - prog, 2));
       if (rp.life <= 0) st.ripples.splice(i, 1);
     }
 
-    // Update Sweeping Searchlight
+    // Sweeping Searchlight
     let inSearchlight = false;
     for (const sl of st.searchlights) {
       sl.phase += dt * sl.speed;
       sl.x = sl.sweepCenter + Math.sin(sl.phase) * sl.sweepRange;
-      if (!p.stealthHidden && p.rollTimer <= 0 && Math.abs(p.x - sl.x) < sl.beamWidth * 0.55) {
+      if (!p.stealthHidden && !pBld && p.rollTimer <= 0 && Math.abs(p.x - sl.x) < sl.beamWidth * 0.55) {
         inSearchlight = true;
       }
     }
 
-    // Update Enemy Patrol & Alert AI
+    // Enemy 2.5D Patrol & Alert AI
     for (const u of s.units) {
       if (u.faction !== 'enemy' || u.hp <= 0) continue;
       if (u.attackTimer > 0) u.attackTimer = Math.max(0, u.attackTimer - dt);
       if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt * 6);
+      u.shootAnim = u.recoil;
 
-      // Vision cone detection check
       const dx = p.x - u.x;
-      const dist = Math.abs(dx);
+      const dz = p.zOffset - u.zOffset;
+      const dist = Math.hypot(dx, dz * 1.4);
       const inFront = (dx > 0 && u.facing === 1) || (dx < 0 && u.facing === -1);
-      const effectiveRange = p.stealthHidden ? 38 : p.crouching ? u.visionRange * 0.62 : u.visionRange;
-      const seesPlayer = (inFront && dist < effectiveRange && !p.stealthHidden) || (inSearchlight && dist < 340);
+      const coneHalfZ = 14 + (Math.abs(dx) / (u.visionRange || 230)) * 28;
+      const darkMult = p.inDarkZone ? 0.58 : 1.0;
+      const effectiveRange = (p.stealthHidden ? 36 : p.crouching ? u.visionRange * 0.65 : u.visionRange) * darkMult;
+      const los = this.hasLineOfSight(u.x, u.zOffset, p.x, p.zOffset);
+      const seesPlayer = los && ((inFront && Math.abs(dx) < effectiveRange && Math.abs(dz) < coneHalfZ && !p.stealthHidden) || (inSearchlight && dist < 340));
 
       if (seesPlayer) {
-        const gain = dist < 110 || inSearchlight ? 2.4 : 1.15;
+        const gain = dist < 105 || inSearchlight ? 2.4 : 1.15;
         u.alertLevel = Math.min(1, u.alertLevel + dt * gain);
         if (u.alertLevel >= 1) {
           if (u.aiState !== 'alert') {
             u.aiState = 'alert';
             st.alertsTriggered++;
+            if (e.sound) e.sound.playSample('whistle', 0.85);
             s.floatingTexts.push({ x: u.x, yOffset: -62, text: '! 發現敵蹤', color: '#ef4444', life: 1.2, maxLife: 1.2 });
           }
           u.investigateX = p.x;
+          u.investigateZ = p.zOffset;
           u.investigateTimer = 4.5;
         }
       } else {
@@ -810,32 +917,35 @@ class StealthController {
 
       if (u.aiState === 'alert') {
         u.facing = p.x >= u.x ? 1 : -1;
-        if (dist > 250) {
-          u.x += u.facing * u.speed * 1.45 * dt;
+        u.isMoving = false;
+        if (dist > 240 && los) {
+          const next = this.canWalkTo(u.x + u.facing * u.speed * 1.35 * dt, u.zOffset + Math.sign(dz) * 28 * dt, u.x, u.zOffset);
+          u.x = next.x;
+          u.zOffset = next.z;
           u.walkPhase += dt * 9;
+          u.isMoving = true;
         }
-        if (dist <= u.range && u.attackTimer <= 0 && !p.stealthHidden) {
+        if (dist <= u.range && los && u.attackTimer <= 0 && !p.stealthHidden) {
           u.attackTimer = u.attackCooldown;
           u.recoil = 1.0;
           s.projectiles.push({
-            x: u.x + u.facing * 18,
-            yOffset: -30,
-            zOffset: u.zOffset,
-            vx: u.facing * 640,
-            vy: (Math.random() - 0.5) * 40,
-            damage: u.damage,
-            faction: 'enemy',
-            ttl: 0.65,
-            color: '#f87171',
+            x: u.x + u.facing * 18, yOffset: -30, zOffset: u.zOffset,
+            vx: u.facing * 650, vy: (Math.random() - 0.5) * 40, damage: u.damage, faction: 'enemy', ttl: 0.65, color: '#f87171',
           });
-          if (e.sound && typeof e.sound.playGunshot === 'function') e.sound.playGunshot('rifleman');
+          if (e.sound) e.sound.playSample('rifle', 0.9);
         }
       } else if (u.aiState === 'investigate') {
-        if (u.investigateX !== null && Math.abs(u.investigateX - u.x) > 18) {
-          u.facing = u.investigateX >= u.x ? 1 : -1;
-          u.x += u.facing * u.speed * 1.15 * dt;
+        const ix = u.investigateX !== null ? u.investigateX : u.x;
+        const iz = u.investigateZ !== null ? u.investigateZ : u.zOffset;
+        if (Math.hypot(ix - u.x, iz - u.zOffset) > 20) {
+          u.facing = ix >= u.x ? 1 : -1;
+          const next = this.canWalkTo(u.x + Math.sign(ix - u.x) * u.speed * 1.1 * dt, u.zOffset + Math.sign(iz - u.zOffset) * 28 * dt, u.x, u.zOffset);
+          u.x = next.x;
+          u.zOffset = next.z;
           u.walkPhase += dt * 7.5;
+          u.isMoving = true;
         } else {
+          u.isMoving = false;
           u.investigateTimer -= dt;
           if (u.investigateTimer <= 0) {
             u.aiState = 'patrol';
@@ -843,119 +953,99 @@ class StealthController {
           }
         }
       } else {
-        // Calm Patrol Route
         if (u.pauseTimer > 0) {
           u.pauseTimer -= dt;
+          u.isMoving = false;
         } else {
           u.x += u.facing * u.speed * dt;
           u.walkPhase += dt * 6;
-          if (u.x <= u.patrolMin) {
-            u.x = u.patrolMin;
-            u.facing = 1;
-            u.pauseTimer = 1.3;
-          } else if (u.x >= u.patrolMax) {
-            u.x = u.patrolMax;
-            u.facing = -1;
-            u.pauseTimer = 1.3;
-          }
+          u.isMoving = true;
+          if (u.x <= u.patrolMin) { u.x = u.patrolMin; u.facing = 1; u.pauseTimer = 1.3; }
+          else if (u.x >= u.patrolMax) { u.x = u.patrolMax; u.facing = -1; u.pauseTimer = 1.3; }
         }
       }
+      u.runPhase = u.walkPhase;
     }
 
-    // Update Projectiles, Ballistic Gravity, Ground Ricochet Sparks & Hit Detection
+    // Projectiles, Shootable Lanterns, Ricochets & Hit Detection
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
-      pr.prevX = pr.x;
-      pr.prevYOffset = pr.yOffset;
       pr.x += pr.vx * dt;
       if (pr.gravity) pr.vy = (pr.vy || 0) + pr.gravity * dt;
       pr.yOffset += (pr.vy || 0) * dt;
       pr.ttl -= dt;
       let hit = false;
 
-      // Ground impact -> bouncing ricochet sparks & dirt dust!
       if (pr.yOffset >= 2) {
         hit = true;
+        if (e.sound) e.sound.playRicochet();
         for (let k = 0; k < 5; k++) {
           s.particles.push({
-            x: pr.x,
-            yOffset: -1,
-            vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 120,
-            vy: -60 - Math.random() * 110,
-            life: 0.24,
-            maxLife: 0.24,
-            size: 2.0,
-            color: k % 2 === 0 ? '#fde047' : '#fb923c',
-            gravity: 340,
+            x: pr.x, yOffset: -1, vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 100,
+            life: 0.24, maxLife: 0.24, size: 2.0, color: k % 2 === 0 ? '#fde047' : '#fb923c', gravity: 340,
           });
         }
-        st.dustPuffs.push({
-          x: pr.x,
-          y: -2,
-          vx: (Math.random() - 0.5) * 20,
-          vy: -16,
-          r: 5,
-          grow: 16,
-          life: 0.42,
-          maxLife: 0.42,
-          color: 'rgba(160, 148, 128,',
-        });
-      } else if (pr.faction === 'enemy') {
-        if (Math.abs(pr.x - p.x) < 16 && p.rollTimer <= 0 && !p.stealthHidden) {
+      } else if (pr.faction === 'ally') {
+        // Check shootable lanterns!
+        for (const l of st.lanterns) {
+          if (l.lit && Math.abs(pr.x - l.x) < 16 && pr.yOffset < -48 && pr.yOffset > -92) {
+            l.lit = false;
+            hit = true;
+            if (e.sound) e.sound.playGlassBreak();
+            for (let k = 0; k < 8; k++) {
+              s.particles.push({
+                x: l.x, yOffset: -72, vx: (Math.random() - 0.5) * 130, vy: -40 + Math.random() * 90,
+                life: 0.38, maxLife: 0.38, size: 2.0, color: '#fef08a', gravity: 320,
+              });
+            }
+            this.emitSoundRipple(l.x, l.z, 150, 'stone');
+            break;
+          }
+        }
+        if (!hit) {
+          for (const u of s.units) {
+            if (u.faction !== 'enemy' || u.hp <= 0) continue;
+            if (Math.abs(pr.x - u.x) < 20 && Math.abs(pr.zOffset - u.zOffset) < 26 && pr.yOffset > -54 && pr.yOffset < 6) {
+              const isHeadshot = pr.yOffset < -29 || pr.isPinpoint;
+              const dmg = Math.round(pr.damage * (isHeadshot ? 1.85 : 1.0));
+              u.hp -= dmg;
+              u.aiState = 'alert';
+              u.alertLevel = 1;
+              u.facing = p.x >= u.x ? 1 : -1;
+              p.hitConfirmTimer = 0.22;
+              p.hitConfirmCrit = isHeadshot;
+              if (isHeadshot && e.sound) e.sound.playCritHit();
+              s.floatingTexts.push({
+                x: u.x, yOffset: -54, text: isHeadshot ? `爆頭 -${dmg}!` : `-${dmg}`,
+                color: isHeadshot ? '#facc15' : '#fef08a', life: 0.85, maxLife: 0.85,
+              });
+              if (u.hp <= 0) {
+                s.stats.kills++;
+                s.corpses.push({ x: u.x, zOffset: u.zOffset, faction: 'enemy', facing: u.facing, type: u.type, skinId: u.skinId, alpha: 1 });
+              }
+              hit = true;
+              break;
+            }
+          }
+        }
+      } else {
+        if (Math.abs(pr.x - p.x) < 16 && Math.abs(pr.zOffset - p.zOffset) < 22 && p.rollTimer <= 0 && !p.stealthHidden) {
           p.hp -= pr.damage;
           s.shake = Math.max(s.shake, 4.5);
           s.floatingTexts.push({ x: p.x, yOffset: -52, text: `-${pr.damage}`, color: '#f87171', life: 0.7, maxLife: 0.7 });
           hit = true;
-          if (p.hp <= 0) {
-            this.finishMission(false);
-            return;
-          }
-        }
-      } else {
-        for (const u of s.units) {
-          if (u.faction !== 'enemy' || u.hp <= 0) continue;
-          if (Math.abs(pr.x - u.x) < 20 && pr.yOffset > -54 && pr.yOffset < 6) {
-            // True vertical headshot detection (aimed at upper head/helmet OR crouched pinpoint)
-            const isHeadshot = pr.yOffset < -29 || pr.isPinpoint;
-            const dmg = Math.round(pr.damage * (isHeadshot ? 1.85 : 1.0));
-            u.hp -= dmg;
-            u.aiState = 'alert';
-            u.alertLevel = 1;
-            u.facing = p.x >= u.x ? 1 : -1;
-            p.hitConfirmTimer = 0.22;
-            p.hitConfirmCrit = isHeadshot;
-            s.floatingTexts.push({
-              x: u.x,
-              yOffset: -54,
-              text: isHeadshot ? `爆頭 -${dmg}!` : `-${dmg}`,
-              color: isHeadshot ? '#facc15' : '#fef08a',
-              life: 0.85,
-              maxLife: 0.85,
-            });
-            if (u.hp <= 0) {
-              s.stats.kills++;
-              s.corpses.push({ x: u.x, zOffset: u.zOffset, faction: 'enemy', facing: u.facing, type: u.type, skinId: u.skinId, alpha: 1 });
-            }
-            hit = true;
-            break;
-          }
+          if (p.hp <= 0) { this.finishMission(false); return; }
         }
       }
       if (hit || pr.ttl <= 0) s.projectiles.splice(i, 1);
     }
 
-    // Update Physically Bouncing Brass Casings & Dust/Gunsmoke Puffs
-    if ((Math.abs(p.vx) > 95 || p.rollTimer > 0) && Math.random() < dt * 10) {
+    // Bouncing Brass Casings (with clink sound!) & Dust Puffs
+    if ((Math.hypot(p.vx, p.vz) > 95 || p.rollTimer > 0) && Math.random() < dt * 9) {
       st.dustPuffs.push({
-        x: p.x - p.facing * 6,
-        y: -2,
-        vx: -p.vx * 0.15 + (Math.random() - 0.5) * 18,
-        vy: -14 - Math.random() * 14,
-        r: 3.5,
-        grow: 10,
-        life: 0.38,
-        maxLife: 0.38,
-        color: 'rgba(148, 140, 124,',
+        x: p.x - p.facing * 6, z: p.zOffset, y: -2,
+        vx: -p.vx * 0.15 + (Math.random() - 0.5) * 18, vy: -14 - Math.random() * 14,
+        r: 3.5, grow: 10, life: 0.36, maxLife: 0.36, color: 'rgba(148, 140, 124,',
       });
     }
     for (let i = st.casings.length - 1; i >= 0; i--) {
@@ -968,32 +1058,23 @@ class StealthController {
       if (c.y >= 0) {
         c.y = 0;
         if (c.bounces < 2 && Math.abs(c.vy) > 35) {
+          if (c.bounces === 0 && e.sound) e.sound.playCasingClink();
           c.vy = -c.vy * 0.42;
           c.vx *= 0.62;
           c.vrot *= 0.55;
           c.bounces++;
-        } else {
-          c.vy = 0;
-          c.vx *= 0.82;
-          c.vrot = 0;
-        }
+        } else { c.vy = 0; c.vx *= 0.82; c.vrot = 0; }
       }
       if (c.life <= 0) st.casings.splice(i, 1);
     }
     for (let i = st.dustPuffs.length - 1; i >= 0; i--) {
       const d = st.dustPuffs[i];
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.r += d.grow * dt;
-      d.life -= dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.r += d.grow * dt; d.life -= dt;
       if (d.life <= 0) st.dustPuffs.splice(i, 1);
     }
-
-    // Update Particles, Slash Arcs & Floating Texts
     for (let i = s.particles.length - 1; i >= 0; i--) {
       const pt = s.particles[i];
-      pt.x += (pt.vx || 0) * dt;
-      pt.yOffset = (pt.yOffset || 0) + (pt.vy || 0) * dt;
+      pt.x += (pt.vx || 0) * dt; pt.yOffset = (pt.yOffset || 0) + (pt.vy || 0) * dt;
       if (pt.gravity) pt.vy += pt.gravity * dt;
       pt.life -= dt;
       if (pt.life <= 0) s.particles.splice(i, 1);
@@ -1007,13 +1088,17 @@ class StealthController {
       s.floatingTexts[i].life -= dt;
       if (s.floatingTexts[i].life <= 0) s.floatingTexts.splice(i, 1);
     }
+    for (const r of st.rain) {
+      r.y += r.spd * dt;
+      r.x -= r.spd * 0.14 * dt;
+      if (r.y > 1) { r.y = -0.05; r.x = Math.random(); }
+    }
 
-    // Clean dead enemy units
     s.units = s.units.filter((u) => u.hp > 0);
 
-    // Check Victory: Both targets destroyed AND reached extraction point!
+    // Victory check
     const allDestroyed = st.sabotageTargets.every((t) => t.destroyed);
-    if (allDestroyed && p.x >= st.extractX - 45) {
+    if (allDestroyed && Math.hypot(p.x - st.extractX, (p.zOffset - st.extractZ) * 1.4) <= 55) {
       this.finishMission(true);
     }
   }
@@ -1025,6 +1110,7 @@ class StealthController {
     s.result = win ? 'win' : 'loss';
     s.running = false;
     if (e.canvas) e.canvas.style.cursor = '';
+    if (e.sound && typeof e.sound.stopAmbience === 'function') e.sound.stopAmbience();
     const earnedMedals = win ? 2 : 0;
     if (win) {
       e.saveData.medals = (e.saveData.medals || 0) + earnedMedals;
@@ -1042,228 +1128,441 @@ class StealthController {
 }
 
 /**
- * World-Space & Screen-Space Stealth Visual Overlay Renderer
- * Draws 3-color enemy vision cones, sweeping searchlight, sabotage targets,
- * extraction beacon, [E] backstab marker, Q parabolic stone preview,
- * gunshot/stone sound ripples, dynamic C96 crosshair, and stealth cover vignette.
+ * Custom 1937 Shanghai Suzhou Creek Night Sky & Parallax Backdrop (replaces London Blitz!)
+ */
+window.WWIIStick.renderShanghaiBackdrop = function (ctx, width, height, groundY, cameraX, time) {
+  // Deep smoky indigo-amber 1937 autumn night sky
+  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+  sky.addColorStop(0, '#0a0d14');
+  sky.addColorStop(0.55, '#171c26');
+  sky.addColorStop(0.88, '#2c2520');
+  sky.addColorStop(1, '#3d2c1e');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, groundY + 4);
+
+  // Subtle distant fire glow from Zhabei district
+  const fire = ctx.createRadialGradient(width * 0.72 - cameraX * 0.03, groundY, 20, width * 0.72 - cameraX * 0.03, groundY, width * 0.45);
+  fire.addColorStop(0, 'rgba(217, 119, 6, 0.22)');
+  fire.addColorStop(1, 'rgba(217, 119, 6, 0)');
+  ctx.fillStyle = fire;
+  ctx.fillRect(0, 0, width, groundY);
+
+  // Distant sweeping Huangpu searchlights
+  for (let i = 0; i < 3; i++) {
+    const bx = ((i * 520 + 180 - cameraX * 0.08) % (width + 400)) - 120;
+    const ang = -Math.PI / 2 + Math.sin(time * (0.32 + i * 0.14) + i * 2.1) * 0.45;
+    ctx.save();
+    ctx.translate(bx, groundY);
+    ctx.rotate(ang);
+    const beam = ctx.createLinearGradient(0, 0, groundY * 0.95, 0);
+    beam.addColorStop(0, 'rgba(235, 224, 185, 0.12)');
+    beam.addColorStop(1, 'rgba(235, 224, 185, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(groundY * 0.95, -24);
+    ctx.lineTo(groundY * 0.95, 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Far parallax: 1930s Shanghai International Settlement skyline across Suzhou Creek (warm lit windows!)
+  ctx.save();
+  const farOff = -(cameraX * 0.12) % 360;
+  for (let x = farOff - 360; x < width + 360; x += 360) {
+    const bldgs = [
+      { ox: 10, w: 68, h: 112 },
+      { ox: 88, w: 54, h: 86 },
+      { ox: 152, w: 88, h: 138 },
+      { ox: 250, w: 62, h: 98 },
+      { ox: 318, w: 36, h: 72 },
+    ];
+    for (const b of bldgs) {
+      ctx.fillStyle = '#12151c';
+      ctx.fillRect(x + b.ox, groundY - b.h, b.w, b.h);
+      ctx.fillStyle = 'rgba(250, 204, 110, 0.28)';
+      for (let wy = groundY - b.h + 10; wy < groundY - 14; wy += 16) {
+        for (let wx = x + b.ox + 8; wx < x + b.ox + b.w - 10; wx += 14) {
+          if (((Math.floor(wx) * 13 + wy * 7) % 11) > 4) {
+            ctx.fillRect(wx, wy, 5, 8);
+          }
+        }
+      }
+    }
+  }
+  ctx.restore();
+
+  // Mid parallax: Towering 6-story Sihang Warehouse & shikumen brick wall silhouettes
+  ctx.save();
+  const midOff = -(cameraX * 0.28) % 640;
+  for (let x = midOff - 640; x < width + 640; x += 640) {
+    // Sihang-style concrete warehouse block
+    ctx.fillStyle = '#17181b';
+    ctx.fillRect(x + 40, groundY - 156, 210, 156);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 40, groundY - 156, 210, 156);
+    // Darkened row windows
+    ctx.fillStyle = '#0c0d10';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 7; c++) {
+        ctx.fillRect(x + 56 + c * 26, groundY - 142 + r * 26, 14, 16);
+      }
+    }
+    // Ruined adjacent brick block
+    ctx.fillStyle = '#141517';
+    ctx.beginPath();
+    ctx.moveTo(x + 280, groundY);
+    ctx.lineTo(x + 280, groundY - 96);
+    ctx.lineTo(x + 340, groundY - 110);
+    ctx.lineTo(x + 390, groundY - 78);
+    ctx.lineTo(x + 470, groundY - 92);
+    ctx.lineTo(x + 540, groundY - 64);
+    ctx.lineTo(x + 590, groundY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+};
+
+/**
+ * 2.5D Ground & Building Back-Layer Renderer (drawn BEFORE units for accurate depth occlusion!)
+ */
+window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height) {
+  const st = state.stealth;
+  if (!st) return;
+
+  ctx.save();
+  // 2.5D Cobblestone Street Band (z = 0..76)
+  const roadGrad = ctx.createLinearGradient(0, groundY, 0, height);
+  roadGrad.addColorStop(0, '#1e1f21');
+  roadGrad.addColorStop(0.35, '#252627');
+  roadGrad.addColorStop(0.75, '#191b1d');
+  roadGrad.addColorStop(1, '#0c1116'); // Suzhou Creek dark water foreground
+  ctx.fillStyle = roadGrad;
+  ctx.fillRect(0, groundY, st.worldWidth, height - groundY);
+
+  // Subtle cobblestone horizontal depth lines & curb
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+  ctx.lineWidth = 1;
+  for (let z = 12; z <= 72; z += 14) {
+    ctx.beginPath();
+    ctx.moveTo(0, groundY + z);
+    ctx.lineTo(st.worldWidth, groundY + z);
+    ctx.stroke();
+  }
+  // Suzhou Creek foreground stone embankment curb
+  ctx.fillStyle = '#14171a';
+  ctx.fillRect(0, groundY + 76, st.worldWidth, 12);
+  ctx.fillStyle = 'rgba(18, 32, 42, 0.65)';
+  ctx.fillRect(0, groundY + 88, st.worldWidth, Math.max(40, height - groundY - 88));
+
+  // Rain Puddles (with faint reflective shimmer)
+  for (const pd of st.puddles) {
+    ctx.fillStyle = 'rgba(72, 108, 128, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(pd.x, groundY + pd.z, pd.rx, pd.rz, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 188, 210, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Enterable Building Interiors (floor + back brick wall + warm lamp glow)
+  for (const b of st.buildings) {
+    const by = groundY + b.zMin;
+    const bh = 92;
+    // Interior wooden/concrete floor
+    ctx.fillStyle = b.kind === 'iron' ? '#242321' : '#2a241d';
+    ctx.fillRect(b.x, by, b.w, b.zMax - b.zMin);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
+    ctx.strokeRect(b.x, by, b.w, b.zMax - b.zMin);
+
+    // Interior back wall
+    ctx.fillStyle = '#1b1917';
+    ctx.fillRect(b.x, by - bh, b.w, bh);
+    // Warm overhead interior bulb cone
+    const lamp = ctx.createRadialGradient(b.x + b.w * 0.5, by - bh + 18, 4, b.x + b.w * 0.5, by, b.w * 0.55);
+    lamp.addColorStop(0, 'rgba(250, 204, 110, 0.22)');
+    lamp.addColorStop(1, 'rgba(250, 204, 110, 0)');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(b.x, by - bh, b.w, bh + (b.zMax - b.zMin));
+  }
+
+  // Pickup Supplies (Medkits & Ammo Crates)
+  for (const pk of st.pickups) {
+    if (pk.taken) continue;
+    const py = groundY + pk.z;
+    const bob = Math.sin(state.time * 4 + pk.x) * 2;
+    ctx.save();
+    ctx.translate(pk.x, py + bob);
+    ctx.fillStyle = pk.kind === 'medkit' ? '#e5e7eb' : '#4d5d44';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-10, -14, 20, 14);
+    ctx.strokeRect(-10, -14, 20, 14);
+    if (pk.kind === 'medkit') {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-2, -11, 4, 8);
+      ctx.fillRect(-4, -9, 8, 4);
+    }
+    ctx.restore();
+  }
+
+  // Sabotage Targets inside artillery/ammo depots
+  for (const tgt of st.sabotageTargets) {
+    const ty = groundY + tgt.z;
+    ctx.save();
+    ctx.translate(tgt.x, ty);
+    if (tgt.destroyed) {
+      ctx.fillStyle = '#181513';
+      ctx.fillRect(-28, -12, 56, 12);
+      ctx.fillStyle = '#86efac';
+      ctx.font = '800 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('已摧毀', 0, -22);
+    } else {
+      ctx.fillStyle = '#2f2b24';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-24, -26, 48, 26);
+      ctx.strokeRect(-24, -26, 48, 26);
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(8, -22); ctx.lineTo(36, -34); ctx.stroke();
+      ctx.font = '800 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = tgt.fuseTimer > 0 ? '#f87171' : '#fde047';
+      ctx.fillText(tgt.fuseTimer > 0 ? `引爆 ${tgt.fuseTimer.toFixed(1)}s` : tgt.name, 0, -38);
+    }
+    ctx.restore();
+  }
+
+  // 2.5D Props (sandbags, crates, parked trucks, reeds)
+  for (const pr of st.props) {
+    const py = groundY + pr.z;
+    ctx.save();
+    ctx.translate(pr.x, py);
+    if (pr.kind === 'truck') {
+      // 1930s parked military cargo truck
+      ctx.fillStyle = '#2a3026';
+      ctx.fillRect(-58, -42, 82, 30);
+      ctx.fillStyle = '#20261d';
+      ctx.fillRect(24, -34, 30, 22);
+      ctx.fillStyle = '#0f1110';
+      ctx.beginPath(); ctx.arc(-34, -8, 10, 0, Math.PI * 2); ctx.arc(36, -8, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (pr.kind === 'reeds') {
+      ctx.strokeStyle = 'rgba(74, 96, 68, 0.72)';
+      ctx.lineWidth = 2;
+      for (let rx = -34; rx <= 34; rx += 7) {
+        const sway = Math.sin(state.time * 2.2 + rx) * 3;
+        ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + sway, -18 - (Math.abs(rx) % 10)); ctx.stroke();
+      }
+    } else if (pr.kind === 'sandbags') {
+      ctx.fillStyle = '#4a4334';
+      ctx.strokeStyle = '#29241b';
+      for (let row = 0; row < 2; row++) {
+        for (let sx = -24 + row * 6; sx <= 24 - row * 6; sx += 16) {
+          ctx.beginPath(); ctx.roundRect(sx - 8, -10 - row * 8, 16, 9, 4); ctx.fill(); ctx.stroke();
+        }
+      }
+    } else {
+      // Wooden ammo crate stack
+      ctx.fillStyle = '#443726';
+      ctx.strokeStyle = '#241c13';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-20, -22, 22, 22); ctx.strokeRect(-20, -22, 22, 22);
+      ctx.fillRect(2, -16, 18, 16); ctx.strokeRect(2, -16, 18, 16);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+};
+
+/**
+ * World-Space Stealth Overlay (drawn AFTER units: cutaway facades, lanterns, vision cones, ripples, prompts)
  */
 window.WWIIStick.renderStealthWorldOverlay = function (ctx, groundY, state) {
   const st = state.stealth;
   if (!st) return;
   const p = state.units.find((u) => u.id === state.controlledUnitId && u.hp > 0);
-  const baseY = groundY + 24;
 
   ctx.save();
 
-  // 1. Sweeping Searchlight Beams
+  // 1. Building Exterior Front Facades (smoothly fade to cutaway when player enters or opens door!)
+  for (const b of st.buildings) {
+    const frontY = groundY + b.zMax;
+    const bh = 96;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.12, b.cutaway);
+    ctx.fillStyle = b.kind === 'iron' ? '#222427' : '#2a2420';
+    ctx.fillRect(b.x, frontY - bh, b.w, bh);
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x, frontY - bh, b.w, bh);
+    // Building roof cornice & nameplate
+    ctx.fillStyle = '#141517';
+    ctx.fillRect(b.x - 4, frontY - bh - 8, b.w + 8, 8);
+    ctx.fillStyle = '#d4af37';
+    ctx.font = '800 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.name, b.x + b.w * 0.5, frontY - bh + 20);
+    ctx.restore();
+
+    // Door frame & door leaf (always visible so player sees open/closed clearly)
+    ctx.fillStyle = b.doorOpen ? 'rgba(10, 12, 14, 0.45)' : b.kind === 'iron' ? '#3b4248' : '#4a3525';
+    ctx.strokeStyle = b.doorOpen ? '#4ade80' : '#d4af37';
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(b.doorX - 18, frontY - 48, 36, 48);
+    ctx.strokeRect(b.doorX - 18, frontY - 48, 36, 48);
+  }
+
+  // 2. Kerosene Street Lanterns & Warm Light Pools
+  for (const l of st.lanterns) {
+    const ly = groundY + l.z;
+    ctx.strokeStyle = '#33363a';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(l.x, ly); ctx.lineTo(l.x, ly - 74); ctx.stroke();
+    if (l.lit) {
+      const glow = ctx.createRadialGradient(l.x, ly - 68, 2, l.x, ly + 10, l.radius * 0.75);
+      glow.addColorStop(0, 'rgba(254, 215, 110, 0.28)');
+      glow.addColorStop(1, 'rgba(254, 215, 110, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.ellipse(l.x, ly + 14, l.radius * 0.85, l.radius * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(l.x, ly - 72, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#1f2328';
+      ctx.beginPath(); ctx.arc(l.x, ly - 72, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 3. Sweeping Searchlight
   for (const sl of st.searchlights || []) {
-    const grad = ctx.createLinearGradient(sl.sweepCenter, groundY - 290, sl.x, baseY + 12);
-    grad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
-    grad.addColorStop(1, 'rgba(254, 240, 138, 0.05)');
+    const grad = ctx.createLinearGradient(sl.sweepCenter, groundY - 260, sl.x, groundY + 60);
+    grad.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
+    grad.addColorStop(1, 'rgba(254, 240, 138, 0.04)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(sl.sweepCenter - 10, groundY - 290);
-    ctx.lineTo(sl.sweepCenter + 10, groundY - 290);
-    ctx.lineTo(sl.x + sl.beamWidth * 0.5, baseY + 14);
-    ctx.lineTo(sl.x - sl.beamWidth * 0.5, baseY + 14);
+    ctx.moveTo(sl.sweepCenter - 10, groundY - 260);
+    ctx.lineTo(sl.sweepCenter + 10, groundY - 260);
+    ctx.lineTo(sl.x + sl.beamWidth * 0.5, groundY + 68);
+    ctx.lineTo(sl.x - sl.beamWidth * 0.5, groundY + 68);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 4. 2.5D Enemy Perspective Vision Cones
+  for (const u of state.units) {
+    if (u.faction !== 'enemy' || u.hp <= 0) continue;
+    const uy = groundY + u.zOffset;
+    const vr = u.visionRange || 230;
+    const isRed = u.aiState === 'alert';
+    const isOrange = !isRed && (u.aiState === 'investigate' || u.alertLevel > 0.15);
+    ctx.fillStyle = isRed ? 'rgba(239, 68, 68, 0.22)' : isOrange ? 'rgba(251, 146, 60, 0.2)' : 'rgba(250, 204, 21, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(u.x, uy - 28);
+    ctx.lineTo(u.x + u.facing * vr, uy - 44);
+    ctx.lineTo(u.x + u.facing * vr, uy + 24);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.18)';
-    ctx.beginPath();
-    ctx.ellipse(sl.x, baseY + 2, sl.beamWidth * 0.5, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 2. Sabotage Artillery / Ammo Objectives
-  for (const tgt of st.sabotageTargets || []) {
-    ctx.save();
-    ctx.translate(tgt.x, baseY);
-    if (tgt.destroyed) {
-      ctx.fillStyle = '#1f1c1a';
-      ctx.fillRect(-26, -14, 52, 14);
-      ctx.fillStyle = 'rgba(134, 239, 172, 0.85)';
-      ctx.font = '800 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('已摧毀', 0, -24);
-    } else {
-      // Field gun / crate silhouette
-      ctx.fillStyle = '#2d2924';
-      ctx.strokeStyle = '#d4af37';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-24, -26, 48, 26);
-      ctx.strokeRect(-24, -26, 48, 26);
-      ctx.beginPath();
-      ctx.moveTo(8, -22);
-      ctx.lineTo(36, -34);
-      ctx.strokeStyle = '#9ca3af';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      // Label or Fuse Countdown
-      ctx.font = '800 11px sans-serif';
-      ctx.textAlign = 'center';
-      if (tgt.fuseTimer > 0) {
-        ctx.fillStyle = '#f87171';
-        ctx.fillText(`引爆倒數 ${tgt.fuseTimer.toFixed(1)}s`, 0, -40);
-      } else {
-        ctx.fillStyle = '#fde047';
-        ctx.fillText(tgt.name, 0, -38);
-        if (st.sabotageNearId === tgt.id) {
-          ctx.fillStyle = 'rgba(18, 20, 22, 0.9)';
-          ctx.fillRect(-44, -68, 88, 20);
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 1.4;
-          ctx.strokeRect(-44, -68, 88, 20);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillText('[E] 裝設炸藥', 0, -54);
-        }
-      }
+    if (u.alertLevel > 0.05) {
+      ctx.fillStyle = 'rgba(14, 16, 18, 0.85)';
+      ctx.fillRect(u.x - 16, uy - 62, 32, 5);
+      ctx.fillStyle = isRed ? '#ef4444' : '#fb923c';
+      ctx.fillRect(u.x - 16, uy - 62, 32 * Math.min(1, u.alertLevel), 5);
     }
-    ctx.restore();
   }
 
-  // 3. Extraction Point Beacon
-  const allDone = (st.sabotageTargets || []).every((t) => t.destroyed);
-  ctx.save();
-  ctx.translate(st.extractX, baseY);
-  const pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
-  ctx.strokeStyle = allDone ? `rgba(74, 222, 128, ${(0.55 + pulse * 0.45).toFixed(2)})` : 'rgba(148, 163, 184, 0.35)';
+  // 5. Extraction Beacon
+  const allDone = st.sabotageTargets.every((t) => t.destroyed);
+  const ey = groundY + st.extractZ;
+  ctx.strokeStyle = allDone ? '#4ade80' : 'rgba(148, 163, 184, 0.4)';
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 4]);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 38, 12, 0, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(st.extractX, ey, 40, 14, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
   ctx.font = '800 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = allDone ? '#86efac' : '#94a3b8';
-  ctx.fillText(allDone ? '蘇州河撤離點（前往撤離！）' : '撤離點（需先破壞 2 座目標）', 0, -28);
-  ctx.restore();
+  ctx.fillText(allDone ? '蘇州河撤離點（前往撤離！）' : '撤離點（需破壞 2 座目標）', st.extractX, ey - 28);
 
-  // 4. Enemy 3-State Vision Cones & [E] Backstab Marker
-  for (const u of state.units) {
-    if (u.faction !== 'enemy' || u.hp <= 0) continue;
-    const eyeY = baseY - 34;
-    const vr = u.visionRange || 235;
-    const isRed = u.aiState === 'alert';
-    const isOrange = !isRed && (u.aiState === 'investigate' || u.alertLevel > 0.15);
-    const coneCol = isRed
-      ? 'rgba(239, 68, 68, 0.24)'
-      : isOrange
-      ? 'rgba(251, 146, 60, 0.22)'
-      : 'rgba(250, 204, 21, 0.13)';
-
-    ctx.fillStyle = coneCol;
-    ctx.beginPath();
-    ctx.moveTo(u.x, eyeY);
-    ctx.lineTo(u.x + u.facing * vr, eyeY - 32);
-    ctx.lineTo(u.x + u.facing * vr, baseY + 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Alert fill meter bar above head when suspicious
-    if (u.alertLevel > 0.05) {
-      ctx.fillStyle = 'rgba(14, 16, 18, 0.85)';
-      ctx.fillRect(u.x - 16, baseY - 62, 32, 5);
-      ctx.fillStyle = isRed ? '#ef4444' : '#fb923c';
-      ctx.fillRect(u.x - 16, baseY - 62, 32 * Math.min(1, u.alertLevel), 5);
-    }
-
-    // Crisp [E] Silent Backstab Prompt Marker
-    if (st.backstabTargetId === u.id) {
-      ctx.fillStyle = 'rgba(16, 18, 20, 0.92)';
-      ctx.fillRect(u.x - 36, baseY - 84, 72, 20);
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(u.x - 36, baseY - 84, 72, 20);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('[E] 背刺', u.x, baseY - 70);
-    }
-  }
-
-  // 5. Sound Ripples (Gunshot = Amber/White 320px, Stone = Cyan 225px, Roll = Faint)
-  for (const rp of st.ripples || []) {
+  // 6. Sound Ripples, Stones, Q Arc Preview, Dust & Casings
+  for (const rp of st.ripples) {
     const a = Math.max(0, rp.life / rp.maxLife);
-    ctx.strokeStyle =
-      rp.kind === 'shot'
-        ? `rgba(254, 240, 138, ${(a * 0.85).toFixed(2)})`
-        : rp.kind === 'stone'
-        ? `rgba(125, 211, 252, ${(a * 0.9).toFixed(2)})`
-        : `rgba(203, 213, 225, ${(a * 0.45).toFixed(2)})`;
-    ctx.lineWidth = rp.kind === 'shot' ? 2.4 : 1.8;
-    ctx.beginPath();
-    ctx.ellipse(rp.x, baseY, rp.r, rp.r * 0.24, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.strokeStyle = rp.kind === 'shot' ? `rgba(254, 240, 138, ${(a * 0.85).toFixed(2)})` : `rgba(125, 211, 252, ${(a * 0.85).toFixed(2)})`;
+    ctx.lineWidth = rp.kind === 'shot' ? 2.4 : 1.7;
+    ctx.beginPath(); ctx.ellipse(rp.x, groundY + rp.z, rp.r, rp.r * 0.24, 0, 0, Math.PI * 2); ctx.stroke();
   }
-
-  // 6. Flying Stones & Q Hold-to-Aim Parabolic Trajectory Preview
-  for (const stone of st.stones || []) {
+  for (const stone of st.stones) {
     ctx.fillStyle = '#bae6fd';
-    ctx.beginPath();
-    ctx.arc(stone.x, baseY + stone.y, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(stone.x, groundY + stone.z + stone.y, 3.5, 0, Math.PI * 2); ctx.fill();
   }
   if (p && p.isAimingStone) {
-    const mx = state.mouseScreenX !== null && state.mouseScreenX !== undefined ? state.mouseScreenX + state.cameraX : p.x + p.facing * 220;
-    const dx = Math.max(-340, Math.min(340, mx - p.x));
-    const tx = Math.max(40, Math.min((st.worldWidth || 2400) - 40, p.x + (Math.abs(dx) < 55 ? p.facing * 175 : dx)));
+    const mx = state.mouseScreenX !== null ? state.mouseScreenX + state.cameraX : p.x + p.facing * 200;
+    const my = state.mouseScreenY !== null ? state.mouseScreenY : groundY + p.zOffset;
+    const tx = Math.max(40, Math.min(st.worldWidth - 40, p.x + Math.max(-340, Math.min(340, mx - p.x))));
+    const tz = Math.max(st.zMin, Math.min(st.zMax, my - groundY));
     const flightT = 0.52;
     const g = 780;
-    const vx = (tx - p.x) / flightT;
-    const vy = -0.5 * g * flightT;
-
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.82)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+    ctx.lineWidth = 1.6;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
     for (let k = 0; k <= 18; k++) {
-      const tStep = (k / 18) * flightT;
-      const px = p.x + vx * tStep;
-      const py = baseY - 28 + vy * tStep + 0.5 * g * tStep * tStep;
-      if (k === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+      const ts = (k / 18) * flightT;
+      const px = p.x + ((tx - p.x) / flightT) * ts;
+      const pz = p.zOffset + ((tz - p.zOffset) / flightT) * ts;
+      const py = groundY + pz - 28 + (-0.5 * g * flightT) * ts + 0.5 * g * ts * ts;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
-
-    // Landing Lure Radius Preview
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(tx, baseY, 225, 225 * 0.22, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(tx, groundY + tz, 230, 230 * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
   }
-
-  // 7. Physically Bouncing Brass Casings & Cordite Gunsmoke / Footstep Dust
-  for (const d of st.dustPuffs || []) {
+  for (const d of st.dustPuffs) {
     const a = Math.max(0, d.life / d.maxLife) * 0.34;
     ctx.fillStyle = `${d.color} ${a.toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(d.x, baseY + d.y, d.r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x, groundY + (d.z || 24) + d.y, d.r, 0, Math.PI * 2); ctx.fill();
   }
-  for (const c of st.casings || []) {
+  for (const c of st.casings) {
     ctx.save();
-    ctx.translate(c.x, baseY + c.y - 1);
+    ctx.translate(c.x, groundY + (c.z || 24) + c.y - 1);
     ctx.rotate(c.rot);
     ctx.fillStyle = `rgba(250, 204, 21, ${Math.min(1, c.life).toFixed(2)})`;
     ctx.fillRect(-2.4, -1, 4.8, 2);
     ctx.restore();
   }
 
-  // 8. Player Concealment Tactical Bracket
+  // 7. Context [E] Interaction Prompt
+  if (st.prompt) {
+    const pr = st.prompt;
+    const py = groundY + pr.z - 76;
+    ctx.fillStyle = 'rgba(14, 16, 18, 0.92)';
+    ctx.fillRect(pr.x - 48, py - 14, 96, 20);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(pr.x - 48, py - 14, 96, 20);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '800 10.5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(pr.text, pr.x, py);
+  }
+
+  // 8. Player Concealment Bracket
   if (p && p.stealthHidden) {
-    ctx.fillStyle = 'rgba(16, 24, 20, 0.85)';
-    ctx.fillRect(p.x - 28, baseY - 58, 56, 17);
+    const py = groundY + p.zOffset - 56;
+    ctx.fillStyle = 'rgba(12, 24, 18, 0.88)';
+    ctx.fillRect(p.x - 28, py - 12, 56, 17);
     ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(p.x - 28, baseY - 58, 56, 17);
+    ctx.strokeRect(p.x - 28, py - 12, 56, 17);
     ctx.fillStyle = '#86efac';
     ctx.font = '800 10px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('隱匿中', p.x, baseY - 46);
+    ctx.fillText('隱匿中', p.x, py);
   }
 
   ctx.restore();
@@ -1274,78 +1573,66 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
   if (!st) return;
   const p = state.units.find((u) => u.id === state.controlledUnitId && u.hp > 0);
 
-  // 1. Soft Concealment Vignette when hidden in cover
+  // Fine falling Shanghai rain streaks
+  ctx.save();
+  ctx.strokeStyle = 'rgba(186, 210, 226, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const r of st.rain || []) {
+    const rx = r.x * width;
+    const ry = r.y * height;
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - r.len * 0.2, ry + r.len);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Concealment vignette
   if (st.coverVignette > 0.02) {
     const vig = ctx.createRadialGradient(width * 0.5, height * 0.5, width * 0.28, width * 0.5, height * 0.5, width * 0.68);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, `rgba(4, 16, 10, ${(st.coverVignette * 0.52).toFixed(2)})`);
+    vig.addColorStop(1, `rgba(4, 16, 10, ${(st.coverVignette * 0.5).toFixed(2)})`);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 2. Physical Spring-Damped C96 Reticle (Breathing Sway + Recoil Climb + Reload Arc + Hit-Confirm X)
+  // Physical Spring-Damped C96 Reticle
   if (p && p.aimScreenX !== null && p.aimScreenX !== undefined) {
     const mx = p.aimScreenX;
     const my = p.aimScreenY;
-    const kickMag = Math.abs(p.recoilKickY || 0) * 0.45;
-    const gap = Math.round(5 + (1 - p.aimStability) * 14 + kickMag);
+    const gap = Math.round(5 + (1 - p.aimStability) * 14 + Math.abs(p.recoilKickY || 0) * 0.45);
     const tickLen = 7;
     const isPinpoint = p.crouching && p.aimStability > 0.72;
     const col = isPinpoint ? '#f87171' : '#facc15';
 
     ctx.save();
-    // Subtle dark drop outline so reticle pops over bright searchlights or dark ruins
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(mx - gap - tickLen, my);
-    ctx.lineTo(mx - gap, my);
-    ctx.moveTo(mx + gap, my);
-    ctx.lineTo(mx + gap + tickLen, my);
-    ctx.moveTo(mx, my - gap - tickLen);
-    ctx.lineTo(mx, my - gap);
-    ctx.moveTo(mx, my + gap);
-    ctx.lineTo(mx, my + gap + tickLen);
+    ctx.moveTo(mx - gap - tickLen, my); ctx.lineTo(mx - gap, my);
+    ctx.moveTo(mx + gap, my); ctx.lineTo(mx + gap + tickLen, my);
+    ctx.moveTo(mx, my - gap - tickLen); ctx.lineTo(mx, my - gap);
+    ctx.moveTo(mx, my + gap); ctx.lineTo(mx, my + gap + tickLen);
     ctx.stroke();
 
-    // Crisp monochrome military crosshair ticks
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(mx - gap - tickLen, my);
-    ctx.lineTo(mx - gap, my);
-    ctx.moveTo(mx + gap, my);
-    ctx.lineTo(mx + gap + tickLen, my);
-    ctx.moveTo(mx, my - gap - tickLen);
-    ctx.lineTo(mx, my - gap);
-    ctx.moveTo(mx, my + gap);
-    ctx.lineTo(mx, my + gap + tickLen);
     ctx.stroke();
-
-    // Center dot (turns sharp crimson when crouched pinpoint)
     ctx.fillStyle = isPinpoint ? '#ef4444' : '#fef08a';
-    ctx.beginPath();
-    ctx.arc(mx, my, isPinpoint ? 2.0 : 1.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(mx, my, isPinpoint ? 2.0 : 1.5, 0, Math.PI * 2); ctx.fill();
 
-    // Radial reload progress ring around reticle
     if (p.reloadTimer > 0 && p.reloadDuration > 0) {
       const prog = 1 - p.reloadTimer / p.reloadDuration;
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(mx, my, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, my, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog); ctx.stroke();
     }
-
-    // Crisp Hit-Confirm X-Tick on enemy hit / headshot
     if (p.hitConfirmTimer > 0) {
       const a = Math.min(1, p.hitConfirmTimer / 0.14);
       ctx.strokeStyle = p.hitConfirmCrit ? `rgba(250, 204, 21, ${a.toFixed(2)})` : `rgba(255, 255, 255, ${a.toFixed(2)})`;
       ctx.lineWidth = p.hitConfirmCrit ? 2.2 : 1.6;
-      const d1 = 4;
-      const d2 = p.hitConfirmCrit ? 11 : 9;
+      const d1 = 4, d2 = p.hitConfirmCrit ? 11 : 9;
       ctx.beginPath();
       ctx.moveTo(mx - d2, my - d2); ctx.lineTo(mx - d1, my - d1);
       ctx.moveTo(mx + d2, my - d2); ctx.lineTo(mx + d1, my - d1);
@@ -1356,29 +1643,26 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.restore();
   }
 
-  // 3. Compact Bottom-Center Stealth Key-Guide & Status Bar
+  // Bottom-Center Stealth Status & Key Guide Bar
   if (p) {
-    const destroyedCnt = (st.sabotageTargets || []).filter((t) => t.destroyed).length;
-    const totalCnt = (st.sabotageTargets || []).length;
-    const barW = Math.min(720, width - 24);
+    const destroyedCnt = st.sabotageTargets.filter((t) => t.destroyed).length;
+    const barW = Math.min(780, width - 24);
     const bx = (width - barW) * 0.5;
     const by = height - 48;
-
     ctx.save();
     ctx.fillStyle = 'rgba(14, 16, 18, 0.88)';
     ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
     ctx.lineWidth = 1.2;
     ctx.fillRect(bx, by, barW, 36);
     ctx.strokeRect(bx, by, barW, 36);
-
     ctx.font = '700 11px monospace';
     ctx.fillStyle = '#f3ecd8';
     ctx.textAlign = 'left';
-    const ammoStr = p.reloadTimer > 0 ? `換彈 ${p.reloadTimer.toFixed(1)}s` : `C96 ${p.ammo}/${p.magSize}`;
+    const ammoStr = p.reloadTimer > 0 ? `換彈 ${p.reloadTimer.toFixed(1)}s` : `C96 ${p.ammo}/${p.reserveAmmo}`;
     const rollStr = p.rollCd > 0 ? `翻滾 ${p.rollCd.toFixed(1)}s` : 'Shift 翻滾';
-    const stoneStr = p.stoneCd > 0 ? `石塊 ${p.stoneCd.toFixed(1)}s` : 'Q(按住) 石塊誘敵';
+    const stoneStr = p.stoneCd > 0 ? `石塊 ${p.stoneCd.toFixed(1)}s` : 'Q 石塊';
     ctx.fillText(
-      `HP ${Math.ceil(p.hp)} | ${ammoStr} | A/D 移動 • S 蹲伏掩體 • ${rollStr} • E 背刺/爆破 • ${stoneStr} | 目標 ${destroyedCnt}/${totalCnt}`,
+      `HP ${Math.ceil(p.hp)} | ${ammoStr} | WASD 2.5D移動 • C蹲伏 • ${rollStr} • E背刺/開門/爆破 • ${stoneStr} | 目標 ${destroyedCnt}/2`,
       bx + 12,
       by + 22
     );

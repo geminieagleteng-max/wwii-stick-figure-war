@@ -119,8 +119,16 @@ class SoundManager {
         this.bgmTrackIndex = 3; // Showa Imperial March
       } else if (['bridge', 'mountain', 'armor', 'fortress'].includes(theme)) {
         this.bgmTrackIndex = 4; // March of the Wanli Wall
-      } else if (['blitz', 'airraid', 'city', 'caen'].includes(theme)) {
-        this.bgmTrackIndex = 1; // 1930s Resistance Brass March
+      } else if (['blitz', 'airraid', 'city', 'caen', 'shanghai_night'].includes(theme)) {
+        this.bgmTrackIndex = theme === 'shanghai_night' ? 4 : 1; // March of the Wanli Wall / 1930s Resistance March
+      } else if (theme === 'shanghai_night') {
+        // 1937 Shanghai night rain drizzle & distant Suzhou Creek war rumble
+        filter.type = 'bandpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.7;
+        gain.gain.value = 0.036;
+        lfo.frequency.value = 0.14;
+        lfoGain.gain.value = 0.012;
       } else {
         this.bgmTrackIndex = 0; // Prussian Brass March
       }
@@ -259,6 +267,14 @@ class SoundManager {
         gain.gain.value = 0.045;
         lfo.frequency.value = 0.12;
         lfoGain.gain.value = 0.014;
+      } else if (theme === 'shanghai_night') {
+        // 1937 Shanghai night rain drizzle & distant Suzhou Creek war rumble
+        filter.type = 'bandpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.7;
+        gain.gain.value = 0.036;
+        lfo.frequency.value = 0.14;
+        lfoGain.gain.value = 0.012;
       } else {
         // Urban ruins / Berlin / Warsaw / Volcano / Blitz: deep muffled war-front rumble
         filter.type = 'lowpass';
@@ -321,6 +337,93 @@ class SoundManager {
     // Crisp vintage newspaper put-down & pick-up paper rustle
     this.playNoise(0.16, 1750, 0.09, 'bandpass');
     setTimeout(() => this.playNoise(0.18, 2200, 0.075, 'bandpass'), 190);
+  }
+
+  // --- 2.5D Stealth Authentic Foley & Acoustic SFX ---
+  playDoorOpen(quiet = false) {
+    if (this.muted) return;
+    const vol = quiet ? 0.045 : 0.11;
+    // Latch click
+    this.playSample('click', quiet ? 0.45 : 0.9);
+    // Creaking wooden/iron hinge sweep
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.04;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(quiet ? 260 : 210, now);
+    osc.frequency.exponentialRampToValueAtTime(quiet ? 410 : 520, now + (quiet ? 0.34 : 0.19));
+    osc.frequency.exponentialRampToValueAtTime(quiet ? 310 : 165, now + (quiet ? 0.5 : 0.28));
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = 820;
+    flt.Q.value = 5.5;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (quiet ? 0.52 : 0.3));
+    osc.connect(flt);
+    flt.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + (quiet ? 0.55 : 0.34));
+    if (!quiet) {
+      // Heavy wooden thud when kicked/pushed open fast
+      setTimeout(() => this.playTone(95, 38, 0.12, 'sine', 0.14), 190);
+    }
+  }
+
+  playFootstep(wet = false, crouched = false) {
+    if (this.muted) return;
+    const now = performance.now();
+    const gap = crouched ? 320 : 210;
+    if (now - (this.lastPlayed.step || 0) < gap) return;
+    this.lastPlayed.step = now;
+    if (wet) {
+      const v = crouched ? 0.045 : 0.11;
+      this.playNoise(0.11, 1900 + Math.random() * 500, v, 'bandpass');
+      this.playTone(220, 120, 0.06, 'sine', v * 0.45);
+    } else {
+      const v = crouched ? 0.025 : 0.062;
+      this.playNoise(0.045, 760 + Math.random() * 280, v, 'bandpass');
+      this.playTone(115 + Math.random() * 20, 55, 0.035, 'triangle', v * 0.7);
+    }
+  }
+
+  playStoneHit() {
+    if (this.muted) return;
+    this.playNoise(0.04, 2600, 0.09, 'highpass');
+    this.playTone(980, 420, 0.055, 'triangle', 0.08);
+    setTimeout(() => this.playTone(1140, 610, 0.035, 'triangle', 0.045), 95);
+  }
+
+  playCasingClink() {
+    if (this.muted) return;
+    this.playTone(3400 + Math.random() * 500, 2900, 0.035, 'sine', 0.03);
+  }
+
+  playRicochet() {
+    if (this.muted) return;
+    this.playTone(1950 + Math.random() * 400, 680, 0.14, 'sawtooth', 0.04);
+    this.playNoise(0.06, 3100, 0.055, 'highpass');
+  }
+
+  playGlassBreak() {
+    if (this.muted) return;
+    this.playNoise(0.18, 4200, 0.13, 'highpass');
+    this.playTone(2800, 1600, 0.09, 'triangle', 0.06);
+    setTimeout(() => this.playNoise(0.12, 5100, 0.08, 'highpass'), 70);
+  }
+
+  playRoll() {
+    if (this.muted) return;
+    this.playNoise(0.24, 520, 0.095, 'lowpass');
+    this.playTone(110, 48, 0.16, 'sine', 0.08);
+  }
+
+  playFuseTick() {
+    if (this.muted) return;
+    this.playTone(1250, 900, 0.025, 'square', 0.045);
   }
 
   /**
@@ -767,6 +870,14 @@ class SoundManager {
         [493.9, 740, 987.8].forEach((f, i) => {
           setTimeout(() => this.playTone(f, f * 1.01, 0.34, 'triangle', 0.075), i * 50);
         });
+      } else if (theme === 'shanghai_night') {
+        // 1937 Shanghai night rain drizzle & distant Suzhou Creek war rumble
+        filter.type = 'bandpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.7;
+        gain.gain.value = 0.036;
+        lfo.frequency.value = 0.14;
+        lfoGain.gain.value = 0.012;
       } else {
         [440, 659.3].forEach((f, i) => {
           setTimeout(() => this.playTone(f, f, 0.25, 'sine', 0.065), i * 55);

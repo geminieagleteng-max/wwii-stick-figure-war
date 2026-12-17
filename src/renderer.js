@@ -46,22 +46,30 @@ class BattlefieldRenderer {
       ctx.translate(sx, sy);
     }
 
-    this.drawSkyAndParallax(ctx, width, height, groundY, state.cameraX, state.time, theme, state.skyFlash || 0);
+    if (state.isStealth && window.WWIIStick.renderShanghaiBackdrop) {
+      window.WWIIStick.renderShanghaiBackdrop(ctx, width, height, groundY, state.cameraX, state.time);
+    } else {
+      this.drawSkyAndParallax(ctx, width, height, groundY, state.cameraX, state.time, theme, state.skyFlash || 0);
+    }
 
     ctx.save();
     ctx.translate(-state.cameraX, 0);
 
-    this.drawGround(ctx, groundY, height, theme);
-    this.drawMudZone(ctx, groundY, state.level);
-    this.drawSpecialTerrains(ctx, groundY, state.level, state.time, state.cameraX, width);
-    this.drawDynamicCraters(ctx, groundY, state.craters, state.cameraX, width);
-    this.drawTrenchesBack(ctx, groundY, state.trenches);
-    this.drawFlags(ctx, groundY, state.flags, state.time, state.level);
-    this.drawBunker(ctx, state.allyBunker, groundY, true, state.time);
-    if (state.isEndless || (state.enemyBunker && state.enemyBunker.disabled)) {
-      this.drawEndlessInvasionEdge(ctx, groundY, state);
+    if (state.isStealth && window.WWIIStick.renderStealthBackLayer) {
+      window.WWIIStick.renderStealthBackLayer(ctx, groundY, state, height);
     } else {
-      this.drawBunker(ctx, state.enemyBunker, groundY, false, state.time);
+      this.drawGround(ctx, groundY, height, theme);
+      this.drawMudZone(ctx, groundY, state.level);
+      this.drawSpecialTerrains(ctx, groundY, state.level, state.time, state.cameraX, width);
+      this.drawDynamicCraters(ctx, groundY, state.craters, state.cameraX, width);
+      this.drawTrenchesBack(ctx, groundY, state.trenches);
+      this.drawFlags(ctx, groundY, state.flags, state.time, state.level);
+      this.drawBunker(ctx, state.allyBunker, groundY, true, state.time);
+      if (state.isEndless || (state.enemyBunker && state.enemyBunker.disabled)) {
+        this.drawEndlessInvasionEdge(ctx, groundY, state);
+      } else {
+        this.drawBunker(ctx, state.enemyBunker, groundY, false, state.time);
+      }
     }
 
     // Depth-sort corpses, tank wrecks, and units back-to-front by zOffset

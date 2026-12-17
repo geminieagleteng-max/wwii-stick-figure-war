@@ -1390,10 +1390,46 @@ class StealthController {
 }
 
 /**
+ * Lazy-loaded Realistic 1937 Shanghai 2.5D Scene Asset Pack (assets/stealth/)
+ * Gracefully falls back to procedural canvas rendering while images are loading.
+ */
+window.WWIIStick.STEALTH_ASSETS = window.WWIIStick.STEALTH_ASSETS || {
+  _started: false,
+  imgs: {},
+};
+
+function getStealthAsset(key) {
+  const store = window.WWIIStick.STEALTH_ASSETS;
+  if (!store._started) {
+    store._started = true;
+    const manifest = {
+      bg_skyline: 'assets/stealth/bg_skyline.jpg?v=1',
+      road_tile: 'assets/stealth/road_tile.jpg?v=1',
+      bldg_facade: 'assets/stealth/bldg_facade.jpg?v=1',
+      bldg_interior: 'assets/stealth/bldg_interior.jpg?v=1',
+      prop_truck: 'assets/stealth/prop_truck.png?v=1',
+      prop_sandbags: 'assets/stealth/prop_sandbags.png?v=1',
+      prop_artillery: 'assets/stealth/prop_artillery.png?v=1',
+      prop_crates: 'assets/stealth/prop_crates.png?v=1',
+    };
+    if (typeof Image !== 'undefined') {
+      for (const [k, src] of Object.entries(manifest)) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        store.imgs[k] = img;
+      }
+    }
+  }
+  const img = store.imgs[key];
+  return img && img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/**
  * Custom 1937 Shanghai Suzhou Creek Night Sky & Parallax Backdrop (replaces London Blitz!)
  */
 window.WWIIStick.renderShanghaiBackdrop = function (ctx, width, height, groundY, cameraX, time) {
-  // Deep smoky indigo-amber 1937 autumn night sky
+  // Deep smoky indigo-amber 1937 autumn night sky base
   const sky = ctx.createLinearGradient(0, 0, 0, groundY);
   sky.addColorStop(0, '#0a0d14');
   sky.addColorStop(0.55, '#171c26');
@@ -1402,9 +1438,31 @@ window.WWIIStick.renderShanghaiBackdrop = function (ctx, width, height, groundY,
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, groundY + 4);
 
-  // Subtle distant fire glow from Zhabei district
+  const bgImg = getStealthAsset('bg_skyline');
+  if (bgImg) {
+    // Seamless horizontally tiled photorealistic 1937 Shanghai waterfront with slow parallax
+    const drawH = Math.max(groundY + 8, 360);
+    const drawW = Math.round(drawH * (bgImg.naturalWidth / bgImg.naturalHeight));
+    const drawY = groundY + 8 - drawH;
+    const off = -(((cameraX * 0.16) % drawW) + drawW) % drawW;
+    ctx.save();
+    for (let x = off - drawW; x < width + drawW; x += drawW) {
+      ctx.drawImage(bgImg, x, drawY, drawW + 1, drawH);
+    }
+    // Subtle atmospheric darkening scrim so foreground silhouettes & vision cones pop
+    const scrim = ctx.createLinearGradient(0, 0, 0, groundY + 4);
+    scrim.addColorStop(0, 'rgba(7, 9, 13, 0.28)');
+    scrim.addColorStop(0.55, 'rgba(10, 12, 16, 0.08)');
+    scrim.addColorStop(1, 'rgba(14, 15, 17, 0.42)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, width, groundY + 4);
+    ctx.restore();
+  }
+
+  // Subtle distant pulsing fire glow from Zhabei district
+  const firePulse = 0.85 + Math.sin(time * 2.7) * 0.15;
   const fire = ctx.createRadialGradient(width * 0.72 - cameraX * 0.03, groundY, 20, width * 0.72 - cameraX * 0.03, groundY, width * 0.45);
-  fire.addColorStop(0, 'rgba(217, 119, 6, 0.22)');
+  fire.addColorStop(0, `rgba(217, 119, 6, ${(0.20 * firePulse).toFixed(3)})`);
   fire.addColorStop(1, 'rgba(217, 119, 6, 0)');
   ctx.fillStyle = fire;
   ctx.fillRect(0, 0, width, groundY);
@@ -1417,7 +1475,7 @@ window.WWIIStick.renderShanghaiBackdrop = function (ctx, width, height, groundY,
     ctx.translate(bx, groundY);
     ctx.rotate(ang);
     const beam = ctx.createLinearGradient(0, 0, groundY * 0.95, 0);
-    beam.addColorStop(0, 'rgba(235, 224, 185, 0.12)');
+    beam.addColorStop(0, 'rgba(235, 224, 185, 0.11)');
     beam.addColorStop(1, 'rgba(235, 224, 185, 0)');
     ctx.fillStyle = beam;
     ctx.beginPath();
@@ -1429,63 +1487,61 @@ window.WWIIStick.renderShanghaiBackdrop = function (ctx, width, height, groundY,
     ctx.restore();
   }
 
-  // Far parallax: 1930s Shanghai International Settlement skyline across Suzhou Creek (warm lit windows!)
-  ctx.save();
-  const farOff = -(cameraX * 0.12) % 360;
-  for (let x = farOff - 360; x < width + 360; x += 360) {
-    const bldgs = [
-      { ox: 10, w: 68, h: 112 },
-      { ox: 88, w: 54, h: 86 },
-      { ox: 152, w: 88, h: 138 },
-      { ox: 250, w: 62, h: 98 },
-      { ox: 318, w: 36, h: 72 },
-    ];
-    for (const b of bldgs) {
-      ctx.fillStyle = '#12151c';
-      ctx.fillRect(x + b.ox, groundY - b.h, b.w, b.h);
-      ctx.fillStyle = 'rgba(250, 204, 110, 0.28)';
-      for (let wy = groundY - b.h + 10; wy < groundY - 14; wy += 16) {
-        for (let wx = x + b.ox + 8; wx < x + b.ox + b.w - 10; wx += 14) {
-          if (((Math.floor(wx) * 13 + wy * 7) % 11) > 4) {
-            ctx.fillRect(wx, wy, 5, 8);
+  // Procedural skyline fallback while bg_skyline.jpg is loading
+  if (!bgImg) {
+    ctx.save();
+    const farOff = -(cameraX * 0.12) % 360;
+    for (let x = farOff - 360; x < width + 360; x += 360) {
+      const bldgs = [
+        { ox: 10, w: 68, h: 112 },
+        { ox: 88, w: 54, h: 86 },
+        { ox: 152, w: 88, h: 138 },
+        { ox: 250, w: 62, h: 98 },
+        { ox: 318, w: 36, h: 72 },
+      ];
+      for (const b of bldgs) {
+        ctx.fillStyle = '#12151c';
+        ctx.fillRect(x + b.ox, groundY - b.h, b.w, b.h);
+        ctx.fillStyle = 'rgba(250, 204, 110, 0.28)';
+        for (let wy = groundY - b.h + 10; wy < groundY - 14; wy += 16) {
+          for (let wx = x + b.ox + 8; wx < x + b.ox + b.w - 10; wx += 14) {
+            if (((Math.floor(wx) * 13 + wy * 7) % 11) > 4) {
+              ctx.fillRect(wx, wy, 5, 8);
+            }
           }
         }
       }
     }
-  }
-  ctx.restore();
+    ctx.restore();
 
-  // Mid parallax: Towering 6-story Sihang Warehouse & shikumen brick wall silhouettes
-  ctx.save();
-  const midOff = -(cameraX * 0.28) % 640;
-  for (let x = midOff - 640; x < width + 640; x += 640) {
-    // Sihang-style concrete warehouse block
-    ctx.fillStyle = '#17181b';
-    ctx.fillRect(x + 40, groundY - 156, 210, 156);
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 40, groundY - 156, 210, 156);
-    // Darkened row windows
-    ctx.fillStyle = '#0c0d10';
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 7; c++) {
-        ctx.fillRect(x + 56 + c * 26, groundY - 142 + r * 26, 14, 16);
+    ctx.save();
+    const midOff = -(cameraX * 0.28) % 640;
+    for (let x = midOff - 640; x < width + 640; x += 640) {
+      ctx.fillStyle = '#17181b';
+      ctx.fillRect(x + 40, groundY - 156, 210, 156);
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 40, groundY - 156, 210, 156);
+      ctx.fillStyle = '#0c0d10';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 7; c++) {
+          ctx.fillRect(x + 56 + c * 26, groundY - 142 + r * 26, 14, 16);
+        }
       }
+      ctx.fillStyle = '#141517';
+      ctx.beginPath();
+      ctx.moveTo(x + 280, groundY);
+      ctx.lineTo(x + 280, groundY - 96);
+      ctx.lineTo(x + 340, groundY - 110);
+      ctx.lineTo(x + 390, groundY - 78);
+      ctx.lineTo(x + 470, groundY - 92);
+      ctx.lineTo(x + 540, groundY - 64);
+      ctx.lineTo(x + 590, groundY);
+      ctx.closePath();
+      ctx.fill();
     }
-    // Ruined adjacent brick block
-    ctx.fillStyle = '#141517';
-    ctx.beginPath();
-    ctx.moveTo(x + 280, groundY);
-    ctx.lineTo(x + 280, groundY - 96);
-    ctx.lineTo(x + 340, groundY - 110);
-    ctx.lineTo(x + 390, groundY - 78);
-    ctx.lineTo(x + 470, groundY - 92);
-    ctx.lineTo(x + 540, groundY - 64);
-    ctx.lineTo(x + 590, groundY);
-    ctx.closePath();
-    ctx.fill();
+    ctx.restore();
   }
-  ctx.restore();
 };
 
 /**
@@ -1497,59 +1553,96 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
 
   ctx.save();
   // 2.5D Cobblestone Street Band (z = 0..76)
-  const roadGrad = ctx.createLinearGradient(0, groundY, 0, height);
-  roadGrad.addColorStop(0, '#1e1f21');
-  roadGrad.addColorStop(0.35, '#252627');
-  roadGrad.addColorStop(0.75, '#191b1d');
-  roadGrad.addColorStop(1, '#0c1116'); // Suzhou Creek dark water foreground
-  ctx.fillStyle = roadGrad;
-  ctx.fillRect(0, groundY, st.worldWidth, height - groundY);
+  const roadImg = getStealthAsset('road_tile');
+  if (roadImg) {
+    const roadH = 78;
+    const tileW = 280;
+    for (let rx = 0; rx < st.worldWidth + tileW; rx += tileW) {
+      ctx.drawImage(roadImg, rx, groundY, tileW + 1, roadH);
+    }
+    // Soft depth grounding at wall base (top) and riverbank curb (bottom)
+    const roadShade = ctx.createLinearGradient(0, groundY, 0, groundY + roadH);
+    roadShade.addColorStop(0, 'rgba(6, 7, 9, 0.52)');
+    roadShade.addColorStop(0.22, 'rgba(6, 7, 9, 0.08)');
+    roadShade.addColorStop(0.78, 'rgba(6, 7, 9, 0.14)');
+    roadShade.addColorStop(1, 'rgba(5, 8, 12, 0.62)');
+    ctx.fillStyle = roadShade;
+    ctx.fillRect(0, groundY, st.worldWidth, roadH);
+  } else {
+    const roadGrad = ctx.createLinearGradient(0, groundY, 0, groundY + 78);
+    roadGrad.addColorStop(0, '#1e1f21');
+    roadGrad.addColorStop(0.45, '#252627');
+    roadGrad.addColorStop(1, '#191b1d');
+    ctx.fillStyle = roadGrad;
+    ctx.fillRect(0, groundY, st.worldWidth, 78);
 
-  // Subtle cobblestone horizontal depth lines & curb
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.lineWidth = 1;
-  for (let z = 12; z <= 72; z += 14) {
-    ctx.beginPath();
-    ctx.moveTo(0, groundY + z);
-    ctx.lineTo(st.worldWidth, groundY + z);
-    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.lineWidth = 1;
+    for (let z = 12; z <= 72; z += 14) {
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + z);
+      ctx.lineTo(st.worldWidth, groundY + z);
+      ctx.stroke();
+    }
   }
-  // Suzhou Creek foreground stone embankment curb
-  ctx.fillStyle = '#14171a';
+
+  // Suzhou Creek foreground stone embankment curb & dark water
+  ctx.fillStyle = '#1b1e21';
   ctx.fillRect(0, groundY + 76, st.worldWidth, 12);
-  ctx.fillStyle = 'rgba(18, 32, 42, 0.65)';
-  ctx.fillRect(0, groundY + 88, st.worldWidth, Math.max(40, height - groundY - 88));
+  ctx.fillStyle = 'rgba(200, 210, 220, 0.10)';
+  ctx.fillRect(0, groundY + 76, st.worldWidth, 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(0, groundY + 86, st.worldWidth, 3);
+  const waterGrad = ctx.createLinearGradient(0, groundY + 88, 0, Math.max(groundY + 140, height));
+  waterGrad.addColorStop(0, '#0a1218');
+  waterGrad.addColorStop(0.4, '#0f1b24');
+  waterGrad.addColorStop(1, '#060a0e');
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, groundY + 88, st.worldWidth, Math.max(60, height - groundY - 88));
 
   // Rain Puddles (with faint reflective shimmer)
   for (const pd of st.puddles) {
-    ctx.fillStyle = 'rgba(72, 108, 128, 0.28)';
+    ctx.fillStyle = 'rgba(58, 92, 114, 0.34)';
     ctx.beginPath();
     ctx.ellipse(pd.x, groundY + pd.z, pd.rx, pd.rz, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 188, 210, 0.16)';
+    ctx.strokeStyle = 'rgba(165, 205, 225, 0.18)';
     ctx.lineWidth = 1;
     ctx.stroke();
   }
 
-  // Enterable Building Interiors (floor + back brick wall + warm lamp glow)
+  // Enterable Building Interiors (realistic brick & timber cutaway + warm lamp glow)
+  const intImg = getStealthAsset('bldg_interior');
   for (const b of st.buildings) {
     const by = groundY + b.zMin;
-    const bh = 92;
-    // Interior wooden/concrete floor
-    ctx.fillStyle = b.kind === 'iron' ? '#242321' : '#2a241d';
-    ctx.fillRect(b.x, by, b.w, b.zMax - b.zMin);
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
-    ctx.strokeRect(b.x, by, b.w, b.zMax - b.zMin);
-
-    // Interior back wall
-    ctx.fillStyle = '#1b1917';
-    ctx.fillRect(b.x, by - bh, b.w, bh);
-    // Warm overhead interior bulb cone
-    const lamp = ctx.createRadialGradient(b.x + b.w * 0.5, by - bh + 18, 4, b.x + b.w * 0.5, by, b.w * 0.55);
-    lamp.addColorStop(0, 'rgba(250, 204, 110, 0.22)');
+    const bh = 96;
+    const floorD = b.zMax - b.zMin;
+    const totalH = bh + floorD;
+    if (intImg) {
+      ctx.save();
+      ctx.drawImage(intImg, b.x, by - bh, b.w, totalH);
+      // Subtle tint so iron depots read slightly cooler than wooden guardhouse
+      ctx.fillStyle = b.kind === 'iron' ? 'rgba(10, 16, 22, 0.24)' : 'rgba(22, 14, 8, 0.12)';
+      ctx.fillRect(b.x, by - bh, b.w, totalH);
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(b.x, by - bh, b.w, totalH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = b.kind === 'iron' ? '#242321' : '#2a241d';
+      ctx.fillRect(b.x, by, b.w, floorD);
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
+      ctx.strokeRect(b.x, by, b.w, floorD);
+      ctx.fillStyle = '#1b1917';
+      ctx.fillRect(b.x, by - bh, b.w, bh);
+    }
+    // Warm overhead interior bulb cone (subtle flicker)
+    const flicker = 0.92 + Math.sin(state.time * 7.3 + b.x) * 0.08;
+    const lamp = ctx.createRadialGradient(b.x + b.w * 0.5, by - bh + 22, 4, b.x + b.w * 0.5, by + 6, b.w * 0.52);
+    lamp.addColorStop(0, `rgba(250, 204, 110, ${(0.22 * flicker).toFixed(3)})`);
     lamp.addColorStop(1, 'rgba(250, 204, 110, 0)');
     ctx.fillStyle = lamp;
-    ctx.fillRect(b.x, by - bh, b.w, bh + (b.zMax - b.zMin));
+    ctx.fillRect(b.x, by - bh, b.w, totalH);
   }
 
   // Pickup Supplies (Medkits & Ammo Crates)
@@ -1559,6 +1652,10 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
     const bob = Math.sin(state.time * 4 + pk.x) * 2;
     ctx.save();
     ctx.translate(pk.x, py + bob);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1 - bob, 11, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = pk.kind === 'medkit' ? '#e5e7eb' : '#4d5d44';
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 1.2;
@@ -1573,30 +1670,64 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
   }
 
   // Sabotage Targets inside artillery/ammo depots
+  const artImg = getStealthAsset('prop_artillery');
+  const crateImg = getStealthAsset('prop_crates');
   for (const tgt of st.sabotageTargets) {
     const ty = groundY + tgt.z;
     ctx.save();
     ctx.translate(tgt.x, ty);
     if (tgt.destroyed) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 38, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#181513';
-      ctx.fillRect(-28, -12, 56, 12);
+      ctx.fillRect(-26, -10, 52, 10);
       ctx.fillStyle = '#86efac';
       ctx.font = '800 10px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('已摧毀', 0, -22);
     } else {
-      ctx.fillStyle = '#2f2b24';
-      ctx.strokeStyle = '#d4af37';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-24, -26, 48, 26);
-      ctx.strokeRect(-24, -26, 48, 26);
-      ctx.strokeStyle = '#9ca3af';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(8, -22); ctx.lineTo(36, -34); ctx.stroke();
-      ctx.font = '800 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = tgt.fuseTimer > 0 ? '#f87171' : '#fde047';
-      ctx.fillText(tgt.fuseTimer > 0 ? `引爆 ${tgt.fuseTimer.toFixed(1)}s` : tgt.name, 0, -38);
+      const isArtillery = tgt.id === 'art1' || (tgt.name && tgt.name.includes('砲'));
+      const sprite = isArtillery ? artImg : crateImg;
+      // Subtle pulsing objective ring on floor for crisp readability
+      const pulse = 0.55 + Math.sin(state.time * 4.5 + tgt.x) * 0.3;
+      ctx.strokeStyle = tgt.fuseTimer > 0
+        ? `rgba(248, 113, 113, ${(0.55 + pulse * 0.4).toFixed(2)})`
+        : `rgba(250, 204, 21, ${(0.32 + pulse * 0.25).toFixed(2)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, isArtillery ? 44 : 30, 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (sprite) {
+        const sw = isArtillery ? 104 : 58;
+        const sh = Math.round(sw * (sprite.naturalHeight / sprite.naturalWidth));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, sw * 0.44, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(sprite, -sw * 0.5, -sh + 3, sw, sh);
+        ctx.font = '800 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(-46, -sh - 19, 92, 16);
+        ctx.fillStyle = tgt.fuseTimer > 0 ? '#f87171' : '#fde047';
+        ctx.fillText(tgt.fuseTimer > 0 ? `引爆 ${tgt.fuseTimer.toFixed(1)}s` : tgt.name, 0, -sh - 7);
+      } else {
+        ctx.fillStyle = '#2f2b24';
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-24, -26, 48, 26);
+        ctx.strokeRect(-24, -26, 48, 26);
+        ctx.strokeStyle = '#9ca3af';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(8, -22); ctx.lineTo(36, -34); ctx.stroke();
+        ctx.font = '800 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = tgt.fuseTimer > 0 ? '#f87171' : '#fde047';
+        ctx.fillText(tgt.fuseTimer > 0 ? `引爆 ${tgt.fuseTimer.toFixed(1)}s` : tgt.name, 0, -38);
+      }
     }
     ctx.restore();
   }
@@ -1622,28 +1753,66 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
 window.WWIIStick.drawStealthBuildingFacade = function (ctx, groundY, b) {
   const frontY = groundY + b.zMax;
   const bh = 96;
+  const facImg = getStealthAsset('bldg_facade');
+
   ctx.save();
   ctx.globalAlpha = Math.max(0.12, b.cutaway);
-  ctx.fillStyle = b.kind === 'iron' ? '#222427' : '#2a2420';
-  ctx.fillRect(b.x, frontY - bh, b.w, bh);
+  if (facImg) {
+    // Crop the lower 2/3 band matching target aspect ratio so bricks & windows never squash
+    const srcW = facImg.naturalWidth;
+    const srcH = Math.min(facImg.naturalHeight, Math.round(srcW / (b.w / bh)));
+    const srcY = Math.max(0, facImg.naturalHeight - srcH);
+    ctx.drawImage(facImg, 0, srcY, srcW, srcH, b.x, frontY - bh, b.w, bh);
+    // Subtle architectural tint differentiating iron depots vs wooden guardhouse
+    ctx.fillStyle = b.kind === 'iron' ? 'rgba(14, 22, 30, 0.24)' : 'rgba(34, 22, 12, 0.14)';
+    ctx.fillRect(b.x, frontY - bh, b.w, bh);
+  } else {
+    ctx.fillStyle = b.kind === 'iron' ? '#222427' : '#2a2420';
+    ctx.fillRect(b.x, frontY - bh, b.w, bh);
+  }
+  // Base grounding shadow line & crisp brass frame
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(b.x, frontY - 4, b.w, 6);
   ctx.strokeStyle = 'rgba(212, 175, 55, 0.34)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(b.x, frontY - bh, b.w, bh);
-  // Roof cornice & nameplate
-  ctx.fillStyle = '#141517';
-  ctx.fillRect(b.x - 4, frontY - bh - 8, b.w + 8, 8);
-  ctx.fillStyle = '#d4af37';
+
+  // Roof cornice & nameplate plaque (dark backing for crisp legibility over brick)
+  ctx.fillStyle = '#121316';
+  ctx.fillRect(b.x - 4, frontY - bh - 9, b.w + 8, 9);
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.22)';
+  ctx.fillRect(b.x - 4, frontY - bh - 9, b.w + 8, 1.5);
+
   ctx.font = '800 11px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(b.name, b.x + b.w * 0.5, frontY - bh + 20);
+  const tw = ctx.measureText(b.name).width;
+  ctx.fillStyle = 'rgba(10, 12, 15, 0.78)';
+  ctx.fillRect(b.x + b.w * 0.5 - tw * 0.5 - 8, frontY - bh + 6, tw + 16, 17);
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(b.x + b.w * 0.5 - tw * 0.5 - 8, frontY - bh + 6, tw + 16, 17);
+  ctx.fillStyle = '#e5c158';
+  ctx.fillText(b.name, b.x + b.w * 0.5, frontY - bh + 18.5);
   ctx.restore();
 
-  // Door frame & door leaf
+  // Door frame & interactive door leaf
   ctx.save();
-  ctx.fillStyle = b.doorOpen ? 'rgba(10, 12, 14, 0.42)' : b.kind === 'iron' ? '#3b4248' : '#4a3525';
+  ctx.fillStyle = b.doorOpen ? 'rgba(6, 8, 10, 0.55)' : b.kind === 'iron' ? '#2c3238' : '#3d2a1c';
   ctx.strokeStyle = b.doorOpen ? '#4ade80' : '#d4af37';
   ctx.lineWidth = 1.6;
   ctx.fillRect(b.doorX - 18, frontY - 48, 36, 48);
+  if (!b.doorOpen) {
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(b.doorX - 13, frontY - 42, 26, 16);
+    ctx.strokeRect(b.doorX - 13, frontY - 22, 26, 16);
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.arc(b.doorX + 10, frontY - 24, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = b.doorOpen ? '#4ade80' : '#d4af37';
+  ctx.lineWidth = 1.6;
   ctx.strokeRect(b.doorX - 18, frontY - 48, 36, 48);
   ctx.restore();
 };
@@ -1656,12 +1825,23 @@ window.WWIIStick.drawStealthProp = function (ctx, groundY, pr, time) {
   ctx.save();
   ctx.translate(pr.x, py);
   if (pr.kind === 'truck') {
-    ctx.fillStyle = '#2a3026';
-    ctx.fillRect(-58, -42, 82, 30);
-    ctx.fillStyle = '#20261d';
-    ctx.fillRect(24, -34, 30, 22);
-    ctx.fillStyle = '#0f1110';
-    ctx.beginPath(); ctx.arc(-34, -8, 10, 0, Math.PI * 2); ctx.arc(36, -8, 10, 0, Math.PI * 2); ctx.fill();
+    const img = getStealthAsset('prop_truck');
+    if (img) {
+      const sw = 138;
+      const sh = Math.round(sw * (img.naturalHeight / img.naturalWidth));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, sw * 0.47, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, -sw * 0.5, -sh + 3, sw, sh);
+    } else {
+      ctx.fillStyle = '#2a3026';
+      ctx.fillRect(-58, -42, 82, 30);
+      ctx.fillStyle = '#20261d';
+      ctx.fillRect(24, -34, 30, 22);
+      ctx.fillStyle = '#0f1110';
+      ctx.beginPath(); ctx.arc(-34, -8, 10, 0, Math.PI * 2); ctx.arc(36, -8, 10, 0, Math.PI * 2); ctx.fill();
+    }
   } else if (pr.kind === 'reeds') {
     ctx.strokeStyle = 'rgba(74, 96, 68, 0.78)';
     ctx.lineWidth = 2;
@@ -1670,19 +1850,41 @@ window.WWIIStick.drawStealthProp = function (ctx, groundY, pr, time) {
       ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + sway, -18 - (Math.abs(rx) % 10)); ctx.stroke();
     }
   } else if (pr.kind === 'sandbags') {
-    ctx.fillStyle = '#4a4334';
-    ctx.strokeStyle = '#29241b';
-    for (let row = 0; row < 2; row++) {
-      for (let sx = -24 + row * 6; sx <= 24 - row * 6; sx += 16) {
-        ctx.beginPath(); ctx.roundRect(sx - 8, -10 - row * 8, 16, 9, 4); ctx.fill(); ctx.stroke();
+    const img = getStealthAsset('prop_sandbags');
+    if (img) {
+      const sw = 88;
+      const sh = Math.round(sw * (img.naturalHeight / img.naturalWidth));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.50)';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, sw * 0.48, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, -sw * 0.5, -sh + 2, sw, sh);
+    } else {
+      ctx.fillStyle = '#4a4334';
+      ctx.strokeStyle = '#29241b';
+      for (let row = 0; row < 2; row++) {
+        for (let sx = -24 + row * 6; sx <= 24 - row * 6; sx += 16) {
+          ctx.beginPath(); ctx.roundRect(sx - 8, -10 - row * 8, 16, 9, 4); ctx.fill(); ctx.stroke();
+        }
       }
     }
   } else {
-    ctx.fillStyle = '#443726';
-    ctx.strokeStyle = '#241c13';
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(-20, -22, 22, 22); ctx.strokeRect(-20, -22, 22, 22);
-    ctx.fillRect(2, -16, 18, 16); ctx.strokeRect(2, -16, 18, 16);
+    const img = getStealthAsset('prop_crates');
+    if (img) {
+      const sw = 50;
+      const sh = Math.round(sw * (img.naturalHeight / img.naturalWidth));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, sw * 0.46, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, -sw * 0.5, -sh + 3, sw, sh);
+    } else {
+      ctx.fillStyle = '#443726';
+      ctx.strokeStyle = '#241c13';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-20, -22, 22, 22); ctx.strokeRect(-20, -22, 22, 22);
+      ctx.fillRect(2, -16, 18, 16); ctx.strokeRect(2, -16, 18, 16);
+    }
   }
   ctx.restore();
 };

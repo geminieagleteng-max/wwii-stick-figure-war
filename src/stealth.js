@@ -82,7 +82,7 @@ class StealthController {
       speed: 152,
       zSpeed: 76,
       damage: 44,
-      range: 480,
+      range: 420,
       ammo: 10,
       magSize: 10,
       reserveAmmo: 30,
@@ -432,20 +432,21 @@ class StealthController {
     p.attackTimer = p.attackCooldown;
     p.recoil = 1.0;
 
+    // Option A: True WYSIWYG 2D Screen-Space Ballistics (NO double-counting zOffset!)
     const groundY = (e.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
-    const muzzleY = groundY + p.zOffset + (p.crouching ? -22 : -32);
+    const muzzleX = p.x + p.facing * 20;
+    const muzzleScreenY = groundY + p.zOffset + (p.crouching ? -22 : -32);
     const aimScrX = p.aimScreenX !== null ? p.aimScreenX : (p.x - s.cameraX) + p.facing * 200;
-    const aimScrY = p.aimScreenY !== null ? p.aimScreenY : muzzleY;
+    const aimScrY = p.aimScreenY !== null ? p.aimScreenY : muzzleScreenY;
     const targetWorldX = aimScrX + s.cameraX;
     const dir = targetWorldX >= p.x ? 1 : -1;
     p.facing = dir;
 
-    const muzzleX = p.x + dir * 20;
-    const rawAngle = Math.atan2(aimScrY - muzzleY, targetWorldX - muzzleX);
-    const baseSpread = p.crouching ? 0.012 : 0.048;
+    const rawAngle = Math.atan2(aimScrY - muzzleScreenY, targetWorldX - (p.x + dir * 20));
+    const baseSpread = p.crouching ? 0.008 : 0.036;
     const spread = baseSpread * (1.2 - p.aimStability * 0.85);
     const angle = rawAngle + (Math.random() - 0.5) * spread;
-    const speed = 960;
+    const speed = 1020;
 
     // Soft suppressed pistol recoil climb (muffled Welrod / silenced C96)
     const climbScale = p.crouching ? 0.42 : 0.72;
@@ -454,40 +455,26 @@ class StealthController {
     p.aimAngle = Math.max(-0.55, Math.min(0.55, rawAngle));
 
     const isPinpoint = p.crouching && p.aimStability > 0.72;
-
-    // True 2.5D Cross-Lane Aiming:
-    // If aiming directly at a visible enemy's body/head, match targetZ to that enemy's depth lane!
-    let targetZ = Math.max(s.stealth.zMin, Math.min(s.stealth.zMax, aimScrY - groundY));
-    for (const u of s.units) {
-      if (u.faction !== 'enemy' || u.hp <= 0) continue;
-      if (!this.hasLineOfSight(p.x, p.zOffset, u.x, u.zOffset)) continue;
-      const uScreenY = groundY + (u.zOffset || 24);
-      if (Math.abs(targetWorldX - u.x) < 40 && aimScrY >= uScreenY - 58 && aimScrY <= uScreenY + 10) {
-        targetZ = u.zOffset;
-        break;
-      }
-    }
-    const horizDist = Math.max(40, Math.abs(targetWorldX - muzzleX));
-    const vx = Math.cos(angle) * speed;
-    const estFlight = horizDist / Math.max(120, Math.abs(vx));
-    const vz = (targetZ - p.zOffset) / Math.max(0.08, estFlight);
-
+    const startX = p.x + dir * 20;
     s.projectiles.push({
-      x: muzzleX,
-      prevX: muzzleX,
+      x: startX,
+      prevX: startX,
+      screenY: muzzleScreenY,
+      prevScreenY: muzzleScreenY,
+      // Renderer draws at groundY + zOffset + yOffset; keeping zOffset = 0 guarantees exact 1:1 screenY!
+      zOffset: 0,
+      yOffset: muzzleScreenY - groundY,
       sourceX: p.x,
       sourceZ: p.zOffset,
-      yOffset: p.crouching ? -22 : -32,
-      zOffset: p.zOffset,
-      prevZ: p.zOffset,
-      vx,
+      vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      vz,
-      gravity: 95,
+      gravity: 48, // very subtle realistic pistol drop over 420px
       damage: p.damage,
       faction: 'ally',
       isPinpoint,
-      ttl: 0.78,
+      distTraveled: 0,
+      maxRange: p.range + 90,
+      ttl: 0.75,
       color: isPinpoint ? '#fde047' : '#e2e8f0',
     });
 
@@ -801,23 +788,66 @@ class StealthController {
       }
     }
 
-    // Physical Spring-Damped Reticle
-    const recDecay = Math.exp(-8.5 * dt);
+    // Physical Ultra-Low-Latency Spring Reticle + Range-Gated Soft Target Lock (no magnetism beyond pistol range!)
+    const recDecay = Math.exp(-8.5 * rawDt);
     p.recoilKickY = (p.recoilKickY || 0) * recDecay;
     p.recoilKickX = (p.recoilKickX || 0) * recDecay;
     const moving = Math.hypot(p.vx, p.vz) > 10;
-    const swayAmp = p.crouching && !moving ? 0.9 : moving ? 5.2 : 3.0;
+    const swayAmp = p.crouching && !moving ? 0.8 : moving ? 4.4 : 2.5;
+    st.lockedEnemyId = null;
+    st.outOfRange = false;
+
     if (s.mouseScreenX !== null && s.mouseScreenX !== undefined) {
-      const targetScrX = s.mouseScreenX + Math.sin(s.time * 1.9) * swayAmp + p.recoilKickX;
-      const targetScrY = s.mouseScreenY + Math.sin(s.time * 3.8) * swayAmp * 0.65 + p.recoilKickY;
+      const groundY = (e.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
+      const mouseWorldX = s.mouseScreenX + s.cameraX;
+      const mouseScreenY = s.mouseScreenY;
+      const aimDist = Math.hypot(mouseWorldX - p.x, mouseScreenY - (groundY + p.zOffset - 28));
+      st.outOfRange = aimDist > p.range;
+
+      let goalX = s.mouseScreenX;
+      let goalY = s.mouseScreenY;
+
+      // Soft magnetism ONLY when within suppressed pistol effective range (<= 420px) & clear LOS!
+      if (!st.outOfRange) {
+        let bestU = null;
+        let bestD = 34;
+        for (const u of s.units) {
+          if (u.faction !== 'enemy' || u.hp <= 0) continue;
+          if (!this.hasLineOfSight(p.x, p.zOffset, u.x, u.zOffset)) continue;
+          const uDist = Math.hypot(u.x - p.x, (u.zOffset - p.zOffset) * 1.1);
+          if (uDist > p.range) continue;
+          const uScrX = u.x - s.cameraX;
+          const uScrY = groundY + u.zOffset - 28;
+          const d = Math.hypot(s.mouseScreenX - uScrX, s.mouseScreenY - uScrY);
+          if (d < bestD) {
+            bestD = d;
+            bestU = u;
+          }
+        }
+        if (bestU) {
+          st.lockedEnemyId = bestU.id;
+          // Gentle 32% soft magnetic pull (keeps user in control, never rigidly teleports)
+          const uScrX = bestU.x - s.cameraX;
+          const uScrY = groundY + bestU.zOffset - (p.crouching ? 36 : 28);
+          goalX += (uScrX - goalX) * 0.32;
+          goalY += (uScrY - goalY) * 0.32;
+        }
+      }
+
+      const targetScrX = goalX + Math.sin(s.time * 1.9) * swayAmp + p.recoilKickX;
+      const targetScrY = goalY + Math.sin(s.time * 3.8) * swayAmp * 0.65 + p.recoilKickY;
       if (p.aimScreenX === null) {
         p.aimScreenX = targetScrX;
         p.aimScreenY = targetScrY;
       } else {
-        const spring = 1 - Math.exp(-42 * dt);
+        // Silky ultra-low-latency spring (~38ms tactile steel pistol inertia)
+        const spring = 1 - Math.exp(-26 * rawDt);
         p.aimScreenX += (targetScrX - p.aimScreenX) * spring;
         p.aimScreenY += (targetScrY - p.aimScreenY) * spring;
       }
+      // Keep agent's pistol arm pointing toward the physical reticle smoothly
+      const muzzleY = groundY + p.zOffset + (p.crouching ? -22 : -32);
+      p.aimAngle = Math.atan2(p.aimScreenY - muzzleY, (p.aimScreenX + s.cameraX) - p.x);
     }
 
     st.prompt = this.findBestInteractPrompt(p);
@@ -1113,59 +1143,49 @@ class StealthController {
       u.runPhase = u.walkPhase;
     }
 
-    // Projectiles, Solid Building Wall Collisions, Shootable Lanterns, Ricochets & 2.5D Hit Detection
+    // Option A: WYSIWYG 2D Screen-Space Projectiles + Solid Wall LOS + Lanterns + Ground Curb Ricochet
+    const groundYNow = (e.canvas.height || 720) * (window.WWIIStick.CONFIG.GROUND_Y_RATIO || 0.72);
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
       pr.prevX = pr.x;
-      pr.prevZ = pr.zOffset;
-      pr.x += pr.vx * dt;
-      if (pr.vz) {
-        pr.zOffset = Math.max(st.zMin - 2, Math.min(st.zMax + 2, pr.zOffset + pr.vz * dt));
-      }
+      pr.prevScreenY = pr.screenY !== undefined ? pr.screenY : groundYNow + (pr.zOffset || 0) + (pr.yOffset || 0);
+      const stepX = pr.vx * dt;
       if (pr.gravity) pr.vy = (pr.vy || 0) + pr.gravity * dt;
-      pr.yOffset += (pr.vy || 0) * dt;
+      const stepY = (pr.vy || 0) * dt;
+      pr.x += stepX;
+      if (pr.screenY !== undefined) {
+        pr.screenY += stepY;
+        pr.zOffset = 0;
+        pr.yOffset = pr.screenY - groundYNow;
+      } else {
+        pr.yOffset += stepY;
+        pr.screenY = groundYNow + (pr.zOffset || 0) + pr.yOffset;
+      }
+      pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(stepX, stepY);
       pr.ttl -= dt;
       let hit = false;
 
-      // Solid Building Wall Collision (blocks shooting through closed doors or brick side/front walls!)
-      for (const b of st.buildings) {
-        const wasIn = pr.prevX >= b.x && pr.prevX <= b.x + b.w && pr.prevZ >= b.zMin && pr.prevZ <= b.zMax;
-        const nowIn = pr.x >= b.x && pr.x <= b.x + b.w && pr.zOffset >= b.zMin && pr.zOffset <= b.zMax;
-        if (wasIn !== nowIn) {
-          const throughOpenDoor = b.doorOpen && Math.abs(pr.x - b.doorX) <= 24;
-          if (!throughOpenDoor) {
-            hit = true;
-            if (e.sound) e.sound.playRicochet();
-            for (let k = 0; k < 6; k++) {
-              s.particles.push({
-                x: pr.x, yOffset: pr.yOffset, vx: -pr.vx * 0.14 + (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 80,
-                life: 0.25, maxLife: 0.25, size: 2.2, color: k % 2 === 0 ? '#fde047' : '#a8a29e', gravity: 320,
-              });
-            }
-            break;
-          }
-        }
-      }
-
-      if (!hit && pr.yOffset >= 2) {
+      // Ground curb impact (bottom edge of 2.5D cobblestone street)
+      if (pr.screenY >= groundYNow + 78) {
         hit = true;
         if (e.sound) e.sound.playRicochet();
         for (let k = 0; k < 5; k++) {
           s.particles.push({
-            x: pr.x, yOffset: -1, vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 100,
+            x: pr.x, yOffset: 52, vx: -pr.vx * 0.12 + (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 100,
             life: 0.24, maxLife: 0.24, size: 2.0, color: k % 2 === 0 ? '#fde047' : '#fb923c', gravity: 340,
           });
         }
-      } else if (!hit && pr.faction === 'ally') {
+      } else if (pr.faction === 'ally') {
         // Check shootable lanterns!
         for (const l of st.lanterns) {
-          if (l.lit && Math.abs(pr.x - l.x) < 18 && pr.yOffset < -48 && pr.yOffset > -92) {
+          const lScrY = groundYNow + l.z - 72;
+          if (l.lit && Math.abs(pr.x - l.x) < 18 && Math.abs(pr.screenY - lScrY) < 22) {
             l.lit = false;
             hit = true;
             if (e.sound) e.sound.playGlassBreak();
             for (let k = 0; k < 8; k++) {
               s.particles.push({
-                x: l.x, yOffset: -72, vx: (Math.random() - 0.5) * 130, vy: -40 + Math.random() * 90,
+                x: l.x, yOffset: l.z - 72, vx: (Math.random() - 0.5) * 130, vy: -40 + Math.random() * 90,
                 life: 0.38, maxLife: 0.38, size: 2.0, color: '#fef08a', gravity: 320,
               });
             }
@@ -1176,10 +1196,24 @@ class StealthController {
         if (!hit) {
           for (const u of s.units) {
             if (u.faction !== 'enemy' || u.hp <= 0) continue;
-            // Verify solid wall line-of-sight from shooter to target (prevents shooting through walls!)
-            if (pr.sourceX !== undefined && !this.hasLineOfSight(pr.sourceX, pr.sourceZ, u.x, u.zOffset)) continue;
-            if (Math.abs(pr.x - u.x) < 22 && Math.abs(pr.zOffset - u.zOffset) < 24 && pr.yOffset > -56 && pr.yOffset < 8) {
-              const isHeadshot = pr.yOffset < -29 || pr.isPinpoint;
+            const uFootY = groundYNow + (u.zOffset || 24);
+            // Swept X check so fast bullets never tunnel past a stickman across a single frame!
+            const minX = Math.min(pr.prevX, pr.x) - 18;
+            const maxX = Math.max(pr.prevX, pr.x) + 18;
+            if (u.x >= minX && u.x <= maxX && pr.screenY >= uFootY - 52 && pr.screenY <= uFootY + 4) {
+              // Strictly block if a solid closed building wall separates shooter and enemy!
+              if (pr.sourceX !== undefined && !this.hasLineOfSight(pr.sourceX, pr.sourceZ, u.x, u.zOffset)) {
+                hit = true;
+                if (e.sound) e.sound.playRicochet();
+                for (let k = 0; k < 5; k++) {
+                  s.particles.push({
+                    x: pr.x, yOffset: pr.yOffset, vx: -pr.vx * 0.14 + (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 60,
+                    life: 0.24, maxLife: 0.24, size: 2.1, color: '#a8a29e', gravity: 300,
+                  });
+                }
+                break;
+              }
+              const isHeadshot = pr.screenY <= uFootY - 32 || pr.isPinpoint;
               const dmg = Math.round(pr.damage * (isHeadshot ? 1.85 : 1.0));
               u.hp -= dmg;
               u.aiState = 'alert';
@@ -1189,7 +1223,7 @@ class StealthController {
               p.hitConfirmCrit = isHeadshot;
               if (isHeadshot && e.sound) e.sound.playCritHit();
               s.floatingTexts.push({
-                x: u.x, yOffset: -54, text: isHeadshot ? `爆頭 -${dmg}!` : `-${dmg}`,
+                x: u.x, yOffset: u.zOffset - 58, text: isHeadshot ? `爆頭 -${dmg}!` : `-${dmg}`,
                 color: isHeadshot ? '#facc15' : '#fef08a', life: 0.85, maxLife: 0.85,
               });
               if (u.hp <= 0) {
@@ -1201,16 +1235,17 @@ class StealthController {
             }
           }
         }
-      } else if (!hit) {
-        if (Math.abs(pr.x - p.x) < 16 && Math.abs(pr.zOffset - p.zOffset) < 22 && p.rollTimer <= 0 && !p.stealthHidden) {
+      } else {
+        const pFootY = groundYNow + (p.zOffset || 24);
+        if (Math.abs(pr.x - p.x) < 16 && Math.abs(pr.screenY - (pFootY - 26)) < 30 && p.rollTimer <= 0 && !p.stealthHidden) {
           p.hp -= pr.damage;
           s.shake = Math.max(s.shake, 4.5);
-          s.floatingTexts.push({ x: p.x, yOffset: -52, text: `-${pr.damage}`, color: '#f87171', life: 0.7, maxLife: 0.7 });
+          s.floatingTexts.push({ x: p.x, yOffset: p.zOffset - 52, text: `-${pr.damage}`, color: '#f87171', life: 0.7, maxLife: 0.7 });
           hit = true;
           if (p.hp <= 0) { this.finishMission(false); return; }
         }
       }
-      if (hit || pr.ttl <= 0) s.projectiles.splice(i, 1);
+      if (hit || pr.ttl <= 0 || (pr.maxRange && pr.distTraveled > pr.maxRange)) s.projectiles.splice(i, 1);
     }
 
     // Bouncing Brass Casings (with clink sound!) & Dust Puffs
@@ -1839,14 +1874,16 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Physical Spring-Damped C96 Reticle
+  // Physical Low-Latency Suppressed Pistol Reticle (range-gated lock + out-of-range dim)
   if (p && p.aimScreenX !== null && p.aimScreenX !== undefined) {
     const mx = p.aimScreenX;
     const my = p.aimScreenY;
-    const gap = Math.round(5 + (1 - p.aimStability) * 14 + Math.abs(p.recoilKickY || 0) * 0.45);
-    const tickLen = 7;
+    const isLocked = !!st.lockedEnemyId;
+    const isOor = !!st.outOfRange;
+    const gap = Math.round((isLocked ? 3 : 5) + (1 - p.aimStability) * 12 + Math.abs(p.recoilKickY || 0) * 0.45);
+    const tickLen = isLocked ? 8 : 7;
     const isPinpoint = p.crouching && p.aimStability > 0.72;
-    const col = isPinpoint ? '#f87171' : '#facc15';
+    const col = isOor ? 'rgba(148, 163, 184, 0.65)' : isLocked || isPinpoint ? '#f87171' : '#facc15';
 
     ctx.save();
     ctx.lineCap = 'round';
@@ -1862,8 +1899,15 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = isPinpoint ? '#ef4444' : '#fef08a';
-    ctx.beginPath(); ctx.arc(mx, my, isPinpoint ? 2.0 : 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isOor ? '#94a3b8' : isLocked || isPinpoint ? '#ef4444' : '#fef08a';
+    ctx.beginPath(); ctx.arc(mx, my, isLocked || isPinpoint ? 2.1 : 1.5, 0, Math.PI * 2); ctx.fill();
+
+    if (isOor) {
+      ctx.font = '700 9px monospace';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.textAlign = 'center';
+      ctx.fillText('超出射程', mx, my + gap + tickLen + 11);
+    }
 
     if (p.reloadTimer > 0 && p.reloadDuration > 0) {
       const prog = 1 - p.reloadTimer / p.reloadDuration;

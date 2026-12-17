@@ -33,7 +33,11 @@
     menuBg.resize();
     if (gachaCinema && gachaCinema.active) gachaCinema.resize();
   }
+  window.WWIIStick.resizeCanvas = resizeCanvas;
   window.addEventListener('resize', resizeCanvas);
+  if (typeof ResizeObserver !== 'undefined' && wrap) {
+    new ResizeObserver(() => resizeCanvas()).observe(wrap);
+  }
   resizeCanvas();
 
   // Periodic HUD refresh
@@ -65,6 +69,7 @@
     // Single-Soldier Stealth Mission Controls
     if (engine.state.isStealth && engine.stealth) {
       if (e.code === 'Escape') {
+        canvas.style.cursor = '';
         ui.openMenu(true);
         return;
       }
@@ -118,8 +123,10 @@
     const rx = clientX - rect.left;
     const ry = clientY - rect.top;
     if (rx >= 0 && rx <= rect.width && ry >= 0 && ry <= rect.height) {
-      engine.state.mouseScreenX = rx;
-      engine.state.mouseScreenY = ry;
+      const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+      const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
+      engine.state.mouseScreenX = rx * scaleX;
+      engine.state.mouseScreenY = ry * scaleY;
     } else {
       engine.state.mouseScreenX = null;
       engine.state.mouseScreenY = null;

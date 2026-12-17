@@ -508,6 +508,8 @@ class GameUI {
           if (this.menuBg) this.menuBg.stop();
           const btm = document.getElementById('bottom-hud');
           if (btm) btm.classList.add('hidden');
+          if (this.engine.canvas) this.engine.canvas.style.cursor = 'none';
+          if (window.WWIIStick.resizeCanvas) window.WWIIStick.resizeCanvas();
           this.engine.startStealthMission(101);
           return;
         }
@@ -1287,6 +1289,7 @@ class GameUI {
     document.getElementById('btn-result-menu').addEventListener('click', () => {
       const wasTutorial = !!(this.engine.state && this.engine.state.isTutorial);
       this.el.resultModal.classList.add('hidden');
+      if (this.engine.canvas) this.engine.canvas.style.cursor = '';
       this.openMenu(false);
       if (wasTutorial && !this.engine.saveData.hqTourDone) {
         this.showHQView('title');
@@ -1411,6 +1414,8 @@ class GameUI {
   launchLevelWithStory(levelId, subStage = 1) {
     const btm = document.getElementById('bottom-hud');
     if (btm) btm.classList.remove('hidden');
+    if (this.engine.canvas) this.engine.canvas.style.cursor = '';
+    if (window.WWIIStick.resizeCanvas) window.WWIIStick.resizeCanvas();
     this.stopBarracksPreviewLoop();
     this.stopLoadoutStageLoop();
     this.stopBpPreviewLoop();

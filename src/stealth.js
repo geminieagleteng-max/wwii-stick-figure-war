@@ -547,7 +547,7 @@ class StealthController {
         p.aimScreenX = targetScrX;
         p.aimScreenY = targetScrY;
       } else {
-        const spring = 1 - Math.exp(-24 * dt);
+        const spring = 1 - Math.exp(-42 * dt);
         p.aimScreenX += (targetScrX - p.aimScreenX) * spring;
         p.aimScreenY += (targetScrY - p.aimScreenY) * spring;
       }
@@ -1024,6 +1024,7 @@ class StealthController {
     if (s.result) return;
     s.result = win ? 'win' : 'loss';
     s.running = false;
+    if (e.canvas) e.canvas.style.cursor = '';
     const earnedMedals = win ? 2 : 0;
     if (win) {
       e.saveData.medals = (e.saveData.medals || 0) + earnedMedals;

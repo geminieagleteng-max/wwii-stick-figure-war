@@ -22,14 +22,25 @@ class BattlefieldRenderer {
     state.groundY = groundY;
 
     ctx.save();
-    // Smooth Tutorial AI Demo zoom OR Player Mouse-Wheel Battlefield Zoom!
-    const demoZoom = state.isTutorial && state.tutorialPhase === 'demo' && state.demoZoom > 1.005 ? state.demoZoom : 1;
+    // Smooth Tutorial AI Demo zoom OR Stealth Cinematic Takedown zoom OR Player Mouse-Wheel Battlefield Zoom!
+    const stealthZoom =
+      state.isStealth && state.stealth && state.stealth.camZoom > 1.005 ? state.stealth.camZoom : 1;
+    const demoZoom =
+      stealthZoom > 1.005
+        ? stealthZoom
+        : state.isTutorial && state.tutorialPhase === 'demo' && state.demoZoom > 1.005
+        ? state.demoZoom
+        : 1;
     const userZoom = demoZoom > 1.005 ? 1 : state.cameraZoom || 1;
     let demoScreenX = width * 0.5;
     let demoScreenY = groundY;
-    if (demoZoom > 1.005 && state.demoFocus) {
-      demoScreenX = Math.max(80, Math.min(width - 80, state.demoFocus.x - state.cameraX));
-      demoScreenY = groundY + (state.demoFocus.yOffset || -16);
+    const focusObj =
+      stealthZoom > 1.005
+        ? { x: state.stealth.camFocusX, yOffset: state.stealth.camFocusY }
+        : state.demoFocus;
+    if (demoZoom > 1.005 && focusObj) {
+      demoScreenX = Math.max(80, Math.min(width - 80, focusObj.x - state.cameraX));
+      demoScreenY = groundY + (focusObj.yOffset || -16);
       ctx.translate(demoScreenX, demoScreenY);
       ctx.scale(demoZoom, demoZoom);
       ctx.translate(-demoScreenX, -demoScreenY);

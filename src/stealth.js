@@ -184,6 +184,14 @@ class StealthController {
       zMin: 4,
       zMax: 70,
       hitstopTimer: 0,
+      timeScale: 1.0,
+      camZoom: 1.0,
+      camFocusX: 130,
+      camFocusY: 20,
+      letterbox: 0, // 0..1 cinematic top/bottom black bars during slow-mo takedown
+      takedown: null, // { realElapsed, dur, fromX, fromZ, toX, toZ, targetId, slashed, finished }
+      fallingBodies: [], // physics-driven natural toppling corpses { x, z, y, vx, vy, angle, omega, fallDir, kneeBend, armAngle, bounces, settled, alpha, isOfficer }
+      helmets: [], // spinning ejected helmets
       ripples: [],
       stones: [],
       casings: [],
@@ -439,10 +447,10 @@ class StealthController {
     const angle = rawAngle + (Math.random() - 0.5) * spread;
     const speed = 960;
 
-    // Physical Mauser C96 Muzzle Climb
-    const climbScale = p.crouching ? 0.58 : 1.0;
-    p.recoilKickY = Math.max(-52, (p.recoilKickY || 0) - (13 + Math.random() * 6) * climbScale);
-    p.recoilKickX = (p.recoilKickX || 0) + (Math.random() - 0.5) * 8 * climbScale;
+    // Soft suppressed pistol recoil climb (muffled Welrod / silenced C96)
+    const climbScale = p.crouching ? 0.42 : 0.72;
+    p.recoilKickY = Math.max(-34, (p.recoilKickY || 0) - (8 + Math.random() * 4) * climbScale);
+    p.recoilKickX = (p.recoilKickX || 0) + (Math.random() - 0.5) * 4.5 * climbScale;
     p.aimAngle = Math.max(-0.55, Math.min(0.55, rawAngle));
 
     const isPinpoint = p.crouching && p.aimStability > 0.72;
@@ -457,7 +465,7 @@ class StealthController {
       faction: 'ally',
       isPinpoint,
       ttl: 0.72,
-      color: isPinpoint ? '#fde047' : '#fbbf24',
+      color: isPinpoint ? '#fde047' : '#e2e8f0',
     });
 
     // Physically bouncing brass shell casing
@@ -465,37 +473,38 @@ class StealthController {
       x: p.x + dir * 10,
       z: p.zOffset,
       y: p.crouching ? -24 : -34,
-      vx: -dir * (42 + Math.random() * 52),
-      vy: -115 - Math.random() * 60,
+      vx: -dir * (38 + Math.random() * 45),
+      vy: -105 - Math.random() * 50,
       rot: Math.random() * Math.PI,
       vrot: (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 12),
       bounces: 0,
       life: 2.2,
     });
 
-    // Cordite gunsmoke puffs
-    for (let k = 0; k < 3; k++) {
+    // Subtle cool-grey suppressed gas wisp (no blinding flash!)
+    for (let k = 0; k < 2; k++) {
       s.stealth.dustPuffs.push({
-        x: muzzleX + dir * (4 + k * 5),
+        x: muzzleX + dir * (6 + k * 6),
         z: p.zOffset,
-        y: (p.crouching ? -22 : -32) + (Math.random() - 0.5) * 4,
-        vx: dir * (22 + Math.random() * 35),
-        vy: -12 - Math.random() * 18,
-        r: 4 + Math.random() * 4,
-        grow: 14,
-        life: 0.55 + Math.random() * 0.25,
-        maxLife: 0.8,
-        color: 'rgba(215, 212, 200,',
+        y: (p.crouching ? -22 : -32) + (Math.random() - 0.5) * 3,
+        vx: dir * (18 + Math.random() * 24),
+        vy: -10 - Math.random() * 14,
+        r: 2.8 + Math.random() * 2.5,
+        grow: 10,
+        life: 0.42 + Math.random() * 0.18,
+        maxLife: 0.6,
+        color: 'rgba(186, 206, 220,',
       });
     }
 
-    s.shake = Math.max(s.shake, 3.0);
-    p.aimStability = Math.max(0, p.aimStability - 0.52);
+    s.shake = Math.max(s.shake, 1.5);
+    p.aimStability = Math.max(0, p.aimStability - 0.36);
 
-    // REAL Mauser C96 Pistol Gunshot MP3!
-    if (e.sound) e.sound.playSample('pistol', 1.15);
+    // REAL Suppressed Pistol MP3! (quiet muffled thwip)
+    if (e.sound) e.sound.playSample('suppressed', 1.2);
 
-    this.emitSoundRipple(p.x, p.zOffset, 320, 'shot');
+    // Compact 115px whisper sound ripple (only very close guards hear it!)
+    this.emitSoundRipple(p.x, p.zOffset, 115, 'suppressed');
     if (p.ammo <= 0) this.startReload(p);
   }
 
@@ -504,10 +513,10 @@ class StealthController {
     s.stealth.ripples.push({
       x,
       z,
-      r: 12,
+      r: 10,
       maxR: radius,
-      life: kind === 'shot' ? 0.55 : 0.72,
-      maxLife: kind === 'shot' ? 0.55 : 0.72,
+      life: kind === 'suppressed' ? 0.36 : kind === 'shot' ? 0.55 : 0.72,
+      maxLife: kind === 'suppressed' ? 0.36 : kind === 'shot' ? 0.55 : 0.72,
       kind,
     });
 
@@ -518,13 +527,13 @@ class StealthController {
         u.aiState = 'investigate';
         u.investigateX = x;
         u.investigateZ = z;
-        u.investigateTimer = kind === 'stone' ? 4.4 : 5.0;
-        u.alertLevel = Math.max(u.alertLevel, kind === 'shot' ? 0.55 : 0.3);
+        u.investigateTimer = kind === 'stone' ? 4.4 : 4.8;
+        u.alertLevel = Math.max(u.alertLevel, kind === 'shot' ? 0.55 : kind === 'suppressed' ? 0.32 : 0.28);
         u.facing = x >= u.x ? 1 : -1;
         s.floatingTexts.push({
           x: u.x,
           yOffset: -58,
-          text: kind === 'shot' ? '?! 槍聲' : kind === 'door' ? '? 門聲' : kind === 'water' ? '? 水聲' : '? 什麼聲音',
+          text: kind === 'shot' ? '?! 槍聲' : kind === 'suppressed' ? '? 消音悶響' : kind === 'door' ? '? 門聲' : kind === 'water' ? '? 水聲' : '? 什麼聲音',
           color: kind === 'shot' ? '#fb923c' : '#7dd3fc',
           life: 1.0,
           maxLife: 1.0,
@@ -612,24 +621,128 @@ class StealthController {
     return { x: clampedX, z: clampedZ };
   }
 
-  update(dt) {
+  /**
+   * Spawn a realistic physics-driven toppling corpse (and spinning helmet on headshot!)
+   */
+  spawnFallingBody(unit, impulseDir, force = 1.0, isHeadshot = false) {
+    const st = this.engine.state.stealth;
+    if (!st) return;
+    const fallDir = impulseDir >= 0 ? 1 : -1;
+    st.fallingBodies.push({
+      x: unit.x,
+      z: unit.zOffset || 24,
+      y: 0,
+      vx: fallDir * (48 + Math.random() * 44) * force,
+      vy: -28 * force,
+      angle: fallDir * 0.08, // start slightly tilted in impulse direction
+      omega: fallDir * (2.6 + Math.random() * 1.8) * force,
+      fallDir,
+      kneeBend: 0.28 + Math.random() * 0.35,
+      armAngle: (Math.random() - 0.5) * 0.8,
+      bounces: 0,
+      settled: false,
+      alpha: 1,
+      isOfficer: unit.type === 'officer',
+    });
+    if (isHeadshot || Math.random() < 0.45) {
+      st.helmets.push({
+        x: unit.x,
+        z: unit.zOffset || 24,
+        y: -38,
+        vx: fallDir * (75 + Math.random() * 65),
+        vy: -135 - Math.random() * 70,
+        rot: 0,
+        vrot: fallDir * (8 + Math.random() * 10),
+        bounces: 0,
+      });
+    }
+  }
+
+  update(rawDt) {
     const e = this.engine;
     const s = e.state;
     const st = s.stealth;
     if (!st) return;
 
     if (st.hitstopTimer > 0) {
-      st.hitstopTimer = Math.max(0, st.hitstopTimer - dt);
-      s.shake = Math.max(0, s.shake - dt * 18);
+      st.hitstopTimer = Math.max(0, st.hitstopTimer - rawDt);
+      s.shake = Math.max(0, s.shake - rawDt * 18);
       return;
     }
 
+    // Cinematic Slow-Motion Takedown Camera & Time Dilation (runs in real-time rawDt!)
+    let targetZoom = 1.0;
+    let targetTimeScale = 1.0;
+    let targetLetterbox = 0;
+    const p = this.getPlayer();
+    if (st.takedown && p) {
+      const td = st.takedown;
+      td.realElapsed += rawDt;
+      const tNorm = Math.min(1, td.realElapsed / td.dur);
+      targetZoom = tNorm < 0.78 ? 1.82 : 1.0;
+      targetLetterbox = tNorm < 0.78 ? 1.0 : 0;
+      // Peak slow-motion during the blade strike (0.20..0.58)
+      targetTimeScale = tNorm >= 0.18 && tNorm <= 0.62 ? 0.22 : tNorm < 0.18 ? 0.65 : 0.85;
+      st.camFocusX = (td.fromX + td.toX) * 0.5;
+      st.camFocusY = (td.fromZ + td.toZ) * 0.5 - 24;
+
+      const tgt = s.units.find((u) => u.id === td.targetId && u.hp > 0);
+      if (tNorm < 0.28) {
+        // Beat 1: Lunge smoothly right behind the guard
+        const lp = tNorm / 0.28;
+        const ease = 1 - Math.pow(1 - lp, 3);
+        p.x = td.fromX + (td.toX - td.fromX) * ease;
+        p.zOffset = td.fromZ + (td.toZ - td.fromZ) * ease;
+        p.crouching = true;
+      } else if (!td.slashed) {
+        // Beat 2: Dramatic diagonal slash & blade VFX in slow motion!
+        td.slashed = true;
+        p.x = td.toX;
+        p.zOffset = td.toZ;
+        p.bayonetAnim = 1.0;
+        if (tgt) {
+          tgt.hp = 0;
+          st.stealthKills++;
+          s.stats.kills++;
+          s.shake = 6.2;
+          st.hitstopTimer = 0.045;
+          if (e.sound) e.sound.playSample('bayonet', 1.25);
+          s.slashArcs.push({
+            x: tgt.x,
+            y: -26,
+            facing: p.facing,
+            life: 0.34,
+            maxLife: 0.34,
+            color: '#f8fafc',
+          });
+          for (let k = 0; k < 10; k++) {
+            const ang = (Math.random() - 0.5) * 1.4 + (p.facing > 0 ? 0 : Math.PI);
+            const spd = 80 + Math.random() * 140;
+            s.particles.push({
+              x: tgt.x, yOffset: -28, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40,
+              life: 0.35, maxLife: 0.35, size: 2.5, color: k % 2 === 0 ? '#fef08a' : '#f87171', gravity: 280,
+            });
+          }
+          // Natural physics toppling fall forward!
+          this.spawnFallingBody(tgt, p.facing, 0.9, false);
+          s.floatingTexts.push({ x: tgt.x, yOffset: -62, text: '無聲暗殺！', color: '#fde047', life: 1.2, maxLife: 1.2 });
+        }
+      }
+      if (td.realElapsed >= td.dur) {
+        st.takedown = null;
+      }
+    }
+
+    st.camZoom += (targetZoom - st.camZoom) * Math.min(1, rawDt * (targetZoom > 1 ? 8.5 : 5.5));
+    st.timeScale += (targetTimeScale - st.timeScale) * Math.min(1, rawDt * 12);
+    st.letterbox += (targetLetterbox - st.letterbox) * Math.min(1, rawDt * 9);
+    const dt = rawDt * st.timeScale;
+
     s.time += dt;
-    s.shake = Math.max(0, s.shake - dt * 22);
-    s.skyFlash = Math.max(0, s.skyFlash - dt * 2.5);
+    s.shake = Math.max(0, s.shake - rawDt * 22);
+    s.skyFlash = Math.max(0, s.skyFlash - rawDt * 2.5);
     if (st.puddleSplashCd > 0) st.puddleSplashCd = Math.max(0, st.puddleSplashCd - dt);
 
-    const p = this.getPlayer();
     if (!p) {
       this.finishMission(false);
       return;
@@ -677,18 +790,24 @@ class StealthController {
     if (p.inputBuffer && p.inputBuffer.ttl > 0) {
       p.inputBuffer.ttl -= dt;
       const act = p.inputBuffer.action;
-      if (p.rollTimer <= 0 && p.lungeTimer <= 0) {
+      if (p.rollTimer <= 0 && !st.takedown) {
         if (act === 'interact' && st.prompt) {
           const pr = st.prompt;
           p.inputBuffer.ttl = 0;
           if (pr.kind === 'backstab') {
-            p.lungeTimer = 0.18;
-            p.lungeFromX = p.x;
-            p.lungeFromZ = p.zOffset;
-            p.lungeToX = pr.target.x - pr.target.facing * 18;
-            p.lungeToZ = pr.target.zOffset;
-            p.lungeTargetId = pr.target.id;
             p.facing = pr.target.x >= p.x ? 1 : -1;
+            p.vx = 0;
+            p.vz = 0;
+            st.takedown = {
+              realElapsed: 0,
+              dur: 0.88,
+              fromX: p.x,
+              fromZ: p.zOffset,
+              toX: pr.target.x - pr.target.facing * 18,
+              toZ: pr.target.zOffset,
+              targetId: pr.target.id,
+              slashed: false,
+            };
           } else if (pr.kind === 'door') {
             const quiet = p.crouching;
             pr.target.doorOpen = !pr.target.doorOpen;
@@ -734,27 +853,9 @@ class StealthController {
       }
     }
 
-    // Movement: Lunge / Roll / 2.5D WASD
-    if (p.lungeTimer > 0) {
-      p.lungeTimer -= dt;
-      const prog = 1 - Math.max(0, p.lungeTimer) / 0.18;
-      p.x = p.lungeFromX + (p.lungeToX - p.lungeFromX) * Math.min(1, prog * 1.15);
-      p.zOffset = p.lungeFromZ + (p.lungeToZ - p.lungeFromZ) * Math.min(1, prog * 1.15);
-      if (p.lungeTimer <= 0) {
-        const tgt = s.units.find((u) => u.id === p.lungeTargetId && u.hp > 0);
-        if (tgt) {
-          tgt.hp = 0;
-          st.stealthKills++;
-          s.stats.kills++;
-          st.hitstopTimer = 0.055;
-          s.shake = 5.5;
-          s.corpses.push({ x: tgt.x, zOffset: tgt.zOffset, faction: 'enemy', facing: tgt.facing, type: tgt.type, skinId: tgt.skinId, alpha: 1 });
-          s.slashArcs.push({ x: tgt.x, y: -26, facing: p.facing, life: 0.24, maxLife: 0.24, color: '#f8fafc' });
-          s.floatingTexts.push({ x: tgt.x, yOffset: -60, text: '無聲暗殺！', color: '#fde047', life: 1.1, maxLife: 1.1 });
-          if (e.sound) e.sound.playSample('bayonet', 1.1);
-        }
-        p.lungeTargetId = null;
-      }
+    // Movement: Takedown (frozen input) / Roll / 2.5D WASD
+    if (st.takedown) {
+      if (p.bayonetAnim > 0) p.bayonetAnim = Math.max(0, p.bayonetAnim - rawDt * 2.8);
     } else if (p.rollTimer > 0) {
       p.rollTimer -= dt;
       const next = this.canWalkTo(p.x + p.rollDirX * 300 * dt, p.zOffset + p.rollDirZ * 150 * dt, p.x, p.zOffset);
@@ -1030,7 +1131,7 @@ class StealthController {
               });
               if (u.hp <= 0) {
                 s.stats.kills++;
-                s.corpses.push({ x: u.x, zOffset: u.zOffset, faction: 'enemy', facing: u.facing, type: u.type, skinId: u.skinId, alpha: 1 });
+                this.spawnFallingBody(u, pr.vx >= 0 ? 1 : -1, isHeadshot ? 1.25 : 0.95, isHeadshot);
               }
               hit = true;
               break;
@@ -1097,6 +1198,60 @@ class StealthController {
       s.floatingTexts[i].life -= dt;
       if (s.floatingTexts[i].life <= 0) s.floatingTexts.splice(i, 1);
     }
+    // Update Physics-Driven Natural Toppling Corpses & Spinning Helmets
+    for (const fb of st.fallingBodies || []) {
+      if (fb.settled) continue;
+      fb.x += fb.vx * dt;
+      fb.vx *= Math.exp(-3.2 * dt);
+      fb.vy += 460 * dt;
+      fb.y += fb.vy * dt;
+      if (fb.y > 0) {
+        fb.y = 0;
+        fb.vy = 0;
+      }
+      // Realistic inverted-pendulum gravity torque: sin(angle) accelerates the fall!
+      const torque = Math.sin(fb.angle) * 28;
+      fb.omega += torque * dt;
+      fb.angle += fb.omega * dt;
+      const limit = fb.fallDir * (Math.PI * 0.49);
+      if ((fb.fallDir > 0 && fb.angle >= limit) || (fb.fallDir < 0 && fb.angle <= limit)) {
+        fb.angle = limit;
+        if (fb.bounces < 1 && Math.abs(fb.omega) > 2.2) {
+          fb.omega = -fb.omega * 0.24;
+          fb.vx *= 0.4;
+          fb.bounces++;
+          // Body impact dust puff on cobblestones
+          st.dustPuffs.push({
+            x: fb.x + fb.fallDir * 24, z: fb.z, y: -2,
+            vx: fb.fallDir * 16, vy: -14, r: 5, grow: 14, life: 0.45, maxLife: 0.45, color: 'rgba(155, 146, 132,',
+          });
+          if (e.sound) e.sound.playFootstep(this.isInPuddle(fb.x, fb.z), false);
+        } else {
+          fb.omega = 0;
+          fb.vx = 0;
+          fb.settled = true;
+        }
+      }
+    }
+    for (const hm of st.helmets || []) {
+      hm.x += hm.vx * dt;
+      hm.vy += 520 * dt;
+      hm.y += hm.vy * dt;
+      hm.rot += hm.vrot * dt;
+      if (hm.y >= 0) {
+        hm.y = 0;
+        if (hm.bounces < 2 && Math.abs(hm.vy) > 40) {
+          hm.vy = -hm.vy * 0.38;
+          hm.vx *= 0.58;
+          hm.vrot *= 0.5;
+          hm.bounces++;
+          if (e.sound) e.sound.playCasingClink();
+        } else {
+          hm.vy = 0; hm.vx *= 0.8; hm.vrot = 0;
+        }
+      }
+    }
+
     for (const r of st.rain) {
       r.y += r.spd * dt;
       r.x -= r.spd * 0.14 * dt;
@@ -1345,6 +1500,48 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
       ctx.fillStyle = tgt.fuseTimer > 0 ? '#f87171' : '#fde047';
       ctx.fillText(tgt.fuseTimer > 0 ? `引爆 ${tgt.fuseTimer.toFixed(1)}s` : tgt.name, 0, -38);
     }
+    ctx.restore();
+  }
+
+  // Physics-Driven Falling & Settled Limp Ragdoll Bodies
+  for (const fb of st.fallingBodies || []) {
+    const by = groundY + fb.z + fb.y;
+    ctx.save();
+    ctx.translate(fb.x, by);
+    ctx.rotate(fb.angle);
+    ctx.strokeStyle = '#1b1d19';
+    ctx.fillStyle = '#1b1d19';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 3.2;
+    const kb = fb.kneeBend || 0.35;
+    // Slightly bent natural legs
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(-4 * fb.fallDir, -10); ctx.lineTo(0, -18);
+    ctx.moveTo(3 * fb.fallDir, 0); ctx.lineTo((2 + kb * 8) * fb.fallDir, -9); ctx.lineTo(0, -18);
+    ctx.stroke();
+    // Khaki IJA tunic torso
+    ctx.strokeStyle = '#5c5338';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, -31); ctx.stroke();
+    // Limp trailing arms
+    ctx.strokeStyle = '#4a432d';
+    ctx.lineWidth = 2.6;
+    const aAng = fb.armAngle || 0.3;
+    ctx.beginPath();
+    ctx.moveTo(0, -29); ctx.lineTo(Math.sin(aAng) * 14, -29 + Math.cos(aAng) * 13);
+    ctx.moveTo(0, -29); ctx.lineTo(Math.sin(aAng + 0.6) * 12, -29 + Math.cos(aAng + 0.6) * 12);
+    ctx.stroke();
+    // Head
+    ctx.fillStyle = '#d6b692';
+    ctx.beginPath(); ctx.arc(0, -36, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  for (const hm of st.helmets || []) {
+    ctx.save();
+    ctx.translate(hm.x, groundY + hm.z + hm.y - 3);
+    ctx.rotate(hm.rot);
+    ctx.fillStyle = '#4a4c39';
+    ctx.beginPath(); ctx.arc(0, 0, 4.8, Math.PI, 0); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
@@ -1657,6 +1854,14 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.restore();
   }
 
+  // Cinematic Slow-Motion Takedown Letterbox Bars
+  if (st.letterbox > 0.01) {
+    const barH = Math.round(42 * st.letterbox);
+    ctx.fillStyle = '#050607';
+    ctx.fillRect(0, 0, width, barH);
+    ctx.fillRect(0, height - barH, width, barH);
+  }
+
   // Bottom-Center Stealth Status & Key Guide Bar
   if (p) {
     const destroyedCnt = st.sabotageTargets.filter((t) => t.destroyed).length;
@@ -1672,7 +1877,7 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
     ctx.font = '700 11px monospace';
     ctx.fillStyle = '#f3ecd8';
     ctx.textAlign = 'left';
-    const ammoStr = p.reloadTimer > 0 ? `換彈 ${p.reloadTimer.toFixed(1)}s` : `C96 ${p.ammo}/${p.reserveAmmo}`;
+    const ammoStr = p.reloadTimer > 0 ? `換彈 ${p.reloadTimer.toFixed(1)}s` : `消音手槍 ${p.ammo}/${p.reserveAmmo}`;
     const rollStr = p.rollCd > 0 ? `翻滾 ${p.rollCd.toFixed(1)}s` : 'Shift 翻滾';
     const stoneStr = p.stoneCd > 0 ? `石塊 ${p.stoneCd.toFixed(1)}s` : 'Q 石塊';
     ctx.fillText(

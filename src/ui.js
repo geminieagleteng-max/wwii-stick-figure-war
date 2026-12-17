@@ -4809,7 +4809,16 @@ class GameUI {
 
     // Update Dynamic Stage Victory Objective Pill in Campaign Battles
     if (this.el.hudObjectivePill && this.el.hudObjectiveText && this.el.hudObjectiveFill) {
-      if (s.isEndless || s.isTutorial) {
+      if (s.isStealth && s.stealth) {
+        this.el.hudObjectivePill.classList.remove('hidden');
+        const done = (s.stealth.sabotageTargets || []).filter((t) => t.destroyed).length;
+        const tot = (s.stealth.sabotageTargets || []).length || 2;
+        this.el.hudObjectiveText.innerHTML =
+          done >= tot
+            ? `${window.WWIIStick.icon('flag', 13)} 目標已摧毀！前往右側蘇州河撤離點`
+            : `${window.WWIIStick.icon('target', 13)} 潛行目標：推門破壞日軍設施（${done} / ${tot}）`;
+        this.el.hudObjectiveFill.style.width = `${(done / tot) * 100}%`;
+      } else if (s.isEndless || s.isTutorial) {
         this.el.hudObjectivePill.classList.add('hidden');
       } else {
         this.el.hudObjectivePill.classList.remove('hidden');

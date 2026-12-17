@@ -553,16 +553,25 @@ class StealthController {
     }
     if (bestEnemy) return { kind: 'backstab', target: bestEnemy, x: bestEnemy.x, z: bestEnemy.zOffset, text: '[E] 無聲背刺' };
 
-    // 2. Sabotage Objective
+    // 2. Sabotage Objective (must have line of sight / be inside open building)
     for (const tgt of st.sabotageTargets) {
-      if (!tgt.destroyed && tgt.fuseTimer <= 0 && Math.hypot(tgt.x - p.x, (tgt.z - p.zOffset) * 1.4) <= 68) {
+      if (
+        !tgt.destroyed &&
+        tgt.fuseTimer <= 0 &&
+        Math.hypot(tgt.x - p.x, (tgt.z - p.zOffset) * 1.4) <= 68 &&
+        this.hasLineOfSight(p.x, p.zOffset, tgt.x, tgt.z)
+      ) {
         return { kind: 'sabotage', target: tgt, x: tgt.x, z: tgt.z, text: '[E] 安放炸藥' };
       }
     }
 
-    // 3. Pickup Medkit / Ammo
+    // 3. Pickup Medkit / Ammo (must have line of sight)
     for (const pk of st.pickups) {
-      if (!pk.taken && Math.hypot(pk.x - p.x, (pk.z - p.zOffset) * 1.4) <= 46) {
+      if (
+        !pk.taken &&
+        Math.hypot(pk.x - p.x, (pk.z - p.zOffset) * 1.4) <= 46 &&
+        this.hasLineOfSight(p.x, p.zOffset, pk.x, pk.z)
+      ) {
         return { kind: 'pickup', target: pk, x: pk.x, z: pk.z, text: `[E] 撿取 ${pk.kind === 'medkit' ? '急救包' : '彈匣'}` };
       }
     }
@@ -1339,45 +1348,78 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
     ctx.restore();
   }
 
-  // 2.5D Props (sandbags, crates, parked trucks, reeds)
-  for (const pr of st.props) {
-    const py = groundY + pr.z;
-    ctx.save();
-    ctx.translate(pr.x, py);
-    if (pr.kind === 'truck') {
-      // 1930s parked military cargo truck
-      ctx.fillStyle = '#2a3026';
-      ctx.fillRect(-58, -42, 82, 30);
-      ctx.fillStyle = '#20261d';
-      ctx.fillRect(24, -34, 30, 22);
-      ctx.fillStyle = '#0f1110';
-      ctx.beginPath(); ctx.arc(-34, -8, 10, 0, Math.PI * 2); ctx.arc(36, -8, 10, 0, Math.PI * 2); ctx.fill();
-    } else if (pr.kind === 'reeds') {
-      ctx.strokeStyle = 'rgba(74, 96, 68, 0.72)';
-      ctx.lineWidth = 2;
-      for (let rx = -34; rx <= 34; rx += 7) {
-        const sway = Math.sin(state.time * 2.2 + rx) * 3;
-        ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + sway, -18 - (Math.abs(rx) % 10)); ctx.stroke();
-      }
-    } else if (pr.kind === 'sandbags') {
-      ctx.fillStyle = '#4a4334';
-      ctx.strokeStyle = '#29241b';
-      for (let row = 0; row < 2; row++) {
-        for (let sx = -24 + row * 6; sx <= 24 - row * 6; sx += 16) {
-          ctx.beginPath(); ctx.roundRect(sx - 8, -10 - row * 8, 16, 9, 4); ctx.fill(); ctx.stroke();
-        }
-      }
-    } else {
-      // Wooden ammo crate stack
-      ctx.fillStyle = '#443726';
-      ctx.strokeStyle = '#241c13';
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(-20, -22, 22, 22); ctx.strokeRect(-20, -22, 22, 22);
-      ctx.fillRect(2, -16, 18, 16); ctx.strokeRect(2, -16, 18, 16);
-    }
-    ctx.restore();
-  }
+  // Note: 2.5D building front facades & props are drawn in unified z-sorted order by renderer.js
+  ctx.restore();
+};
 
+/**
+ * Draw a single 2.5D building exterior front facade (called at exact z = b.zMax by painter's algorithm)
+ */
+window.WWIIStick.drawStealthBuildingFacade = function (ctx, groundY, b) {
+  const frontY = groundY + b.zMax;
+  const bh = 96;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.12, b.cutaway);
+  ctx.fillStyle = b.kind === 'iron' ? '#222427' : '#2a2420';
+  ctx.fillRect(b.x, frontY - bh, b.w, bh);
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.34)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(b.x, frontY - bh, b.w, bh);
+  // Roof cornice & nameplate
+  ctx.fillStyle = '#141517';
+  ctx.fillRect(b.x - 4, frontY - bh - 8, b.w + 8, 8);
+  ctx.fillStyle = '#d4af37';
+  ctx.font = '800 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(b.name, b.x + b.w * 0.5, frontY - bh + 20);
+  ctx.restore();
+
+  // Door frame & door leaf
+  ctx.save();
+  ctx.fillStyle = b.doorOpen ? 'rgba(10, 12, 14, 0.42)' : b.kind === 'iron' ? '#3b4248' : '#4a3525';
+  ctx.strokeStyle = b.doorOpen ? '#4ade80' : '#d4af37';
+  ctx.lineWidth = 1.6;
+  ctx.fillRect(b.doorX - 18, frontY - 48, 36, 48);
+  ctx.strokeRect(b.doorX - 18, frontY - 48, 36, 48);
+  ctx.restore();
+};
+
+/**
+ * Draw a single 2.5D prop (truck, reeds, sandbags, crates) at exact z = pr.z
+ */
+window.WWIIStick.drawStealthProp = function (ctx, groundY, pr, time) {
+  const py = groundY + pr.z;
+  ctx.save();
+  ctx.translate(pr.x, py);
+  if (pr.kind === 'truck') {
+    ctx.fillStyle = '#2a3026';
+    ctx.fillRect(-58, -42, 82, 30);
+    ctx.fillStyle = '#20261d';
+    ctx.fillRect(24, -34, 30, 22);
+    ctx.fillStyle = '#0f1110';
+    ctx.beginPath(); ctx.arc(-34, -8, 10, 0, Math.PI * 2); ctx.arc(36, -8, 10, 0, Math.PI * 2); ctx.fill();
+  } else if (pr.kind === 'reeds') {
+    ctx.strokeStyle = 'rgba(74, 96, 68, 0.78)';
+    ctx.lineWidth = 2;
+    for (let rx = -34; rx <= 34; rx += 7) {
+      const sway = Math.sin(time * 2.2 + rx) * 3;
+      ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + sway, -18 - (Math.abs(rx) % 10)); ctx.stroke();
+    }
+  } else if (pr.kind === 'sandbags') {
+    ctx.fillStyle = '#4a4334';
+    ctx.strokeStyle = '#29241b';
+    for (let row = 0; row < 2; row++) {
+      for (let sx = -24 + row * 6; sx <= 24 - row * 6; sx += 16) {
+        ctx.beginPath(); ctx.roundRect(sx - 8, -10 - row * 8, 16, 9, 4); ctx.fill(); ctx.stroke();
+      }
+    }
+  } else {
+    ctx.fillStyle = '#443726';
+    ctx.strokeStyle = '#241c13';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-20, -22, 22, 22); ctx.strokeRect(-20, -22, 22, 22);
+    ctx.fillRect(2, -16, 18, 16); ctx.strokeRect(2, -16, 18, 16);
+  }
   ctx.restore();
 };
 
@@ -1390,34 +1432,6 @@ window.WWIIStick.renderStealthWorldOverlay = function (ctx, groundY, state) {
   const p = state.units.find((u) => u.id === state.controlledUnitId && u.hp > 0);
 
   ctx.save();
-
-  // 1. Building Exterior Front Facades (smoothly fade to cutaway when player enters or opens door!)
-  for (const b of st.buildings) {
-    const frontY = groundY + b.zMax;
-    const bh = 96;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0.12, b.cutaway);
-    ctx.fillStyle = b.kind === 'iron' ? '#222427' : '#2a2420';
-    ctx.fillRect(b.x, frontY - bh, b.w, bh);
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(b.x, frontY - bh, b.w, bh);
-    // Building roof cornice & nameplate
-    ctx.fillStyle = '#141517';
-    ctx.fillRect(b.x - 4, frontY - bh - 8, b.w + 8, 8);
-    ctx.fillStyle = '#d4af37';
-    ctx.font = '800 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(b.name, b.x + b.w * 0.5, frontY - bh + 20);
-    ctx.restore();
-
-    // Door frame & door leaf (always visible so player sees open/closed clearly)
-    ctx.fillStyle = b.doorOpen ? 'rgba(10, 12, 14, 0.45)' : b.kind === 'iron' ? '#3b4248' : '#4a3525';
-    ctx.strokeStyle = b.doorOpen ? '#4ade80' : '#d4af37';
-    ctx.lineWidth = 1.6;
-    ctx.fillRect(b.doorX - 18, frontY - 48, 36, 48);
-    ctx.strokeRect(b.doorX - 18, frontY - 48, 36, 48);
-  }
 
   // 2. Kerosene Street Lanterns & Warm Light Pools
   for (const l of st.lanterns) {

@@ -77,8 +77,31 @@ class BattlefieldRenderer {
     this.drawCorpses(ctx, groundY, sortedCorpses, state.cameraX, width);
     this.drawWrecks(ctx, groundY, state.wrecks, state.cameraX, width, state.time);
 
-    const sortedUnits = [...state.units].sort((a, b) => (a.zOffset || 0) - (b.zOffset || 0));
-    for (const unit of sortedUnits) {
+    const renderables = state.units.map((u) => ({ kind: 'unit', z: u.zOffset || 0, data: u }));
+    if (state.isStealth && state.stealth) {
+      for (const b of state.stealth.buildings || []) {
+        renderables.push({ kind: 'facade', z: b.zMax, data: b });
+      }
+      for (const pr of state.stealth.props || []) {
+        renderables.push({ kind: 'prop', z: pr.z, data: pr });
+      }
+    }
+    renderables.sort((a, b) => a.z - b.z);
+
+    for (const item of renderables) {
+      if (item.kind === 'facade') {
+        if (window.WWIIStick.drawStealthBuildingFacade) {
+          window.WWIIStick.drawStealthBuildingFacade(ctx, groundY, item.data);
+        }
+        continue;
+      }
+      if (item.kind === 'prop') {
+        if (window.WWIIStick.drawStealthProp) {
+          window.WWIIStick.drawStealthProp(ctx, groundY, item.data, state.time);
+        }
+        continue;
+      }
+      const unit = item.data;
       if (unit.x < state.cameraX - 140 || unit.x > state.cameraX + width + 140) continue;
       if (unit.id === state.hoveredUnitId && unit.id !== state.controlledUnitId) {
         ctx.save();

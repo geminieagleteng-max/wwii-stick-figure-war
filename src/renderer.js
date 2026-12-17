@@ -96,6 +96,9 @@ class BattlefieldRenderer {
       for (const pr of state.stealth.props || []) {
         renderables.push({ kind: 'prop', z: pr.z, data: pr });
       }
+      for (const fb of state.stealth.fallingBodies || []) {
+        renderables.push({ kind: 'corpse', z: fb.z, data: fb });
+      }
     }
     renderables.sort((a, b) => a.z - b.z);
 
@@ -109,6 +112,22 @@ class BattlefieldRenderer {
       if (item.kind === 'prop') {
         if (window.WWIIStick.drawStealthProp) {
           window.WWIIStick.drawStealthProp(ctx, groundY, item.data, state.time);
+        }
+        continue;
+      }
+      if (item.kind === 'corpse') {
+        const fb = item.data;
+        if (fb.snapshot) {
+          const snap = fb.snapshot;
+          snap.x = fb.x;
+          snap.zOffset = fb.z;
+          const by = groundY + fb.z + fb.y;
+          ctx.save();
+          ctx.translate(fb.x, by);
+          ctx.rotate(fb.angle);
+          ctx.translate(-fb.x, -by);
+          this.drawStickman(ctx, snap, groundY + fb.y, false, 0);
+          ctx.restore();
         }
         continue;
       }
@@ -126,6 +145,19 @@ class BattlefieldRenderer {
       }
       if (unit.type === 'tank') {
         this.drawTank(ctx, unit, groundY, unit.id === state.controlledUnitId, state.time);
+      } else if (unit.skinId === 'roc_agent' && window.WWIIStick.drawChineseAgent) {
+        if (unit.rollTimer > 0) {
+          const rollY = groundY + (unit.zOffset || 24) - 18;
+          const rollProg = 1 - Math.max(0, unit.rollTimer) / 0.34;
+          ctx.save();
+          ctx.translate(unit.x, rollY);
+          ctx.rotate(rollProg * Math.PI * 2 * (unit.rollDir || 1));
+          ctx.translate(-unit.x, -rollY);
+          window.WWIIStick.drawChineseAgent(ctx, unit, groundY, state.time);
+          ctx.restore();
+        } else {
+          window.WWIIStick.drawChineseAgent(ctx, unit, groundY, state.time);
+        }
       } else if (unit.rollTimer > 0) {
         const rollY = groundY + (unit.zOffset || 24) - 18;
         const rollProg = 1 - Math.max(0, unit.rollTimer) / 0.34;
@@ -3400,6 +3432,11 @@ class BattlefieldRenderer {
       ctx.arc(headX, headY - 2, 10, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
       ctx.restore();
+    }
+
+    if (unit.isDead) {
+      ctx.restore();
+      return;
     }
 
     // Subtle faction dot, HP bar, Stress bar & micro reload bar above head

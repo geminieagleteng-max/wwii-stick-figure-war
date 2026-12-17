@@ -64,13 +64,13 @@ class StealthController {
       worldWidth: 2600,
     };
 
-    // Player Infiltrator (88th Division German-Trained Skin + Mauser C96)
+    // Player Infiltrator — Bespoke 1937 Republic of China Shanghai Secret Agent ('roc_agent')
     const player = {
       id: 1,
       faction: 'ally',
       type: 'rifleman',
-      skinId: 'roc_german_div',
-      name: '第88師偵察兵',
+      skinId: 'roc_agent',
+      name: '軍統特工',
       x: 130,
       zOffset: 44, // front-middle lane
       yOffset: 0,
@@ -235,7 +235,7 @@ class StealthController {
         id: 100 + idx,
         faction: 'enemy',
         type: g.isOfficer ? 'officer' : 'rifleman',
-        skinId: 'jp_type_a',
+        skinId: 'ija_elite',
         name: `日軍${g.role}`,
         x: g.x,
         zOffset: g.z,
@@ -454,17 +454,40 @@ class StealthController {
     p.aimAngle = Math.max(-0.55, Math.min(0.55, rawAngle));
 
     const isPinpoint = p.crouching && p.aimStability > 0.72;
+
+    // True 2.5D Cross-Lane Aiming:
+    // If aiming directly at a visible enemy's body/head, match targetZ to that enemy's depth lane!
+    let targetZ = Math.max(s.stealth.zMin, Math.min(s.stealth.zMax, aimScrY - groundY));
+    for (const u of s.units) {
+      if (u.faction !== 'enemy' || u.hp <= 0) continue;
+      if (!this.hasLineOfSight(p.x, p.zOffset, u.x, u.zOffset)) continue;
+      const uScreenY = groundY + (u.zOffset || 24);
+      if (Math.abs(targetWorldX - u.x) < 40 && aimScrY >= uScreenY - 58 && aimScrY <= uScreenY + 10) {
+        targetZ = u.zOffset;
+        break;
+      }
+    }
+    const horizDist = Math.max(40, Math.abs(targetWorldX - muzzleX));
+    const vx = Math.cos(angle) * speed;
+    const estFlight = horizDist / Math.max(120, Math.abs(vx));
+    const vz = (targetZ - p.zOffset) / Math.max(0.08, estFlight);
+
     s.projectiles.push({
       x: muzzleX,
+      prevX: muzzleX,
+      sourceX: p.x,
+      sourceZ: p.zOffset,
       yOffset: p.crouching ? -22 : -32,
       zOffset: p.zOffset,
-      vx: Math.cos(angle) * speed,
+      prevZ: p.zOffset,
+      vx,
       vy: Math.sin(angle) * speed,
-      gravity: 140,
+      vz,
+      gravity: 95,
       damage: p.damage,
       faction: 'ally',
       isPinpoint,
-      ttl: 0.72,
+      ttl: 0.78,
       color: isPinpoint ? '#fde047' : '#e2e8f0',
     });
 
@@ -634,15 +657,28 @@ class StealthController {
       y: 0,
       vx: fallDir * (48 + Math.random() * 44) * force,
       vy: -28 * force,
-      angle: fallDir * 0.08, // start slightly tilted in impulse direction
+      angle: fallDir * 0.08,
       omega: fallDir * (2.6 + Math.random() * 1.8) * force,
       fallDir,
-      kneeBend: 0.28 + Math.random() * 0.35,
-      armAngle: (Math.random() - 0.5) * 0.8,
       bounces: 0,
       settled: false,
-      alpha: 1,
-      isOfficer: unit.type === 'officer',
+      // Store exact unit snapshot so dead corpse renders 100% identically to living unit!
+      snapshot: {
+        id: unit.id,
+        faction: unit.faction,
+        type: unit.type,
+        skinId: unit.skinId,
+        facing: unit.facing,
+        zOffset: unit.zOffset || 24,
+        yOffset: 0,
+        hp: 0,
+        maxHp: unit.maxHp || 65,
+        isDead: true,
+        isMoving: false,
+        runPhase: 0,
+        crouchAmount: 0.18,
+        animSeed: unit.animSeed || 0,
+      },
     });
     if (isHeadshot || Math.random() < 0.45) {
       st.helmets.push({
@@ -1077,16 +1113,41 @@ class StealthController {
       u.runPhase = u.walkPhase;
     }
 
-    // Projectiles, Shootable Lanterns, Ricochets & Hit Detection
+    // Projectiles, Solid Building Wall Collisions, Shootable Lanterns, Ricochets & 2.5D Hit Detection
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
       const pr = s.projectiles[i];
+      pr.prevX = pr.x;
+      pr.prevZ = pr.zOffset;
       pr.x += pr.vx * dt;
+      if (pr.vz) {
+        pr.zOffset = Math.max(st.zMin - 2, Math.min(st.zMax + 2, pr.zOffset + pr.vz * dt));
+      }
       if (pr.gravity) pr.vy = (pr.vy || 0) + pr.gravity * dt;
       pr.yOffset += (pr.vy || 0) * dt;
       pr.ttl -= dt;
       let hit = false;
 
-      if (pr.yOffset >= 2) {
+      // Solid Building Wall Collision (blocks shooting through closed doors or brick side/front walls!)
+      for (const b of st.buildings) {
+        const wasIn = pr.prevX >= b.x && pr.prevX <= b.x + b.w && pr.prevZ >= b.zMin && pr.prevZ <= b.zMax;
+        const nowIn = pr.x >= b.x && pr.x <= b.x + b.w && pr.zOffset >= b.zMin && pr.zOffset <= b.zMax;
+        if (wasIn !== nowIn) {
+          const throughOpenDoor = b.doorOpen && Math.abs(pr.x - b.doorX) <= 24;
+          if (!throughOpenDoor) {
+            hit = true;
+            if (e.sound) e.sound.playRicochet();
+            for (let k = 0; k < 6; k++) {
+              s.particles.push({
+                x: pr.x, yOffset: pr.yOffset, vx: -pr.vx * 0.14 + (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 80,
+                life: 0.25, maxLife: 0.25, size: 2.2, color: k % 2 === 0 ? '#fde047' : '#a8a29e', gravity: 320,
+              });
+            }
+            break;
+          }
+        }
+      }
+
+      if (!hit && pr.yOffset >= 2) {
         hit = true;
         if (e.sound) e.sound.playRicochet();
         for (let k = 0; k < 5; k++) {
@@ -1095,10 +1156,10 @@ class StealthController {
             life: 0.24, maxLife: 0.24, size: 2.0, color: k % 2 === 0 ? '#fde047' : '#fb923c', gravity: 340,
           });
         }
-      } else if (pr.faction === 'ally') {
+      } else if (!hit && pr.faction === 'ally') {
         // Check shootable lanterns!
         for (const l of st.lanterns) {
-          if (l.lit && Math.abs(pr.x - l.x) < 16 && pr.yOffset < -48 && pr.yOffset > -92) {
+          if (l.lit && Math.abs(pr.x - l.x) < 18 && pr.yOffset < -48 && pr.yOffset > -92) {
             l.lit = false;
             hit = true;
             if (e.sound) e.sound.playGlassBreak();
@@ -1115,7 +1176,9 @@ class StealthController {
         if (!hit) {
           for (const u of s.units) {
             if (u.faction !== 'enemy' || u.hp <= 0) continue;
-            if (Math.abs(pr.x - u.x) < 20 && Math.abs(pr.zOffset - u.zOffset) < 26 && pr.yOffset > -54 && pr.yOffset < 6) {
+            // Verify solid wall line-of-sight from shooter to target (prevents shooting through walls!)
+            if (pr.sourceX !== undefined && !this.hasLineOfSight(pr.sourceX, pr.sourceZ, u.x, u.zOffset)) continue;
+            if (Math.abs(pr.x - u.x) < 22 && Math.abs(pr.zOffset - u.zOffset) < 24 && pr.yOffset > -56 && pr.yOffset < 8) {
               const isHeadshot = pr.yOffset < -29 || pr.isPinpoint;
               const dmg = Math.round(pr.damage * (isHeadshot ? 1.85 : 1.0));
               u.hp -= dmg;
@@ -1138,7 +1201,7 @@ class StealthController {
             }
           }
         }
-      } else {
+      } else if (!hit) {
         if (Math.abs(pr.x - p.x) < 16 && Math.abs(pr.zOffset - p.zOffset) < 22 && p.rollTimer <= 0 && !p.stealthHidden) {
           p.hp -= pr.damage;
           s.shake = Math.max(s.shake, 4.5);
@@ -1503,39 +1566,8 @@ window.WWIIStick.renderStealthBackLayer = function (ctx, groundY, state, height)
     ctx.restore();
   }
 
-  // Physics-Driven Falling & Settled Limp Ragdoll Bodies
-  for (const fb of st.fallingBodies || []) {
-    const by = groundY + fb.z + fb.y;
-    ctx.save();
-    ctx.translate(fb.x, by);
-    ctx.rotate(fb.angle);
-    ctx.strokeStyle = '#1b1d19';
-    ctx.fillStyle = '#1b1d19';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 3.2;
-    const kb = fb.kneeBend || 0.35;
-    // Slightly bent natural legs
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(-4 * fb.fallDir, -10); ctx.lineTo(0, -18);
-    ctx.moveTo(3 * fb.fallDir, 0); ctx.lineTo((2 + kb * 8) * fb.fallDir, -9); ctx.lineTo(0, -18);
-    ctx.stroke();
-    // Khaki IJA tunic torso
-    ctx.strokeStyle = '#5c5338';
-    ctx.lineWidth = 4.6;
-    ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, -31); ctx.stroke();
-    // Limp trailing arms
-    ctx.strokeStyle = '#4a432d';
-    ctx.lineWidth = 2.6;
-    const aAng = fb.armAngle || 0.3;
-    ctx.beginPath();
-    ctx.moveTo(0, -29); ctx.lineTo(Math.sin(aAng) * 14, -29 + Math.cos(aAng) * 13);
-    ctx.moveTo(0, -29); ctx.lineTo(Math.sin(aAng + 0.6) * 12, -29 + Math.cos(aAng + 0.6) * 12);
-    ctx.stroke();
-    // Head
-    ctx.fillStyle = '#d6b692';
-    ctx.beginPath(); ctx.arc(0, -36, 4.4, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
+  // Note: Falling & settled corpses are rendered directly via renderer.drawStickman()
+  // in src/renderer.js so dead bodies match living enemies 100% identically!
   for (const hm of st.helmets || []) {
     ctx.save();
     ctx.translate(hm.x, groundY + hm.z + hm.y - 3);
@@ -1890,3 +1922,143 @@ window.WWIIStick.renderStealthScreenHUD = function (ctx, width, height, state) {
 };
 
 window.WWIIStick.StealthController = StealthController;
+
+/**
+ * Bespoke 1937 Republic of China Shanghai Secret Agent Renderer ('roc_agent')
+ * Features: charcoal-black Mandarin-collar trench coat with flowing coattails,
+ * tilted vintage Fedora hat with crimson-gold band, fluttering dark crimson scarf,
+ * brass-buckled belt, and silenced pistol (or gleaming dagger during takedown).
+ * Strictly obeys Art Invariants: NO non-uniform ctx.scale!
+ */
+window.WWIIStick.drawChineseAgent = function (ctx, unit, groundY, time) {
+  const dir = unit.facing || 1;
+  const z = unit.zOffset || 24;
+  const depthScale = 0.94 + ((z - 12) / 68) * 0.14;
+  const crouch = unit.crouchAmount || 0;
+  const y = groundY + z + (unit.yOffset || 0);
+  const moving = !!unit.isMoving;
+  const phase = unit.runPhase || 0;
+  const stride = moving ? Math.sin(phase) * (crouch > 0.4 ? 5.5 : 8.5) : 0;
+  const bob = moving ? Math.abs(Math.cos(phase)) * 2.2 : Math.sin(time * 2.8) * 0.7;
+  const hipY = -17 + crouch * 7 - bob;
+  const shoulderY = hipY - (14 - crouch * 2.5);
+  const headY = shoulderY - 6;
+  const wind = Math.sin(time * 4.5 + unit.x * 0.03) * 2.5 + (moving ? -dir * 4.5 : -dir * 1.2);
+
+  ctx.save();
+  ctx.translate(unit.x, y);
+  ctx.scale(dir * depthScale, depthScale); // Uniform scale only!
+
+  // Subtle golden selection ring under agent's boots
+  ctx.strokeStyle = unit.stealthHidden ? 'rgba(74, 222, 128, 0.75)' : 'rgba(250, 204, 21, 0.72)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 11, 3.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Dark tailored trousers & leather boots
+  ctx.strokeStyle = '#121316';
+  ctx.lineWidth = 3.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1, hipY); ctx.lineTo(-stride * 0.45 + 2 * crouch, hipY * 0.45); ctx.lineTo(-stride, 0);
+  ctx.moveTo(1, hipY); ctx.lineTo(stride * 0.45 + 3 * crouch, hipY * 0.45); ctx.lineTo(stride, 0);
+  ctx.stroke();
+
+  // Flowing Mandarin-Collar Trench Coat (長風衣)
+  ctx.fillStyle = '#1b1d22';
+  ctx.strokeStyle = '#333740';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-4.2, shoulderY + 1);
+  ctx.lineTo(4.2, shoulderY + 1);
+  ctx.lineTo(5.8 + wind * 0.25, hipY + 10);
+  ctx.lineTo(-7.2 + wind * 0.8, hipY + 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Antique brass belt & dual trench coat buttons
+  ctx.fillStyle = '#0d0e11';
+  ctx.fillRect(-4.6, hipY - 1, 9.4, 2.4);
+  ctx.fillStyle = '#d4af37';
+  ctx.fillRect(0.6, hipY - 1.2, 2.4, 2.8);
+  ctx.fillRect(1.2, shoulderY + 4, 1.3, 1.3);
+  ctx.fillRect(1.2, shoulderY + 7.5, 1.3, 1.3);
+
+  // Fluttering Dark Crimson Scarf (暗紅圍巾)
+  ctx.strokeStyle = '#991b1b';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(3, shoulderY + 1);
+  ctx.lineTo(-3.5, shoulderY + 1.5);
+  ctx.quadraticCurveTo(-8 + wind * 0.9, shoulderY + 4, -12 + wind * 1.4, shoulderY + 8);
+  ctx.stroke();
+
+  // Head (shadowed profile under Fedora)
+  ctx.fillStyle = '#d8b996';
+  ctx.beginPath();
+  ctx.arc(0, headY, 4.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Classic 1937 Tilted Fedora Hat (復古紳士呢帽)
+  ctx.save();
+  ctx.translate(0, headY - 2.6);
+  ctx.rotate(0.12);
+  // Hat crown
+  ctx.fillStyle = '#15171b';
+  ctx.beginPath();
+  ctx.moveTo(-4.8, 0.5);
+  ctx.lineTo(-3.6, -4.6);
+  ctx.lineTo(0, -3.9);
+  ctx.lineTo(3.6, -4.6);
+  ctx.lineTo(4.8, 0.5);
+  ctx.closePath();
+  ctx.fill();
+  // Crimson-gold hatband
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(-4.4, -0.9, 8.8, 1.3);
+  // Wide low brim
+  ctx.strokeStyle = '#15171b';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.moveTo(-8.2, 0.8);
+  ctx.quadraticCurveTo(0, -0.2, 8.8, 1.2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Weapon Arm: Concealed Dagger (during takedown) OR Silenced Pistol (aimed toward aimAngle)
+  const recoilKick = (unit.shootAnim || 0) * 0.28;
+  const aimLocal = dir > 0 ? (unit.aimAngle || 0) : Math.PI - (unit.aimAngle || 0);
+  const clampedAim = Math.max(-0.55, Math.min(0.55, Math.atan2(Math.sin(aimLocal), Math.cos(aimLocal)))) - recoilKick;
+  ctx.save();
+  ctx.translate(2, shoulderY + 3);
+  if ((unit.bayonetAnim || 0) > 0.05) {
+    // Gleaming tactical dagger slash
+    ctx.rotate(-0.9 + (1 - unit.bayonetAnim) * 2.1);
+    ctx.strokeStyle = '#1b1d22';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(10, 0); ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(20, 0); ctx.stroke();
+  } else {
+    ctx.rotate(clampedAim);
+    // Coat sleeve arm
+    ctx.strokeStyle = '#1b1d22';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9.5, 0); ctx.stroke();
+    // Pistol grip & slide
+    ctx.fillStyle = '#272a30';
+    ctx.fillRect(8.5, -2.1, 6.2, 2.3);
+    ctx.fillRect(8.2, -0.2, 2.2, 3.0);
+    // Extended cylindrical suppressor (消音管)
+    ctx.fillStyle = '#3f4550';
+    ctx.fillRect(14.5, -1.7, 7.8, 1.7);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(21.6, -1.5, 0.9, 1.3);
+  }
+  ctx.restore();
+
+  ctx.restore();
+};
